@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-export const BASE = 'http://127.0.0.1:8124';
+export const BASE = `http://127.0.0.1:${process.env.CHIPFLOW_PORT ?? '8124'}`;
 
 export async function open(page, hash = '') {
   await page.goto(`/?test=1${hash}`);

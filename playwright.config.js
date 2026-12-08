@@ -1,13 +1,16 @@
 import { defineConfig } from '@playwright/test';
 
+// CHIPFLOW_PORT lets a second checkout run its own server beside this one
+const PORT = process.env.CHIPFLOW_PORT ?? '8124', BASE = `http://127.0.0.1:${PORT}`;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
   workers: 1, // SwiftShader renders on the CPU; parallel workers stretch frames and break the timing tests
   outputDir: 'test-results/artifacts',
-  webServer: { command: 'npm run serve', url: 'http://127.0.0.1:8124', reuseExistingServer: true },
+  webServer: { command: `python3 -m http.server ${PORT} --bind 127.0.0.1 --directory site`, url: BASE, reuseExistingServer: true },
   use: {
-    baseURL: 'http://127.0.0.1:8124',
+    baseURL: BASE,
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   projects: [
