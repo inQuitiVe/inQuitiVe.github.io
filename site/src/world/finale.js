@@ -30,7 +30,7 @@ export function playFinale(world) {
   const group = new THREE.Group();
   scene.add(group);
 
-  const wafer = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.6, 160), mat(0xd9d3c7));
+  const wafer = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.6, 160), mat(0xd5d8ec));
   wafer.position.set(centre.x, -1.3, centre.z);
   wafer.receiveShadow = true;
   group.add(wafer);
@@ -43,7 +43,7 @@ export function playFinale(world) {
     const x = i * PITCH_X, z = j * PITCH_Z;
     if (Math.hypot(Math.abs(x) + hw, Math.abs(z) + hd) <= R - 4) cells.push({ x: centre.x + x, z: centre.z + z, d: Math.hypot(x, z) / R });
   }
-  const base = new THREE.InstancedMesh(new THREE.BoxGeometry(world.dieSize.w + 7, 0.9, world.dieSize.d + 7), mat(P.bld2), cells.length);
+  const base = new THREE.InstancedMesh(new THREE.BoxGeometry(world.dieSize.w + 7, 0.9, world.dieSize.d + 7), mat(P.board), cells.length);
   const top = new THREE.InstancedMesh(new THREE.BoxGeometry(world.dieSize.w, 0.6, world.dieSize.d), mat(P.floor), cells.length);
   group.add(base, top);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();

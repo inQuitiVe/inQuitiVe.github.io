@@ -17,8 +17,8 @@ export function build(kit) {
   g.add(at(box(px, 0.1, pd, P.bld2, 0.03), 0, y0 + 0.05, pz));
   for (const sx of [-1, 1]) for (const sz of [-1, 1])
     g.add(at(box(0.2, ph, 0.2, P.bld, 0.04), sx * (px / 2 - 0.1), y0 + ph / 2, pz + sz * (pd / 2 - 0.1)));
-  for (const sz of [-1, 1]) g.add(at(box(px, 0.22, 0.22, P.bld, 0.04), 0, y0 + ph, pz + sz * (pd / 2 - 0.11)));
-  for (const sx of [-1, 1]) g.add(at(box(0.22, 0.22, pd, P.bld, 0.04), sx * (px / 2 - 0.11), y0 + ph, pz));
+  for (const sz of [-1, 1]) g.add(at(box(px, 0.22, 0.22, P.roof, 0.04), 0, y0 + ph, pz + sz * (pd / 2 - 0.11)));
+  for (const sx of [-1, 1]) g.add(at(box(0.22, 0.22, pd, P.roof, 0.04), sx * (px / 2 - 0.11), y0 + ph, pz));
   for (let x = -2.8; x <= 2.81; x += 1.4) g.add(at(box(0.06, ph, 0.06, P.bld, 0), x, y0 + ph / 2, pz - pd / 2 + 0.06));
   const glass = new THREE.MeshStandardMaterial({ color: 0xdfe7ec, roughness: 0.15, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
   const pane = (w, h, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass); m.rotation.set(rx, ry, 0); return at(m, x, y, z); };

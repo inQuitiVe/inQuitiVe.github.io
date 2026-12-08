@@ -1,7 +1,7 @@
 // ② RTL / HLS: a tall screen tower. Demo: Verilog types itself in line by line, then freezes.
 import { stageById, toolsAt } from '../../lib/content.js';
 import { createDemo } from './demo.js';
-import { plot, pedestal, seg, PLOT_Y } from './parts.js';
+import { plot, pedestal, hip, seg, PLOT_Y } from './parts.js';
 
 const W = 6, D = 8;
 const CODE = [
@@ -34,6 +34,11 @@ export function build(kit) {
   g.add(at(box(tw + 0.6, 0.4, tw + 0.6, P.bld2), tx, y0 + 0.2, tz));
   g.add(at(box(tw, th, tw, P.bld), tx, y0 + 0.4 + th / 2, tz));
   g.add(at(box(tw + 0.3, 0.3, tw + 0.3, P.bld2), tx, y0 + 0.4 + th + 0.15, tz));
+  // a pointed roof and a mast, so the tower reads from across the board
+  const roofY = y0 + 0.4 + th + 0.3;
+  g.add(at(hip(kit, tw + 0.5, tw + 0.5, 1.4, P.roof), tx, roofY, tz));
+  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), kit.mat(P.dark)), tx, roofY + 1.75, tz));
+  g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), kit.mat(A)), tx, roofY + 2.25, tz));
   for (const sx of [-1, 1]) for (const dz of [-1.15, 0, 1.15])
     g.add(at(box(0.12, th - 0.6, 0.45, P.bld2, 0.03), tx + sx * (tw / 2 + 0.06), y0 + 0.4 + th / 2, tz + dz));
 
@@ -80,5 +85,5 @@ export function build(kit) {
 
   const pose = u => draw(Math.floor(seg(u, 0.03, 0.85) * TOTAL), u >= 0.88);
   const demo = createDemo(pose);
-  return { group: g, height: y0 + 0.4 + th + 0.3, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
+  return { group: g, height: roofY + 2.4, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
 }

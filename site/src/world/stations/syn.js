@@ -42,6 +42,13 @@ export function build(kit) {
   const hopper = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.6, 1.4, 4, 1), mat(P.bld2));
   hopper.rotation.y = Math.PI / 4; hopper.castShadow = hopper.receiveShadow = true;
   g.add(at(hopper, bx - 0.7, y0 + bh + 0.7, bz));
+  // a chimney with three puffs, clear of the hopper
+  const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.7, 20), mat(P.roof)); stack.castShadow = true;
+  g.add(at(stack, bx + 1.5, y0 + bh + 0.85, bz - 0.8), at(box(0.72, 0.16, 0.72, 0xffffff, 0.07), bx + 1.5, y0 + bh + 1.45, bz - 0.8));
+  for (const [dx, dy, r] of [[0.15, 2.2, 0.3], [0.55, 2.85, 0.4], [1.05, 3.45, 0.32]]) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat(0xffffff)); puff.castShadow = true;
+    g.add(at(puff, bx + 1.5 + dx, y0 + bh + dy, bz - 0.8));
+  }
   const right = bx + bw / 2;
   g.add(at(box(0.06, 0.55, 1.7, P.dark, 0), right + 0.02, y0 + 0.78, -3.0)); // output slot
 

@@ -1,6 +1,7 @@
-// Road ribbons (main S-road and FPGA spur), centre dashes, station rings and the "To the fab" gate.
+// Road ribbons (main S-road and FPGA spur), the pavement the project lanes are painted on, centre dashes,
+// station rings and the "To the fab" gate.
 import { THREE, P, mat, box, at, canvasTex, css } from './kit.js';
-import { ROAD_HALF } from '../lib/path.js';
+import { ROAD_HALF, laneOffset, LANE_HALF } from '../lib/path.js';
 import { STATIONS, SPUR } from '../../data.js';
 
 // A flat strip following a track between two lateral offsets (positive = right of travel).
@@ -29,11 +30,14 @@ export function createRoadMesh(road) {
   const g = new THREE.Group();
   const surface = mat(P.road, { side: THREE.DoubleSide });
   const edge = mat(P.roadEdge, { side: THREE.DoubleSide });
+  const walk = mat(P.walk, { side: THREE.DoubleSide });
   for (const t of ['main', 'spur']) {
     const tr = road[t];
     g.add(strip(tr, 0, tr.length, -ROAD_HALF, ROAD_HALF, 0.02, surface));
     g.add(strip(tr, 0, tr.length, -ROAD_HALF, -ROAD_HALF + 0.1, 0.03, edge));
     g.add(strip(tr, 0, tr.length, ROAD_HALF - 0.1, ROAD_HALF, 0.03, edge));
+    // the pavement runs along the right of travel, under the lanes (on the spur it starts clear of the main road)
+    g.add(strip(tr, t === 'spur' ? ROAD_HALF : 0, tr.length, ROAD_HALF, laneOffset(5) + LANE_HALF + 0.35, 0.012, walk));
   }
 
   // centre dashes
@@ -48,19 +52,21 @@ export function createRoadMesh(road) {
   });
   g.add(dashMesh);
 
-  // a thin accent ring where each station meets the road
+  // where each station meets the road: a ring in the stage colour over a faint disc. Standing in it opens the stage.
   for (const st of [...STATIONS, SPUR]) {
     const at0 = road.stationAt[st.id], p = road[at0.track].pointAt(at0.s);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(ROAD_HALF + 0.35, ROAD_HALF + 0.5, 56), new THREE.MeshBasicMaterial({ color: st.color }));
-    ring.rotation.x = -Math.PI / 2;
-    g.add(at(ring, p.x, 0.05, p.z));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(ROAD_HALF + 0.24, ROAD_HALF + 0.5, 64), new THREE.MeshBasicMaterial({ color: st.color }));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(ROAD_HALF + 0.24, 64), new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: 0.16, depthWrite: false }));
+    ring.rotation.x = disc.rotation.x = -Math.PI / 2;
+    g.add(at(disc, p.x, 0.045, p.z), at(ring, p.x, 0.05, p.z));
   }
 
   // "To the fab" gate where the road leaves the die
   const end = road.main.pointAt(road.main.length - 1.6);
   const gate = new THREE.Group();
-  for (const dz of [-ROAD_HALF - 0.7, ROAD_HALF + 0.7]) gate.add(at(box(0.5, 4.2, 0.5, P.bld2), 0, 2.1, dz));
-  gate.add(at(box(0.7, 0.6, 2 * ROAD_HALF + 2.4, P.bld2), 0, 4.3, 0));
+  const gateCol = new THREE.Color(STATIONS[6].color).lerp(new THREE.Color(0xffffff), 0.35).getHex();
+  for (const dz of [-ROAD_HALF - 0.7, ROAD_HALF + 0.7]) gate.add(at(box(0.5, 4.2, 0.5, gateCol), 0, 2.1, dz));
+  gate.add(at(box(0.7, 0.6, 2 * ROAD_HALF + 2.4, gateCol), 0, 4.3, 0));
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2 * ROAD_HALF + 2, 0.5), new THREE.MeshStandardMaterial({
     map: canvasTex(512, 64, (c, w, h) => {
       c.fillStyle = P.paper; c.fillRect(0, 0, w, h);
