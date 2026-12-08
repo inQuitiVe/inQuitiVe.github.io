@@ -1,7 +1,7 @@
 // Movement: travel along the road to a station, free WASD walking, and click-to-walk on the die.
 import * as THREE from 'three';
-import { planTravel, stationsPassed, legsLength, travelDuration, sampleLegs } from '../lib/travel.js';
-import { stepFree } from '../lib/move.js';
+import { planTravel, stationsPassed, legsLength, travelDuration, sampleLegs, walkProfile, ease } from '../lib/travel.js';
+import { stepFree, planWalk } from '../lib/move.js';
 import { FLOW } from '../lib/content.js';
 import { ROAD_HALF } from '../lib/path.js';
 
@@ -47,13 +47,18 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
     return out.sort((a, b) => a.d - b.d);
   }
 
-  function begin(legs, stageId) {
+  // a walk over open ground, as legs that go round the buildings
+  const freeLegs = (from, to) => { const pts = planWalk(from, to, rects, road.bounds); return pts.slice(1).map((p, i) => ({ track: 'free', from: pts[i], to: p })); };
+
+  // walk: a click-to-walk over open ground, at walking pace; otherwise a trip along the road
+  function begin(legs, stageId, walk = false) {
     finish();
     return new Promise(resolve => {
       const total = legsLength(legs);
       if (!legs.length || total < 1e-6) { arrive(stageId); resolve(); return; }
       const passed = stageId ? stationsPassed(road, legs, stageId) : [];
-      trip = { legs, stageId, total, t: 0, duration: reducedMotion ? 0 : travelDuration(total), resolve, marks: marks(legs, passed), next: 0 };
+      const pace = walk ? walkProfile(total) : { duration: travelDuration(total), at: ease };
+      trip = { legs, stageId, total, t: 0, duration: reducedMotion ? 0 : pace.duration, ease: pace.at, resolve, marks: marks(legs, passed), next: 0 };
       state.travelling = true;
       onMove?.();
     });
@@ -73,15 +78,17 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
   function travelTo(stageId) {
     if (state.stageId !== stageId) leave(); // setting off from another station; a step back to this one's centre is not leaving
     const from = state.at ? { track: state.at.track, s: state.at.s } : { track: 'free', x: state.pos.x, z: state.pos.z };
-    return begin(planTravel(road, from, stageId), stageId);
+    const legs = planTravel(road, from, stageId);
+    // from open ground the way to the road goes round the buildings too
+    if (legs[0]?.track === 'free') legs.splice(0, 1, ...freeLegs(legs[0].from, legs[0].to));
+    return begin(legs, stageId);
   }
 
   function walkTo(x, z) {
     drop();
     if (ringAt({ x, z }) !== state.stageId) leave(); // heading out of the ring: the station is left as the walk starts
-    const legs = [{ track: 'free', from: { ...state.pos }, to: { x, z } }];
     state.at = null;
-    return begin(legs, null);
+    return begin(freeLegs({ ...state.pos }, { x, z }), null, true);
   }
 
   addEventListener('keydown', e => {
@@ -118,11 +125,11 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
       }
     } else if (trip) {
       trip.t = trip.duration ? Math.min(1, trip.t + dt / trip.duration) : 1;
-      const p = sampleLegs(road, trip.legs, trip.t);
+      const p = sampleLegs(road, trip.legs, trip.t, trip.ease);
       state.pos = { x: p.x, z: p.z }; state.heading = p.heading;
       const leg = trip.legs[p.leg];
       state.at = leg.track === 'free' ? null : { track: leg.track, s: road[leg.track].nearest(p.x, p.z).s };
-      const travelled = trip.total * (trip.t < 0.5 ? 4 * trip.t ** 3 : 1 - (-2 * trip.t + 2) ** 3 / 2);
+      const travelled = trip.total * trip.ease(trip.t);
       while (trip.next < trip.marks.length && trip.marks[trip.next].d <= travelled) {
         const id = trip.marks[trip.next++].id;
         if (FLOW.indexOf(id) >= 0) { state.artifact = id; person.setArtifact(id); }
