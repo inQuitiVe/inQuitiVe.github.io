@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STATIONS, SPUR } from '../../site/data.js';
+import { STOPS, PROJECTS } from '../../site/data.js';
 import { createRoad, offsetPoint, laneOffset, LANE_HALF, ROAD_HALF } from '../../site/src/lib/path.js';
 import { footprintRect, stationFrame, toWorld, LAYOUT } from '../../site/src/lib/layout.js';
 import { laneRanges } from '../../site/src/lib/lanes.js';
@@ -11,13 +11,15 @@ const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.
 const inside = (p, r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
 
 test('no footprint overlaps another, the road or a lane, and all stay on the die', () => {
-  const rects = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
+  const rects = STOPS.map(s => footprintRect(road, s.id));
   rects.forEach((a, i) => rects.slice(i + 1).forEach(b => assert.ok(!overlap(a, b), JSON.stringify([a, b]))));
   rects.forEach(r => assert.ok(r.x0 >= -40 && r.x1 <= 40 && r.z0 >= -36 && r.z1 <= 34, JSON.stringify(r)));
   const outer = laneOffset(5) + LANE_HALF;
-  for (const track of ['main', 'spur'])
+  // lanes run beside the main road and beside a branch that chips go down; the other branches are bare road
+  const laned = t => t === 'main' || Object.values(PROJECTS).some(p => p[t]);
+  for (const track of road.tracks)
     for (let s = 0; s <= road[track].length; s += 0.25)
-      for (let o = -ROAD_HALF; o <= outer; o += 0.25) {
+      for (let o = -ROAD_HALF; o <= (laned(track) ? outer : ROAD_HALF); o += 0.25) {
         const p = offsetPoint(road[track], s, o); rects.forEach(r => assert.ok(!inside(p, r), `${track}@${s}/${o}`));
       }
 });
@@ -28,14 +30,14 @@ test('laneRanges', () => {
 });
 
 test('every building stands on the far side of its road, so it never hides the walker from the camera', () => {
-  for (const st of [...STATIONS, SPUR]) {
+  for (const st of STOPS) {
     const r = footprintRect(road, st.id);
     assert.ok(r.z1 < st.pos[1], `${st.id}: building z1 ${r.z1} must be north of road z ${st.pos[1]}`);
   }
 });
 
 test('stationFrame: local corners (±w/2, 0) and (±w/2, -d) land on the footprint, and local z = roadZ is the station point', () => {
-  for (const st of [...STATIONS, SPUR]) {
+  for (const st of STOPS) {
     const f = stationFrame(road, st.id), { w, d } = LAYOUT[st.id], r = footprintRect(road, st.id);
     const pts = [[-w / 2, 0], [w / 2, 0], [-w / 2, -d], [w / 2, -d]].map(([x, z]) => toWorld(f, x, z));
     near(Math.min(...pts.map(p => p.x)), r.x0); near(Math.max(...pts.map(p => p.x)), r.x1);
@@ -45,7 +47,7 @@ test('stationFrame: local corners (±w/2, 0) and (±w/2, -d) land on the footpri
   }
 });
 test('stationFrame: local +x is the right hand of someone on the road facing the building', () => {
-  for (const st of [...STATIONS, SPUR]) {
+  for (const st of STOPS) {
     const f = stationFrame(road, st.id), o = toWorld(f, 0, 0), a = toWorld(f, 0, -1), b = toWorld(f, 1, 0);
     const face = { x: a.x - o.x, z: a.z - o.z }, right = { x: b.x - o.x, z: b.z - o.z };
     near(right.x, -face.z); near(right.z, face.x);

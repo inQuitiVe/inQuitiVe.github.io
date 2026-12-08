@@ -27,7 +27,7 @@ function stageHtml(id) {
   return `<div class="kick mono"><span>${kickNum(st)}</span><b>${esc(st.abbr)}</b></div>
     <h2>${esc(st.name)}</h2><p class="q">${esc(st.question)}</p><p class="lay" style="--accent:${st.color}">${esc(st.lay)}</p>
     ${chips.length ? `<div class="sec mono"><span>CHIPS THROUGH THIS STAGE</span><span>${chips.length}</span></div><ul class="chips">${chips.map(chipLi).join('')}</ul>` : ''}
-    ${tools.length ? `<div class="sec mono"><span>TOOLS BUILT FOR THIS STAGE</span><span>${tools.length}</span></div><ul class="tools">${tools.map(toolLi).join('')}</ul>` : ''}
+    ${tools.length ? `<div class="sec mono"><span>${st.n == null ? 'TOOLS BUILT HERE' : 'TOOLS BUILT FOR THIS STAGE'}</span><span>${tools.length}</span></div><ul class="tools">${tools.map(toolLi).join('')}</ul>` : ''}
     <div class="pn">${prev ? `<button type="button" data-go="${prev}">← ${esc(stageLabel(prev))}</button>` : '<span></span>'}${next ? `<button type="button" data-go="${next}">${esc(stageLabel(next))} →</button>` : ''}</div>`;
 }
 
@@ -71,6 +71,7 @@ function aboutHtml() {
       <li><span class="mono">Email</span><a href="mailto:${esc(P.email)}">${esc(P.email)}</a></li>
       <li><span class="mono">LinkedIn</span><a href="${esc(P.linkedin)}" target="_blank" rel="noopener">${esc(P.linkedin.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a></li>
       <li><span class="mono">GitHub</span><a href="${esc(P.github)}" target="_blank" rel="noopener">${esc(P.github.replace(/^https:\/\//, ''))} ↗</a></li>
+      <li><span class="mono">Scholar</span><a href="${esc(P.scholar)}" target="_blank" rel="noopener">Google Scholar ↗</a></li>
     </ul>`;
 }
 

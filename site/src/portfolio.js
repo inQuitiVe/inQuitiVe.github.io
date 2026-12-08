@@ -43,6 +43,7 @@ function masthead() {
     p.email && a(`mailto:${p.email}`, p.email),
     p.linkedin && a(p.linkedin, 'LinkedIn ↗'),
     p.github && a(p.github, 'GitHub ↗'),
+    p.scholar && a(p.scholar, 'Google Scholar ↗'),
   ].filter(Boolean);
   return h('header', { class: 'masthead' },
     h('h1', {}, p.name),
@@ -82,7 +83,7 @@ function stageSection(id) {
         h('p', { class: 'note' }, noteFor(p.id, id))))),
     ] : null,
     tools.length ? [
-      h('h4', {}, 'Tools built for this stage'),
+      h('h4', {}, s.from ? 'Tools built here' : 'Tools built for this stage'),
       h('ul', { class: 'items' }, tools.map(t => toolItem(t, id))),
     ] : null);
 }
@@ -102,7 +103,7 @@ function projectEntry(id) {
 function toolsByStage() {
   return h('div', { class: 'tools' },
     h('h3', { class: 'tools-title' }, 'Tools'),
-    h('p', { class: 'intro' }, 'Tools built for one stage of the flow, grouped by that stage.'),
+    h('p', { class: 'intro' }, 'Tools built for one stage or branch of the flow, grouped by where they belong.'),
     FLOW.filter(id => toolsAt(id).length).map(id => h('div', { class: 'tool-group' },
       h('h4', {}, swatch(stageById(id).color), stageLabel(id)),
       h('ul', { class: 'items' }, toolsAt(id).map(t => toolItem(t, id, { 'data-tool': t.name }))))));

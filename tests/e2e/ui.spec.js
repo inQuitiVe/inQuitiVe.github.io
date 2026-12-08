@@ -20,8 +20,10 @@ test('passing stations raises a toast', async ({ page }) => {
 test('project view lists every stage and highlights the lane', async ({ page }) => {
   await open(page, '#p=bci'); await expect(page.locator('#card [data-stage-note]')).toHaveCount(8);
   expect((await page.evaluate(() => __chipflow.lanes())).find(l => l.highlighted).id).toBe('bci'); });
-test('about shows three contacts and no phone', async ({ page }) => {
+test('about shows four contacts and no phone', async ({ page }) => {
   await open(page, '#about'); const t = await page.locator('#card').innerText();
+  await expect(page.locator('#card .contact li')).toHaveCount(4);
+  await expect(page.locator('#card .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
   expect(t).toContain('c8chiu@ucsd.edu'); expect(t).not.toMatch(/\d{3}\)?[ -]\d{3}-\d{4}/); });
 test('unknown deep links fall back to overview without errors', async ({ page }) => {   // Review Focus 4
   const errors = []; page.on('pageerror', e => errors.push(e));

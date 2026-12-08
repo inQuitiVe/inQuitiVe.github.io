@@ -1,19 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STATIONS, SPUR } from '../../site/data.js';
+import { STOPS } from '../../site/data.js';
 import { createRoad, offsetPoint } from '../../site/src/lib/path.js';
 
 const road = createRoad();
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
 
 test('main road length and station arc-lengths', () => {
-  near(road.main.length, 237.115); near(road.joinS, 61); near(road.spur.length, 10);
+  near(road.main.length, 237.115);
+  assert.deepEqual(road.tracks, ['main', 'auto', 'bist', 'fpga']);
+  near(road.join.auto, 30.5); near(road.join.bist, 45.5); near(road.join.fpga, 61);
+  for (const id of ['auto', 'bist', 'fpga']) { near(road[id].length, 10); near(road.stationAt[id].s, 10); assert.equal(road.stationAt[id].track, id); }
   const s = Object.fromEntries(Object.entries(road.stationAt).map(([k, v]) => [k, v.s]));
-  near(s.arch, 22); near(s.rtl, 38); near(s.verif, 54); near(s.syn, 104.558); near(s.pnr, 120.558);
-  near(s.signoff, 136.558); near(s.tapeout, 223.115); near(s.fpga, 10); assert.equal(road.stationAt.fpga.track, 'spur');
+  near(s.arch, 22); near(s.rtl, 38); near(s.verif, 54); near(s.syn, 108.558); near(s.pnr, 132.558);
+  near(s.signoff, 195.115); near(s.tapeout, 223.115);
 });
 test('every station pos lies on the road', () => {
-  for (const st of [...STATIONS, SPUR]) {
+  for (const st of STOPS) {
     const t = road.stationAt[st.id]; const p = road[t.track].pointAt(t.s); near(p.x, st.pos[0]); near(p.z, st.pos[1]);
   }
 });

@@ -2,7 +2,7 @@
 // in from it, and low copper pours with a few packaged parts among them.
 import { THREE, P, mat, box, at, rng } from './kit.js';
 import { footprintRect } from '../lib/layout.js';
-import { STATIONS, SPUR } from '../../data.js';
+import { STOPS } from '../../data.js';
 
 export function createDie(road) {
   const g = new THREE.Group();
@@ -27,7 +27,7 @@ export function createDie(road) {
   g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(rows, 3)),
     new THREE.LineBasicMaterial({ color: P.floorLine, transparent: true, opacity: 0.6 })));
 
-  const clear = (x, z, margin) => ['main', 'spur'].every(t => road[t].nearest(x, z).d > margin);
+  const clear = (x, z, margin) => road.tracks.every(t => road[t].nearest(x, z).d > margin);
   const m4 = new THREE.Matrix4();
 
   // pad ring
@@ -41,7 +41,7 @@ export function createDie(road) {
   g.add(padMesh);
 
   // macro plates: behind and to the sides only, never in the foreground or on a building plot
-  const plots = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
+  const plots = STOPS.map(s => footprintRect(road, s.id));
   const onPlot = (x, z, w, d) => plots.some(r => x + w / 2 > r.x0 - 1.5 && x - w / 2 < r.x1 + 1.5 && z + d / 2 > r.z0 - 1.5 && z - d / 2 < r.z1 + 1.5);
   const rnd = rng(11), plates = [];
   for (let tries = 0; plates.length < 46 && tries < 4000; tries++) {

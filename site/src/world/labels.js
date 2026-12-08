@@ -9,13 +9,14 @@ export function createStationLabel(stageId, anchor, height = 6) {
   const el = document.createElement('div');
   el.className = 'lbl';
   el.dataset.stage = stageId;
+  el.toggleAttribute('data-branch', st.n == null);
   el.style.setProperty('--a', st.color);
-  const kicker = st.n == null ? 'FPGA' : `${String(st.n).padStart(2, '0')}<span class="of"> / 07</span>`;
+  const kicker = st.n == null ? st.short : `${String(st.n).padStart(2, '0')}<span class="of"> / 07</span>`;
   el.innerHTML = `<div class="k"><i></i>${kicker}</div><div class="n">${st.name}</div><div class="s">${st.question}</div>`;
 
   const group = new THREE.Group();
-  // centred above the plot; the FPGA label opens to the right, away from Verification's
-  const align = stageId === 'fpga' ? 'left' : 'center';
+  // centred above the plot (branches too: the walker stands in the middle of a branch's bench)
+  const align = 'center';
   const obj = new CSS2DObject(el);
   obj.center.set(align === 'left' ? 0 : 0.5, 1);
   obj.position.set(anchor.x, height, anchor.z);

@@ -17,17 +17,17 @@ export const STATIONS = [
     lay: 'Simulate the design against huge numbers of inputs to prove it does exactly what the spec says. A bug caught here costs minutes; after tape-out it costs a new chip.',
   },
   {
-    id: 'syn', n: 4, short: 'SYN', abbr: 'SYN', name: 'Synthesis', color: '#7F9A22', pos: [14, 2],
+    id: 'syn', n: 4, short: 'SYN', abbr: 'SYN', name: 'Synthesis', color: '#7F9A22', pos: [10, 2],
     question: 'Which real gates build it?',
     lay: 'A tool translates the code into a netlist of real logic gates from the foundry’s cell library, trading off speed, area and power.',
   },
   {
-    id: 'pnr', n: 5, short: 'PnR', abbr: 'PnR', name: 'Place & Route', color: '#D98A1C', pos: [-2, 2],
+    id: 'pnr', n: 5, short: 'PnR', abbr: 'PnR', name: 'Place & Route', color: '#D98A1C', pos: [-14, 2],
     question: 'Where does every gate go?',
     lay: 'Place every gate on the silicon floorplan, build the clock tree, and route the metal wires that connect them.',
   },
   {
-    id: 'signoff', n: 6, short: 'SIGN-OFF', abbr: 'S/O', name: 'Sign-off', color: '#D0623A', pos: [-18, 2],
+    id: 'signoff', n: 6, short: 'SIGN-OFF', abbr: 'S/O', name: 'Sign-off', color: '#D0623A', pos: [-2, 24],
     question: 'Is it safe to manufacture?',
     lay: 'The final exams before manufacturing: timing, power, IR drop and design rules. Nothing goes to the fab without passing.',
   },
@@ -38,12 +38,26 @@ export const STATIONS = [
   },
 ];
 
-// A short branch off Verification, not an eighth stage.
-export const SPUR = {
-  id: 'fpga', n: null, short: 'FPGA', abbr: 'FPGA', name: 'FPGA prototype', color: '#2E7D4F', from: 'verif', pos: [21, -30],
-  question: 'Can we try it before we build it?',
-  lay: 'Run the design on a reprogrammable chip first, so it can be tested for real before tape-out.',
-};
+// Short branches off the main road, not extra stages: each leaves the road just after the stage it belongs to.
+export const SPURS = [
+  {
+    id: 'auto', n: null, short: 'AUTO', abbr: 'AUTO', name: 'Automation tools', color: '#8A6F4E', from: 'arch', pos: [-9.5, -30],
+    question: 'Why do the same step by hand twice?',
+    lay: 'Many steps in chip design repeat for every block and every project. A tool that does the step straight from a spec saves weeks, and removes the mistakes people make doing it by hand.',
+  },
+  {
+    id: 'bist', n: null, short: 'BIST', abbr: 'BIST', name: 'Built-in self-test', color: '#5A6C8C', from: 'rtl', pos: [5.5, -30],
+    question: 'Can the chip test itself?',
+    lay: 'Small test circuits are built in next to the chip’s memories, so every chip that leaves the factory can check its own memories and report a faulty one.',
+  },
+  {
+    id: 'fpga', n: null, short: 'FPGA', abbr: 'FPGA', name: 'FPGA prototype', color: '#2E7D4F', from: 'verif', pos: [21, -30],
+    question: 'Can we try it before we build it?',
+    lay: 'Run the design on a reprogrammable chip first, so it can be tested for real before tape-out.',
+  },
+];
+// Every stop a visitor can stand at: the seven stages, then the branches.
+export const STOPS = [...STATIONS, ...SPURS];
 
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const gh = repo => `https://github.com/inQuitiVe/${repo}`;
@@ -149,7 +163,7 @@ export const PROJECTS = {
   },
 };
 
-// Tools Eric built FOR a stage: exhibits that stand at that station.
+// Tools Eric built FOR a stage or a branch: exhibits that stand at that stop.
 export const TOOLS = {
   arch: [
     { name: 'TriOpt', where: 'Qualcomm · 2026', note: 'Hardware-aware design-space exploration for Qualcomm’s AI accelerator. In the production firmware flow: −40% cycles and −30% power on an attention-projection case study.', links: [] },
@@ -158,7 +172,13 @@ export const TOOLS = {
   ],
   rtl: [
     { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: >90% less development time, −25% area, −35% power vs. the original IP.', links: [] },
-    { name: 'Memory-selection & BIST generator', where: 'Airoha (MediaTek) · 2024–25', note: 'Spec-driven across hundreds of production memories: −20% memory area, −90% engineering effort. Presented to 100+ engineers.', links: [] },
+  ],
+  auto: [
+    { name: 'Memory-selection tool', where: 'Airoha (MediaTek) · 2024–25', note: 'Reads the spec and picks the memory for every instance. One spec-driven tool together with the BIST generator: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
+    { name: 'Architecture design-space exploration & visualizer', where: 'Qualcomm · UCSD SEELAB', note: 'Sweeps the architecture choices automatically and shows the trade-offs, instead of sizing a design by hand. The engines behind TriOpt and the CIM DSE framework; their results are at 01 Architecture.', links: [] },
+  ],
+  bist: [
+    { name: 'BIST generator', where: 'Airoha (MediaTek) · 2024–25', note: 'Generates the self-test logic for every memory straight from the spec. One spec-driven tool together with memory selection: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
   ],
   pnr: [
     { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware multi-bit flip-flop clustering: 51.5% fewer clock sinks, 37.9% fewer CTS buffers, 80.5% better TNS.', links: [] },
@@ -181,5 +201,6 @@ export const PERSON = {
   email: 'c8chiu@ucsd.edu',
   linkedin: 'https://www.linkedin.com/in/chi-han-chiu/',
   github: 'https://github.com/inQuitiVe',
+  scholar: 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en',
   resume: 'assets/resume.pdf',
 };

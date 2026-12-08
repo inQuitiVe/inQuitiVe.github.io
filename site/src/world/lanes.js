@@ -36,13 +36,13 @@ export function createLaneMeshes(road) {
     if (r.main) { add(ribbonGeometry(road.main, r.main[0], r.main[1], off - LANE_HALF, off + LANE_HALF, Y)); paths.push({ track: road.main, s0: r.main[0], s1: r.main[1] }); }
     if (r.spur) {
       // cross from the main lane at the junction onto the spur's lane, then run up the spur
-      add(strip(offsetPoint(road.main, road.joinS, off), offsetPoint(road.spur, 0, off)));
-      add(ribbonGeometry(road.spur, r.spur[0], r.spur[1], off - LANE_HALF, off + LANE_HALF, Y));
-      paths.push({ track: road.spur, s0: r.spur[0], s1: r.spur[1] });
+      add(strip(offsetPoint(road.main, road.join.fpga, off), offsetPoint(road.fpga, 0, off)));
+      add(ribbonGeometry(road.fpga, r.spur[0], r.spur[1], off - LANE_HALF, off + LANE_HALF, Y));
+      paths.push({ track: road.fpga, s0: r.spur[0], s1: r.spur[1] });
     }
     // every stop of a lane in two draws: the white discs, and the rings in the lane's colour
     const stops = p.lane.map(st => offsetPoint(road.main, road.stationAt[st].s, off));
-    if (p.fpga) stops.push(offsetPoint(road.spur, road.spur.length, off));
+    if (p.fpga) stops.push(offsetPoint(road.fpga, road.fpga.length, off));
     for (const [geo, m, dy] of [[markerGeo, white, 0.004], [ringGeo, mat, 0.006]]) {
       const marks = new THREE.InstancedMesh(geo, m, stops.length);
       stops.forEach((q, k) => marks.setMatrixAt(k, m4.compose(v.set(q.x, Y + dy, q.z), FLAT, ONE)));

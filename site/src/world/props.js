@@ -3,7 +3,7 @@
 import { THREE, P, mat, box, at, canvasTex, rng } from './kit.js';
 import { ROAD_HALF, offsetPoint } from '../lib/path.js';
 import { footprintRect, LAYOUT } from '../lib/layout.js';
-import { STATIONS, SPUR } from '../../data.js';
+import { STATIONS, STOPS } from '../../data.js';
 
 const CROWNS = [0x3e9c6c, 0x55ad6e, 0x2f8f73, 0x6dbb63, 0xf6a5b6];   // greens darker than the board, and one in blossom
 const BLOCK = 0xf1e3c6, HEDGE = 0x3f8f62;   // the second row's paving, and the hedge behind it
@@ -63,8 +63,8 @@ export function createProps(road, die, reducedMotion = false) {
   }
 
   // ---- lamp posts: on the left of travel (the side without the pavement), leaning over the road, skipping the stations
-  const stops = [...STATIONS, SPUR].map(s => { const a = road.stationAt[s.id]; return road[a.track].pointAt(a.s); });
-  const plots = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
+  const stops = STOPS.map(s => { const a = road.stationAt[s.id]; return road[a.track].pointAt(a.s); });
+  const plots = STOPS.map(s => footprintRect(road, s.id));
   const lamps = [];
   for (let s = 5; s < road.main.length - 5; s += 8.5) {
     const p = offsetPoint(road.main, s, -(ROAD_HALF + 0.7)), t = road.main.tangentAt(s);

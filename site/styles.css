@@ -51,11 +51,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .labels[data-mode="full"] .lbl[data-far] .s { display: none; }
 .labels[data-mode="full"] .lbl[data-far]:hover { opacity: 1; }
 .labels[data-mode="overview"] .lbl .s { display: none; }
+/* in the overview a branch is a small tag: its short name only */
+.labels[data-mode="overview"] .lbl[data-branch] { padding: 4px 9px 5px; border-top-width: 3px; }
+.labels[data-mode="overview"] .lbl[data-branch] .n { display: none; }
 
 @media (max-width: 720px) {
   .lbl { min-width: 0; padding: 4px 7px 5px; border-top-width: 3px; border-radius: 7px; }
   .labels[data-mode="overview"] .lbl { padding: 3px 6px; }
   .labels[data-mode="overview"] .lbl .n, .labels[data-mode="overview"] .lbl .of { display: none; }
+  .labels[data-mode="overview"] .lbl[data-branch] { padding: 2px 4px; }
+  .labels[data-mode="overview"] .lbl[data-branch] .k { font-size: 7.5px; gap: 3px; letter-spacing: 0.02em; }
+  .labels[data-mode="overview"] .lbl[data-branch] .k i { width: 5px; height: 5px; }
   .lbl .k { font-size: 9px; gap: 5px; }
   .lbl .k i { width: 6px; height: 6px; }
   .lbl .n { font-size: 12.5px; }
