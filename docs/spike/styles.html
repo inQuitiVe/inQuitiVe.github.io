@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style samples · Chip flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+} }
+</script>
+<style>
+  html[data-style="gallery"] {
+    --bg: #ebe8e2; --panel: #fbfaf7; --ink: #22262a; --muted: #6b6f73; --line: rgba(34, 38, 42, 0.14);
+    --accent: #7f9a22; --shadow: 0 1px 0 rgba(34, 38, 42, 0.06), 0 14px 34px rgba(34, 38, 42, 0.07); --radius: 3px;
+    --chip-bg: #f1efe9; --blur: none;
+  }
+  html[data-style="night"] {
+    --bg: #05070a; --panel: rgba(9, 13, 18, 0.82); --ink: #e6eef5; --muted: #8796a4; --line: rgba(110, 200, 255, 0.16);
+    --accent: #c6f03a; --shadow: 0 0 0 1px rgba(110, 200, 255, 0.10), 0 18px 40px rgba(0, 0, 0, 0.5); --radius: 3px;
+    --chip-bg: rgba(110, 200, 255, 0.06); --blur: blur(10px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+               font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+  #app canvas { display: block; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: var(--blur); }
+
+  .brand { position: fixed; top: 20px; left: 24px; display: flex; gap: 12px; align-items: center; }
+  .brand .mark { width: 30px; height: 30px; border: 1.5px solid var(--ink); display: grid; place-items: center; }
+  .brand .mark i { width: 12px; height: 12px; background: var(--accent); display: block; }
+  .brand .name { font-weight: 600; font-size: 17px; letter-spacing: 0.01em; }
+  .brand .role { font-size: 12px; color: var(--muted); }
+  nav.top { position: fixed; top: 22px; right: 24px; display: flex; gap: 22px; align-items: center; font-size: 13.5px; }
+  nav.top a { color: var(--ink); text-decoration: none; }
+  nav.top .cta { border: 1px solid var(--ink); padding: 7px 12px; border-radius: var(--radius); font-weight: 500; }
+  html[data-style="night"] nav.top .cta { border-color: var(--accent); color: var(--accent); }
+
+  .card { position: fixed; right: 24px; top: 76px; width: 352px; padding: 22px 22px 18px; }
+  .kick { display: flex; justify-content: space-between; font-size: 11.5px; letter-spacing: 0.08em; color: var(--muted); }
+  .kick b { color: var(--accent); font-weight: 600; }
+  html[data-style="gallery"] .kick b { color: #5d7417; }
+  .card h2 { margin: 12px 0 2px; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .card .q { margin: 0 0 12px; font-size: 15px; color: var(--muted); }
+  .card .lay { margin: 0 0 18px; font-size: 13.5px; line-height: 1.6; border-left: 2px solid var(--accent); padding-left: 12px; }
+  .sec { font-size: 11px; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  ul.chips { list-style: none; margin: 0 0 16px; padding: 0; }
+  ul.chips li { display: grid; grid-template-columns: 3px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  ul.chips .bar { height: 30px; background: var(--c); }
+  ul.chips .nm { font-size: 14px; font-weight: 500; }
+  ul.chips .sub { font-size: 12px; color: var(--muted); }
+  ul.chips .sp { font-size: 10.5px; color: var(--muted); letter-spacing: 0.04em; }
+  .next { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 10px 12px; background: var(--chip-bg); border-radius: var(--radius); }
+  .next b { font-weight: 600; }
+
+  .stepper { position: fixed; left: 24px; right: 400px; bottom: 22px; display: flex; align-items: center; gap: 0; font-size: 11px; letter-spacing: 0.06em; }
+  .step { display: flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; }
+  .step i { width: 9px; height: 9px; border: 1.5px solid var(--muted); border-radius: 50%; display: block; }
+  .step.done { color: var(--ink); } .step.done i { background: var(--ink); border-color: var(--ink); }
+  .step.now { color: var(--ink); font-weight: 600; } .step.now i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .seg { flex: 1; height: 1px; background: var(--line); margin: 0 10px; min-width: 14px; }
+  .seg.done { background: var(--ink); opacity: 0.6; }
+
+  .tag { position: fixed; left: 24px; top: 70px; font-size: 11px; letter-spacing: 0.12em; color: var(--muted); }
+  .tag b { color: var(--ink); }
+
+  .lbl { padding: 8px 12px 9px; min-width: 168px; white-space: nowrap; }
+  .lbl .k { font: 500 10.5px "IBM Plex Mono", monospace; letter-spacing: .08em; display: flex; gap: 7px; align-items: center; }
+  .lbl .k i { width: 8px; height: 8px; background: var(--a); display: block; }
+  .lbl .n { font: 600 17px "IBM Plex Sans", sans-serif; margin-top: 2px; }
+  .lbl .s { font: 400 11px "IBM Plex Mono", monospace; margin-top: 1px; }
+  html[data-style="gallery"] .lbl { background: #fbfaf7; border: 1px solid rgba(34, 38, 42, .2); color: #22262a; }
+  html[data-style="gallery"] .lbl .k, html[data-style="gallery"] .lbl .s { color: #6b6f73; }
+  html[data-style="night"] .lbl { background: rgba(8, 12, 17, .86); border: 1px solid rgba(110, 200, 255, .18); border-left: 3px solid var(--a); color: #e6eef5; }
+  html[data-style="night"] .lbl .k { color: var(--a); }
+  html[data-style="night"] .lbl .k i { display: none; }
+  html[data-style="night"] .lbl .s { color: #8796a4; }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <header class="brand">
+    <div class="mark"><i></i></div>
+    <div><div class="name">Eric Chiu</div><div class="role">Hardware engineer · architecture → tape-out</div></div>
+  </header>
+  <nav class="top"><a href="#">Projects</a><a href="#">About</a><a class="cta" href="#">Résumé ↗</a></nav>
+  <div class="tag mono" id="tag"></div>
+
+  <aside class="card panel">
+    <div class="kick mono"><span>STAGE 04 / 07</span><b>SYNTHESIS</b></div>
+    <h2>Synthesis</h2>
+    <p class="q">Which real gates build it?</p>
+    <p class="lay">A tool translates the code into a netlist of real logic gates from the foundry’s cell library, trading off speed, area and power.</p>
+    <div class="sec mono"><span>CHIPS THROUGH THIS STAGE</span><span>04</span></div>
+    <ul class="chips">
+      <li style="--c:#d6336c"><span class="bar"></span><div><div class="nm">EEG / BCI biochip</div><div class="sub">TSMC 90 nm · taped out</div></div><span class="sp mono">ARCH → T/O</span></li>
+      <li style="--c:#1098ad"><span class="bar"></span><div><div class="nm">Sparse GCN accelerator</div><div class="sub">ASIC · taped out</div></div><span class="sp mono">ARCH → T/O</span></li>
+      <li style="--c:#7048e8"><span class="bar"></span><div><div class="nm">Dual-core attention accelerator</div><div class="sub">TSMC 65 nm</div></div><span class="sp mono">ARCH → PnR</span></li>
+      <li style="--c:#f08c00"><span class="bar"></span><div><div class="nm">ML demodulator</div><div class="sub">software sim → P&amp;R</div></div><span class="sp mono">ARCH → PnR</span></li>
+    </ul>
+    <div class="next"><span class="mono" style="font-size:11px;letter-spacing:.08em;opacity:.7">NEXT</span><b>05 Place &amp; Route →</b></div>
+  </aside>
+
+  <footer class="stepper mono">
+    <span class="step done"><i></i>01 ARCH</span><span class="seg done"></span>
+    <span class="step done"><i></i>02 RTL</span><span class="seg done"></span>
+    <span class="step done"><i></i>03 VERIF</span><span class="seg done"></span>
+    <span class="step now"><i></i>04 SYN</span><span class="seg"></span>
+    <span class="step"><i></i>05 PnR</span><span class="seg"></span>
+    <span class="step"><i></i>06 SIGN-OFF</span><span class="seg"></span>
+    <span class="step"><i></i>07 TAPE-OUT</span>
+  </footer>
+
+  <script>
+    const night = new URLSearchParams(location.search).get('style') === 'night';
+    document.documentElement.dataset.style = night ? 'night' : 'gallery';
+    document.getElementById('tag').innerHTML = night ? 'STYLE SAMPLE · <b>B — SILICON NIGHT</b>' : 'STYLE SAMPLE · <b>A — GALLERY MODEL</b>';
+  </script>
+  <script type="module" src="./styles.js"></script>
+</body>
+</html>
