@@ -8,6 +8,8 @@ import { laneOffset, LANE_HALF, offsetPoint } from '../lib/path.js';
 import { ribbonGeometry } from './roadMesh.js';
 
 const Y = 0.035, DIM = 0.25, DOT_SPEED = 14;
+const FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), ONE = new THREE.Vector3(1, 1, 1);
+const m4 = new THREE.Matrix4(), v = new THREE.Vector3();
 
 // A straight strip of lane width from a to b (points in the ground plane).
 function strip(a, b) {
@@ -38,14 +40,14 @@ export function createLaneMeshes(road) {
       add(ribbonGeometry(road.spur, r.spur[0], r.spur[1], off - LANE_HALF, off + LANE_HALF, Y));
       paths.push({ track: road.spur, s0: r.spur[0], s1: r.spur[1] });
     }
-    const stop = (track, s) => {
-      const q = offsetPoint(track, s, off);
-      for (const [geo, m, dy] of [[markerGeo, white, 0.004], [ringGeo, mat, 0.006]]) {
-        const mk = new THREE.Mesh(geo, m); mk.rotation.x = -Math.PI / 2; mk.position.set(q.x, Y + dy, q.z); group.add(mk);
-      }
-    };
-    for (const st of p.lane) stop(road.main, road.stationAt[st].s);
-    if (p.fpga) stop(road.spur, road.spur.length);
+    // every stop of a lane in two draws: the white discs, and the rings in the lane's colour
+    const stops = p.lane.map(st => offsetPoint(road.main, road.stationAt[st].s, off));
+    if (p.fpga) stops.push(offsetPoint(road.spur, road.spur.length, off));
+    for (const [geo, m, dy] of [[markerGeo, white, 0.004], [ringGeo, mat, 0.006]]) {
+      const marks = new THREE.InstancedMesh(geo, m, stops.length);
+      stops.forEach((q, k) => marks.setMatrixAt(k, m4.compose(v.set(q.x, Y + dy, q.z), FLAT, ONE)));
+      group.add(marks);
+    }
     const dots = paths.map(() => {
       const d = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).lerp(new THREE.Color(0xffffff), 0.45), toneMapped: false }));
       d.visible = false; group.add(d); return d;
