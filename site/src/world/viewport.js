@@ -30,11 +30,13 @@ export function createViewport(container) {
   sun.shadow.radius = 4;
   scene.add(sun);
 
-  let inset = 0;
+  // the open card covers the right edge on desktop, the bottom (a drawer) on phones; the picture shifts to stay centred in what is left
+  let inset = 0, insetBottom = 0;
   const listeners = [];
   const applyInset = () => {
     const w = innerWidth, h = innerHeight;
     if (inset > 0 && w > 720) camera.setViewOffset(w, h, inset / 2, 0, w, h);
+    else if (insetBottom > 0 && w <= 720) camera.setViewOffset(w, h, 0, insetBottom / 2, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
@@ -52,7 +54,8 @@ export function createViewport(container) {
   return {
     renderer, scene, camera, labelRenderer, isMobile,
     get inset() { return inset; },
-    setInset(px) { inset = px; applyInset(); },
+    get insetBottom() { return insetBottom; },
+    setInset(px, bottom = 0) { inset = px; insetBottom = bottom; applyInset(); },
     onResize(fn) { listeners.push(fn); },
     resize,
     render() { renderer.render(scene, camera); labelRenderer.render(scene, camera); },

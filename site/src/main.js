@@ -19,6 +19,7 @@ import { stageLabel } from './lib/content.js';
 import { createCard } from './ui/card.js';
 import { createStepper } from './ui/stepper.js';
 import { toast } from './ui/toast.js';
+import { createIntro, createEndCard } from './ui/intro.js';
 
 const TEST = new URLSearchParams(location.search).has('test');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,14 +64,17 @@ viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
 
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
-  onMove: () => { leaveFinale(); follow(); },
+  onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); },
   onPass: id => toast(`Passing ${stageLabel(id)}`),
   onPick: ray => pickStation(ray),
   onArrive: id => {
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
     // the finale plays once, after the tape-out demo, if the walker is still standing there and the camera is still with them
-    if (id === 'tapeout' && finaleCount === 0) shown.then(() => { const s = controls.state; if (s.stageId === 'tapeout' && !s.travelling && rig.mode === 'follow') startFinale(); });
+    const stillHere = () => { const s = controls.state; return s.stageId === 'tapeout' && !s.travelling && rig.mode === 'follow'; };
+    if (id === 'tapeout' && finaleCount === 0) shown.then(() => { if (stillHere()) startFinale(); });
+    // later visits skip the finale and go straight to the end card
+    else if (id === 'tapeout') shown.then(() => { if (stillHere()) endCard.show(); });
   },
 });
 
@@ -87,7 +91,7 @@ function startFinale() {
     centre: { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, dieSize: { w: x1 - x0, d: z1 - z0 },
     ground: viewport.scene.getObjectByName('ground'),
     addUpdater: fn => { updaters.add(fn); return () => updaters.delete(fn); },
-    onFinaleEnd: () => { finaleView = 'finale-done'; },
+    onFinaleEnd: () => { finaleView = 'finale-done'; endCard.show(); },
   });
 }
 function leaveFinale() {
@@ -107,7 +111,10 @@ viewport.render(); // puts the labels into the DOM so they can be measured
 rig.overview();
 rig.cut(controls.state.pos);
 // a resize snaps to the new framing at once rather than easing there
-viewport.onResize(() => { if (rig.mode === 'overview') { rig.refit(); rig.cut(controls.state.pos); viewport.render(); } });
+viewport.onResize(() => {
+  if (document.body.classList.contains('card-open')) setCardOpen(true); // the drawer's height follows the window
+  if (rig.mode === 'overview') { rig.refit(); rig.cut(controls.state.pos); viewport.render(); }
+});
 
 // ---------- routing: location.hash is the single source of truth ----------
 const CARD_W = 352 + 24;
@@ -121,15 +128,19 @@ const card = createCard(document.getElementById('card'), {
 });
 const stepper = createStepper(document.getElementById('stepper'), { onSelect: id => navigate({ view: 'stage', id }) });
 
+const cardEl = document.getElementById('card');
 function setCardOpen(open) {
   document.body.classList.toggle('card-open', open);
-  if (viewport.inset === (open ? CARD_W : 0)) return;
-  viewport.setInset(open ? CARD_W : 0);
+  // on phones the card is a drawer over the bottom of the screen, so the picture moves up by half its height
+  const right = open ? CARD_W : 0, bottom = open && innerWidth <= 720 ? cardEl.offsetHeight : 0;
+  if (viewport.inset === right && viewport.insetBottom === bottom) return;
+  viewport.setInset(right, bottom);
   if (rig.mode === 'overview') { rig.refit(); if (reducedMotion) rig.cut(controls.state.pos); }
 }
 
 function apply(r, { lane = null } = {}) {
   route = r;
+  intro.hide(); endCard.hide();
   stepper.setCurrent(r.view === 'stage' ? r.id : null);
   if (r.view === 'overview') {
     card.hide(); setCardOpen(false); lanes.highlight(null); leaveFinale(); overview();
@@ -169,7 +180,23 @@ function pickStation(ray) {
   return true;
 }
 
+const intro = createIntro(document.getElementById('intro'), {
+  onStart: () => navigate({ view: 'stage', id: 'arch' }),
+  onBrowse: () => navigate({ view: 'projects' }),
+});
+const endCard = createEndCard(document.getElementById('endcard'), {
+  onWalkAgain: () => navigate({ view: 'stage', id: 'arch' }),
+  onBrowse: () => navigate({ view: 'projects' }),
+});
+
+// if the GPU drops the context, say so and point at the text version (three.js keeps it restorable)
+const lost = document.getElementById('lost');
+viewport.renderer.domElement.addEventListener('webglcontextlost', () => { lost.hidden = false; });
+viewport.renderer.domElement.addEventListener('webglcontextrestored', () => { lost.hidden = true; });
+
 apply(parseHash(location.hash));
+// the landing card belongs to the plain address only; a deep link (even an unknown one) goes straight in
+if (route.view === 'overview' && !location.hash) intro.show();
 
 let speed = 1;
 const clock = new THREE.Clock();
@@ -186,7 +213,7 @@ viewport.renderer.setAnimationLoop(() => {
   lanes.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
-  if (++frames === 2) resolveReady();
+  if (++frames === 2) { resolveReady(); document.documentElement.classList.add('ready'); }
 });
 
 if (TEST) {
@@ -202,6 +229,8 @@ if (TEST) {
     lanes: () => lanes.list(),
     highlight: id => lanes.highlight(id),
     renderer: viewport.renderer,
+    loseContext: () => viewport.renderer.forceContextLoss(),
+    toScreen: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(viewport.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   };
 }
 export { overview };
