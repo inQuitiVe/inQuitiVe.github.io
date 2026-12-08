@@ -2,7 +2,7 @@
 // stage, the exposure flashes, then the wafer rises and spins. (The first arrival then plays the finale.)
 import { stageById } from '../../lib/content.js';
 import { createDemo } from './demo.js';
-import { plot, seg, ease, PLOT_Y } from './parts.js';
+import { plot, gable, seg, ease, PLOT_Y } from './parts.js';
 
 const W = 9, D = 7;
 
@@ -36,6 +36,7 @@ export function build(kit) {
   const fx = 2.55, fz = -5.6;
   g.add(at(box(3.4, 3.8, 2.4, P.bld), fx, y0 + 1.9, fz));
   g.add(at(box(3.6, 0.3, 2.6, P.bld2), fx, y0 + 3.95, fz));
+  for (const dz of [-0.65, 0.65]) g.add(at(gable(kit, 3.6, 1.3, 0.8, P.roof), fx, y0 + 4.1, fz + dz)); // a factory's saw-tooth roof
   g.add(at(box(1.4, 2.7, 0.06, P.dark, 0), fx + 0.65, y0 + 1.35, fz + 1.21)); // door, clear of the wafer
   const sign = kit.canvasTex(256, 64, (c, w, h) => {
     c.fillStyle = P.paper; c.fillRect(0, 0, w, h);

@@ -2,7 +2,7 @@
 // through the gate, one is caught (red, the wall marks the mismatch), it is fixed and turns green.
 import { stageById } from '../../lib/content.js';
 import { createDemo } from './demo.js';
-import { plot, ownMat, seg, ease, PLOT_Y } from './parts.js';
+import { plot, ownMat, gable, windows, seg, ease, PLOT_Y } from './parts.js';
 
 const W = 8, D = 6;
 const GATE_X = -2.6;
@@ -57,6 +57,10 @@ export function build(kit, { roadZ }) {
   const y0 = PLOT_Y, lz = -3.75, ld = 3.9, lh = 4.0;
   g.add(at(box(7.6, lh, ld, P.bld), 0, y0 + lh / 2, lz));
   g.add(at(box(7.9, 0.3, ld + 0.3, P.bld2), 0, y0 + lh + 0.15, lz));
+  g.add(at(gable(kit, 7.9, ld + 0.3, 1.25, P.roof), 0, y0 + lh + 0.3, lz));
+  // ground floor under the waveform wall: windows and a door
+  g.add(windows(kit, 4, -1.1, y0 + 1.05, lz + ld / 2 + 0.02));
+  g.add(at(box(0.85, 1.35, 0.06, P.roof, 0.03), 2.75, y0 + 0.35 + 0.675, lz + ld / 2 + 0.03));
   g.add(at(box(7.0, 0.35, 0.5, P.bld2, 0.04), 0, y0 + 0.175, lz + ld / 2 + 0.25)); // step in front of the wall
   const tex = { run: waveTexture(kit, A, 'run'), bad: waveTexture(kit, A, 'bad'), fixed: waveTexture(kit, A, 'fixed') };
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 1.96), new THREE.MeshBasicMaterial({ map: tex.fixed, toneMapped: false }));
@@ -75,8 +79,8 @@ export function build(kit, { roadZ }) {
 
   // test vectors on the building side of the road
   const vz = 0.95, vs = 0.5;
-  const vecs = VEC.map(() => { const m = ownMat(kit, P.bld2); const v = box(vs, vs, vs, m, 0.06); g.add(at(v, 0, vs / 2 + 0.02, vz)); return { v, m }; });
-  const red = new THREE.Color(P.bad), green = new THREE.Color(A), pale = new THREE.Color(P.bld2);
+  const vecs = VEC.map(() => { const m = ownMat(kit, P.neutral); const v = box(vs, vs, vs, m, 0.06); g.add(at(v, 0, vs / 2 + 0.02, vz)); return { v, m }; });
+  const red = new THREE.Color(P.bad), green = new THREE.Color(A), pale = new THREE.Color(P.neutral);
 
   const pose = u => {
     const a = ease(seg(u, 0, 0.38)), c = ease(seg(u, 0.62, 1));
@@ -91,5 +95,5 @@ export function build(kit, { roadZ }) {
     scan.position.y = u >= 1 ? 2.2 : 0.3 + 3.8 * (0.5 - 0.5 * Math.cos(u * Math.PI * 6));
   };
   const demo = createDemo(pose);
-  return { group: g, height: lh + 0.5, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
+  return { group: g, height: lh + 1.75, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
 }

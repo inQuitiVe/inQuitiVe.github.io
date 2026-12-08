@@ -2,7 +2,7 @@
 // the heat map cools from red to green, and a ✓ stamp comes down on it.
 import { stageById, toolsAt } from '../../lib/content.js';
 import { createDemo } from './demo.js';
-import { plot, pedestal, seg, ease, PLOT_Y } from './parts.js';
+import { plot, pedestal, hip, seg, ease, PLOT_Y } from './parts.js';
 
 const W = 7, D = 7;
 const COLS = 7, ROWS = 6, TILE = 0.5, PITCH = 0.55;
@@ -29,6 +29,9 @@ export function build(kit) {
   g.add(at(box(tw, th, tw, P.bld), tx, y0 + th / 2, tz));
   g.add(at(box(tw + 0.2, 0.5, tw + 0.2, P.bld2, 0.04), tx, y0 + th - 1.0, tz));
   g.add(at(box(tw + 0.4, 0.3, tw + 0.4, P.bld2), tx, y0 + th + 0.15, tz));
+  // a clock tower wants a pointed roof
+  g.add(at(hip(kit, tw + 0.6, tw + 0.6, 1.8, P.roof), tx, y0 + th + 0.3, tz));
+  g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), mat(P.gold, { roughness: 0.4, metalness: 0.4 })), tx, y0 + th + 2.18, tz));
 
   // timing clock on the tower's face
   const face = kit.canvasTex(256, 256, (c, w) => {
@@ -98,5 +101,5 @@ export function build(kit) {
     mark.visible = u >= 0.86;
   };
   const demo = createDemo(pose);
-  return { group: g, height: y0 + th + 0.3, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
+  return { group: g, height: y0 + th + 2.4, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
 }

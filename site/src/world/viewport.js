@@ -19,8 +19,9 @@ export function createViewport(container) {
   scene.background = new THREE.Color(P.bg);
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 900);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8bb, 1.35));
-  const sun = new THREE.DirectionalLight(0xfffaf0, 2.1);
+  // a warm afternoon: soft sky fill, a slightly golden sun
+  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xd9cdb4, 1.3));
+  const sun = new THREE.DirectionalLight(0xffedcf, 2.2);
   sun.position.set(-40, 70, 30);
   sun.castShadow = true;
   const size = isMobile ? 1024 : 2048;

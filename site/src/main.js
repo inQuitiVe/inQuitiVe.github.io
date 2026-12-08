@@ -14,6 +14,7 @@ import * as kit from './world/kit.js';
 import { placeStations } from './world/stations/index.js';
 import { playFinale, clearFinale } from './world/finale.js';
 import { createLaneMeshes } from './world/lanes.js';
+import { createProps } from './world/props.js';
 import { parseHash, formatRoute } from './lib/route.js';
 import { stageLabel } from './lib/content.js';
 import { createCard } from './ui/card.js';
@@ -32,7 +33,8 @@ const viewport = (() => {
 })();
 const road = createRoad();
 const lanes = createLaneMeshes(road);
-viewport.scene.add(createDie(road), createRoadMesh(road), lanes.group);
+const die = createDie(road), props = createProps(road, die, reducedMotion);
+viewport.scene.add(die, createRoadMesh(road), lanes.group, props.group);
 
 const rects = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
 const labels = {};
@@ -217,6 +219,7 @@ viewport.renderer.setAnimationLoop(() => {
   for (const h of Object.values(stations)) h.update(raw);
   for (const fn of updaters) fn(raw);
   lanes.update(raw);
+  props.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) { resolveReady(); document.documentElement.classList.add('ready'); }
