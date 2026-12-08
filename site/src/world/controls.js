@@ -11,7 +11,7 @@ const RING = ROAD_HALF + 0.8; // a little wider than the painted ring: a foot on
 
 export function createControls({ road, person, rects, viewport, reducedMotion }, { onArrive, onLeave, onPass, onMove, onPick } = {}) {
   const start = road.main.pointAt(3);
-  const state = { pos: { x: start.x, z: start.z }, at: { track: 'main', s: 3 }, stageId: null, artifact: null, travelling: false, heading: Math.PI / 2 };
+  const state = { pos: { x: start.x, z: start.z }, at: { track: 'main', s: 3 }, stageId: null, artifact: null, travelling: false, moving: false, heading: Math.PI / 2 };
   let trip = null;
   const held = new Set();
 
@@ -85,7 +85,8 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
   }
 
   addEventListener('keydown', e => {
-    if (!KEYS[e.code] || e.target.closest?.('input, textarea, button, a, #card')) return;
+    // with Ctrl, Cmd or Alt these keys are the browser's (bookmark, save, Back): leave them alone
+    if (!KEYS[e.code] || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, button, a, #card')) return;
     held.add(e.code); e.preventDefault();
   });
   addEventListener('keyup', e => held.delete(e.code));
@@ -132,6 +133,7 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
     }
     place();
     person.update(dt, moving);
+    state.moving = moving;
   }
 
   // no walk: the walker simply stands at the station (a deep link on first load)

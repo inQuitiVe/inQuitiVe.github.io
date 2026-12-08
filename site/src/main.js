@@ -26,7 +26,7 @@ import { createIntro, createEndCard } from './ui/intro.js';
 const TEST = new URLSearchParams(location.search).has('test');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-await Promise.all(['500 24px "IBM Plex Mono"', '600 24px "IBM Plex Mono"', '600 24px "IBM Plex Sans"'].map(f => document.fonts.load(f)));
+await Promise.all(['500 24px "IBM Plex Mono"', '600 24px "IBM Plex Mono"', '600 24px "IBM Plex Sans"'].map(f => document.fonts.load(f).catch(() => {}))); // a font that fails to load must not stop the site
 
 // if the renderer still cannot start, the text version is the way in
 const viewport = (() => {
@@ -70,9 +70,9 @@ viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
 createZoom(document.getElementById('app'), (factor, x, y) => rig.zoomBy(factor, x, y));
 
-let moves = 0; // walking frames and trips so far: tells whether the walker has moved since they arrived
+let tapeoutVisit = 0; // arrivals at tape-out so far: only the latest one may go on to the finale
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
-  onMove: () => { moves++; intro.hide(); endCard.hide(); leaveFinale(); follow(); },
+  onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); },
   onPass: id => toast(`Passing ${stageLabel(id)}`),
   onPick: ray => pickStation(ray),
   // walked: the walker stepped into the ring on their own (WASD, click-to-walk) rather than at the end of a road trip
@@ -87,12 +87,20 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
     }
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
-    // the finale plays once, after the tape-out demo, if the walker is still standing there and the camera is still with them
-    const at = moves;
-    const stillHere = () => { const s = controls.state; return s.stageId === 'tapeout' && !s.travelling && moves === at && rig.mode === 'follow' && route.view !== 'about' && route.view !== 'projects'; };
-    if (id === 'tapeout' && finaleCount === 0) shown.then(() => { if (stillHere()) startFinale(); });
-    // later visits skip the finale and go straight to the end card
-    else if (id === 'tapeout') shown.then(() => { if (stillHere()) endCard.show(); });
+    if (id !== 'tapeout') return;
+    // After the tape-out demo the finale plays, once: as soon as the walker stands still in the ring with the camera
+    // on them (someone walking in with the keys is still stepping when the demo starts). Leaving the ring, the
+    // overview, About or Projects call it off. Later visits skip the finale and go straight to the end card.
+    const visit = ++tapeoutVisit;
+    shown.then(() => {
+      const stop = addUpdater(() => {
+        const s = controls.state;
+        if (visit !== tapeoutVisit || s.stageId !== 'tapeout' || rig.mode !== 'follow' || route.view === 'about' || route.view === 'projects') return stop();
+        if (s.travelling || s.moving) return;
+        stop();
+        if (finaleCount === 0) startFinale(); else endCard.show();
+      });
+    });
   },
   // the walker left the ring, or gave up the walk there: the card goes and the address is the plain one again.
   // The camera stays with them.
@@ -106,6 +114,7 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
 
 // finale: 'finale' while it plays, 'finale-done' after, until the next move
 const updaters = new Set();
+const addUpdater = fn => { updaters.add(fn); return () => updaters.delete(fn); };
 let finaleView = null, finaleCount = 0;
 const { x0, x1, z0, z1 } = road.bounds;
 function startFinale() {
@@ -116,7 +125,7 @@ function startFinale() {
     scene: viewport.scene, camera: viewport.camera, rig, reducedMotion,
     centre: { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, dieSize: { w: x1 - x0, d: z1 - z0 },
     ground: viewport.scene.getObjectByName('ground'),
-    addUpdater: fn => { updaters.add(fn); return () => updaters.delete(fn); },
+    addUpdater,
     onFinaleEnd: () => { finaleView = 'finale-done'; endCard.show(); },
   });
 }

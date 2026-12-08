@@ -170,3 +170,20 @@ test('the picture slides aside for the card instead of jumping', async ({ page }
   await page.evaluate(() => __chipflow.setSpeed(8));
   await expect.poll(async () => { const p = await walkerOnScreen(page); return Math.hypot(p.x - before.x, p.y - before.y); }).toBeGreaterThan(100);
 });
+
+test('walking into the tape-out ring with the keys still plays the finale', async ({ page }) => {
+  noKeys();
+  await open(page); await page.click('nav.top >> text=Overview'); // puts the landing card away
+  // click-to-walk to a spot on the road a little before tape-out, then walk on into the ring with a key held
+  const T = STATIONS.find(s => s.id === 'tapeout').pos;
+  const near = await page.evaluate(([x, z]) => __chipflow.toScreen(x, 0, z), [T[0] - 6, T[1]]);
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, near)).toBe('CANVAS');
+  await page.mouse.click(near.x, near.y);
+  await page.waitForFunction(() => __chipflow.state().travelling); await arrived(page);
+  expect((await state(page)).stageId).toBe(null);
+  // well inside the ring before the key comes up: a person holds a key for many frames past the ring's edge
+  await walkUntil(page, 'KeyD', ([x, z]) => { const s = __chipflow.state(); return s.stageId === 'tapeout' && Math.hypot(s.pos.x - x, s.pos.z - z) < 1.2; }, { arg: T });
+  await page.evaluate(() => __chipflow.setSpeed(8));
+  await expect.poll(async () => (await state(page)).view, { timeout: 30000 }).toBe('finale-done');
+  expect((await state(page)).finaleCount).toBe(1);
+});
