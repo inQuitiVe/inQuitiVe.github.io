@@ -33,3 +33,43 @@ test('a later tape-out arrival shows the end card', async ({ page }) => {
   await expect(page.locator('#endcard')).toBeVisible();
   await page.click('#endcard >> text=Walk again'); await expect(page.locator('#card h2')).toHaveText('Architecture');
   await expect(page.locator('#endcard')).toBeHidden(); });
+
+// ---- Task 11 review fixes ----
+const desktopOnly = () => test.skip(test.info().project.name === 'mobile', 'sets its own viewport; one run is enough');
+test('WebGL1-only browsers go to the text version, keeping the deep link', async ({ page }) => {   // review11 I1
+  desktopOnly();
+  await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : g.call(this, k, ...a); }; });
+  await page.goto('/#p=bci'); await expect(page).toHaveURL(/portfolio\.html#p=bci$/); });
+for (const [w, h] of [[768, 1024], [375, 812]]) {
+  test(`end card stays on screen and clear of the stage card at ${w}px`, async ({ page }) => {   // review11 I2, I3
+    desktopOnly();
+    await page.setViewportSize({ width: w, height: h }); await open(page, '#tapeout');
+    await expect.poll(() => page.evaluate(() => __chipflow.state().view), { timeout: 20000 }).toBe('finale-done');
+    const e = await page.locator('#endcard').boundingBox(), c = await page.locator('#card').boundingBox();
+    expect(e.x).toBeGreaterThanOrEqual(0); expect(e.x + e.width).toBeLessThanOrEqual(w);
+    expect(e.x < c.x + c.width && e.x + e.width > c.x && e.y < c.y + c.height && e.y + e.height > c.y).toBe(false);
+    // on phones it sits just above the drawer, not over the chip in the middle of the picture
+    if (w <= 720) expect(c.y - (e.y + e.height)).toBeLessThan(40);
+  });
+}
+test('keyboard on the landing card hands focus to the stage card', async ({ page }) => {   // review11 I4
+  await open(page); await page.focus('#intro [data-act="start"]'); await page.keyboard.press('Enter');
+  await expect(page.locator('#card h2')).toHaveText('Architecture');
+  expect(await page.evaluate(() => !!document.activeElement.closest('#card'))).toBe(true);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => !__chipflow.state().travelling);
+  expect(await page.evaluate(() => __chipflow.state().stageId)).toBe('arch'); });
+test('a landscape phone keeps the die a usable size with the drawer open', async ({ page }) => {   // review11 I5
+  desktopOnly();
+  await page.setViewportSize({ width: 667, height: 375 }); await open(page, '#projects'); await page.waitForTimeout(800);
+  const d = await page.evaluate(() => { const a = __chipflow.toScreen(-18, 0, -20), b = __chipflow.toScreen(26, 0, 24); return Math.hypot(a.x - b.x, a.y - b.y); });
+  expect(d).toBeGreaterThan(150); });
+test('opening About during a tape-out trip does not start the finale', async ({ page }) => {   // review11 M6
+  await open(page); await page.click('[data-step="tapeout"]'); await page.click('nav.top >> text=About');
+  await page.waitForFunction(() => !__chipflow.state().travelling); await page.waitForTimeout(1500);
+  const s = await page.evaluate(() => __chipflow.state()); expect(s.view).toBe('about'); expect(s.finaleCount).toBe(0); });
+test('without JavaScript only the résumé link is offered', async ({ browser }) => {   // review11 M8
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await page.goto('/');
+  await expect(page.locator('.noscript a[href="assets/resume.pdf"]')).toBeVisible();
+  await expect(page.locator('#intro')).toBeHidden(); await expect(page.locator('#stepper')).toBeHidden(); });

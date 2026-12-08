@@ -62,5 +62,7 @@ test('WASD still walks after a mouse click on the stepper', async ({ page }) => 
   test.skip(test.info().project.name === 'mobile', 'no keyboard walking on phones');
   await open(page); await page.click('[data-step="rtl"]'); await page.waitForFunction(() => !__chipflow.state().travelling);
   const before = await page.evaluate(() => __chipflow.state().pos);
-  await page.keyboard.down('KeyS'); await page.waitForTimeout(400); await page.keyboard.up('KeyS');
-  expect((await page.evaluate(() => __chipflow.state().pos)).z).toBeGreaterThan(before.z); });
+  // hold the key until the walker moves (frames can be slow under load), not for a fixed time
+  await page.keyboard.down('KeyS');
+  await page.waitForFunction(z0 => __chipflow.state().pos.z > z0, before.z, { timeout: 10000 });
+  await page.keyboard.up('KeyS'); });
