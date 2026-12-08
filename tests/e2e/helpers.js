@@ -7,6 +7,9 @@ export async function open(page, hash = '') {
   await page.waitForFunction(() => window.__chipflow);
   await page.evaluate(() => window.__chipflow.ready);
   await page.evaluate(() => window.__chipflow.setSpeed?.(8));
+  // Tests run on a software renderer, where the picture's resolution sets the frame time: at half resolution frames
+  // take about half as long, which keeps walks and demo timings inside their limits. Nothing here reads pixels.
+  await page.evaluate(() => window.__chipflow.renderer?.setPixelRatio(0.5));
 }
 
 export async function expectLabelsInViewport(page, n) {
