@@ -1,14 +1,14 @@
-// The protagonist: a small cartoon engineer (big head, black hair, black-framed glasses, a yellow hoodie)
+// The protagonist: a small cartoon engineer (big head, black hair, black-framed glasses, dressed in black)
 // hugging a laptop. The design's current form floats above the head as a card.
 import { THREE, P, mat, box } from './kit.js';
 import { artifactTexture } from './textures.js';
 
-const C = { skin: 0xf9d6b8, blush: 0xff9c8f, hair: 0x27221f, frame: 0x161616, hoodie: 0xffc93c, trim: 0xf0a51e,
-  pants: 0x3b4b6c, shoe: 0xfbf8f3, laptop: 0xdfe3e8, mouth: 0x8a4b3c };
+const C = { skin: 0xf9d6b8, blush: 0xff9c8f, hair: 0x27221f, frame: 0x161616, hoodie: 0x33363c, trim: 0x212328,
+  pants: 0x1f2126, shoe: 0xfbf8f3, laptop: 0xdfe3e8, mouth: 0x8a4b3c };
 const SCALE = 1.25, HEAD_Y = 2.0, HEAD_R = 0.62;
 const FACE_CAMERA = -0.3;            // standing still, the walker turns towards the camera, a little into the light
 // a little of their own light keeps the face and the hoodie bright on the shaded side
-const SKIN = { roughness: 0.75, emissive: C.skin, emissiveIntensity: 0.2 }, CLOTH = { roughness: 0.85, emissive: C.hoodie, emissiveIntensity: 0.12 };
+const SKIN = { roughness: 0.75, emissive: C.skin, emissiveIntensity: 0.2 }, CLOTH = { roughness: 0.8, emissive: 0x5b6270, emissiveIntensity: 0.22 };
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const ball = (r, m, sx = 1, sy = 1, sz = 1) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), m); b.scale.set(sx, sy, sz); return b; };
