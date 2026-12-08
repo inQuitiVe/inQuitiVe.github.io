@@ -4,7 +4,10 @@
 function card(el, actions) {
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
-    if (b && actions[b.dataset.act]) actions[b.dataset.act]();
+    if (!b || !actions[b.dataset.act]) return;
+    actions[b.dataset.act]();
+    // the pressed button just disappeared with this card: a keyboard user carries on in the card that opened
+    if (e.detail === 0 && el.hidden) document.querySelector('#card:not([hidden]) h2')?.focus({ preventScroll: true });
   });
   return {
     show() { document.documentElement.classList.remove('deep'); el.hidden = false; },

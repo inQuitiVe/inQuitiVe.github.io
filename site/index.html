@@ -7,11 +7,14 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
   <script>
-    // No WebGL: go straight to the text version (keeping a deep link). Deep links skip the landing card.
+    // three.js r165 needs WebGL2 and this page needs import maps: without either, go straight to the text
+    // version (keeping a deep link). Deep links skip the landing card.
     (function () {
+      document.documentElement.classList.add('js');
       var c = document.createElement('canvas'), gl = null;
-      try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
-      if (!gl) { location.replace('portfolio.html' + location.hash); return; }
+      try { gl = c.getContext('webgl2'); } catch (e) {}
+      var maps = !!(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
+      if (!gl || !maps) { location.replace('portfolio.html' + location.hash); return; }
       var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
       if (location.hash.length > 1) document.documentElement.classList.add('deep');
     })();

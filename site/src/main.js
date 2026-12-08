@@ -26,7 +26,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 await Promise.all(['500 24px "IBM Plex Mono"', '600 24px "IBM Plex Mono"', '600 24px "IBM Plex Sans"'].map(f => document.fonts.load(f)));
 
-const viewport = createViewport(document.getElementById('app'));
+// if the renderer still cannot start, the text version is the way in
+const viewport = (() => {
+  try { return createViewport(document.getElementById('app')); } catch (e) { location.replace(`portfolio.html${location.hash}`); throw e; }
+})();
 const road = createRoad();
 const lanes = createLaneMeshes(road);
 viewport.scene.add(createDie(road), createRoadMesh(road), lanes.group);
@@ -71,7 +74,7 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
     // the finale plays once, after the tape-out demo, if the walker is still standing there and the camera is still with them
-    const stillHere = () => { const s = controls.state; return s.stageId === 'tapeout' && !s.travelling && rig.mode === 'follow'; };
+    const stillHere = () => { const s = controls.state; return s.stageId === 'tapeout' && !s.travelling && rig.mode === 'follow' && route.view !== 'about' && route.view !== 'projects'; };
     if (id === 'tapeout' && finaleCount === 0) shown.then(() => { if (stillHere()) startFinale(); });
     // later visits skip the finale and go straight to the end card
     else if (id === 'tapeout') shown.then(() => { if (stillHere()) endCard.show(); });
@@ -117,7 +120,7 @@ viewport.onResize(() => {
 });
 
 // ---------- routing: location.hash is the single source of truth ----------
-const CARD_W = 352 + 24;
+const CARD_W = 352 + 24, MIN_ROOM = 300;
 let route = { view: 'overview' };
 const card = createCard(document.getElementById('card'), {
   go: id => navigate({ view: 'stage', id }),
@@ -131,8 +134,11 @@ const stepper = createStepper(document.getElementById('stepper'), { onSelect: id
 const cardEl = document.getElementById('card');
 function setCardOpen(open) {
   document.body.classList.toggle('card-open', open);
-  // on phones the card is a drawer over the bottom of the screen, so the picture moves up by half its height
-  const right = open ? CARD_W : 0, bottom = open && innerWidth <= 720 ? cardEl.offsetHeight : 0;
+  // on phones the card is a drawer over the bottom of the screen, so the picture moves up by half its height,
+  // unless that would leave too little room above it to frame anything (landscape phones): then the drawer just overlays
+  const drawer = open && innerWidth <= 720 ? cardEl.offsetHeight : 0;
+  const right = open ? CARD_W : 0, bottom = innerHeight - drawer >= MIN_ROOM ? drawer : 0;
+  document.documentElement.style.setProperty('--drawer-h', `${drawer}px`);
   if (viewport.inset === right && viewport.insetBottom === bottom) return;
   viewport.setInset(right, bottom);
   if (rig.mode === 'overview') { rig.refit(); if (reducedMotion) rig.cut(controls.state.pos); }
