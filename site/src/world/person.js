@@ -1,4 +1,4 @@
-// The protagonist: a small cartoon engineer (big head, black hair, black-framed glasses, dressed in black)
+// The protagonist: a small cartoon engineer (big head, a layered black wolf cut, black-framed glasses, dressed in black)
 // hugging a laptop. The design's current form floats above the head as a card.
 import { THREE, P, mat, box } from './kit.js';
 import { artifactTexture } from './textures.js';
@@ -29,16 +29,25 @@ function buildHead() {
   head.add(ball(HEAD_R, skin, 1.02, 0.94, 0.98));
   for (const s of [-1, 1]) head.add(put(ball(0.11, skin, 0.7, 1, 1), s * 0.61, -0.06, 0));
 
-  // hair: a cap tilted back so it clears the forehead and reaches the nape, a side-swept fringe, a cowlick
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R + 0.045, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), hair);
-  cap.rotation.x = -0.63; cap.scale.set(1.03, 0.97, 1.0); head.add(cap);
-  const fringe = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R + 0.05, 28, 10, Math.PI / 2 - 1.2, 2.4, 0.4, 0.66), hair);
-  fringe.rotation.z = 0.2; fringe.scale.set(1.03, 0.97, 1.02); head.add(fringe);
-  for (const [x, y, z, sx, sy, sz, rz] of [[-0.36, 0.3, 0.42, 0.2, 0.12, 0.15, 0.5], [0.33, 0.4, 0.44, 0.2, 0.11, 0.15, -0.3]]) {
-    const tuft = put(ball(1, hair, sx, sy, sz), x, y, z); tuft.rotation.z = rz; head.add(tuft);
-  }
-  for (const s of [-1, 1]) head.add(put(ball(1, hair, 0.07, 0.17, 0.12), s * 0.585, 0.08, 0.2)); // sideburns
-  const lick = put(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 10), hair), 0.1, 0.68, -0.06); lick.rotation.set(-0.45, 0, -0.55); head.add(lick);
+  // hair, a Japanese layered cut with a short wolf tail: a full cap, a textured fringe that falls to the top of the
+  // glasses with a small gap off-centre, locks in front of the ears, and longer layers flicking out at the nape
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R + 0.05, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.54), hair);
+  cap.rotation.x = -0.6; cap.scale.set(1.06, 1.0, 1.04); head.add(cap);
+  // one lock of hair: a flattened cone lying on the head at angle `a` round it (0 = front), its middle at height y
+  // and distance R from the axis, tip pointing down and tilted outwards by `out`, leaning sideways by `lean`
+  const lock = (a, y, R, len, out, lean = 0, r = 0.15, flat = 0.5) => {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r, len, 10), hair);
+    c.position.set(Math.sin(a) * R, y, Math.cos(a) * R);
+    c.rotation.order = 'YXZ'; c.rotation.set(Math.PI - out, a, lean); c.scale.z = flat;
+    head.add(c);
+  };
+  // fringe: wide locks following the forehead down to the top of the glasses, parted a little right of centre
+  for (const [a, len, lean] of [[-1.05, 0.5, -0.22], [-0.7, 0.54, -0.2], [-0.36, 0.56, -0.16], [-0.04, 0.5, -0.1], [0.36, 0.5, 0.2], [0.7, 0.54, 0.22], [1.05, 0.5, 0.22]])
+    lock(a, 0.38, 0.5, len, 0.75, lean, 0.19, 0.42);
+  for (const s of [-1, 1]) lock(s * 1.38, 0.02, 0.63, 0.56, 0.06, s * 0.08, 0.13, 0.6);   // in front of the ears
+  // the wolf tail: layers round the back of the neck, longest in the middle, tips flicking outwards
+  for (const [a, len, flick] of [[1.9, 0.56, 0.44], [2.3, 0.66, 0.38], [2.72, 0.76, 0.34], [Math.PI, 0.8, 0.32], [-2.72, 0.76, 0.34], [-2.3, 0.66, 0.38], [-1.9, 0.56, 0.44]])
+    lock(a, -0.42, 0.5, len, flick, 0, 0.2, 0.55);
 
   // face: eyes with a highlight, a small smile, blush
   const dark = mat(0x1c1b1b, { roughness: 0.3 }), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
