@@ -28,6 +28,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .poster { position: fixed; inset: 0; background: var(--bg) url(assets/poster.webp) center / cover no-repeat; }
 .ready .poster { visibility: hidden; transition: visibility 0s 0.7s; }
 .ready #app { opacity: 1; }
+/* touches on the 3D view are ours: a pinch zooms it, not the page */
+#app { touch-action: none; }
 .mono { font-family: var(--mono); }
 
 /* 3D station labels: small signs on a thin post, topped with the stage colour */

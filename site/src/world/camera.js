@@ -1,9 +1,12 @@
-// Camera rig: a framed overview of the whole die, or a smooth follow of the person.
+// Camera rig: a framed overview of the whole die, or a smooth follow of the person; either can be zoomed.
 import * as THREE from 'three';
 
 // steeper on portrait screens so the die fills more of the height
 const elevation = () => THREE.MathUtils.degToRad(innerWidth / innerHeight < 0.8 ? 68 : 52);
 const TOP = 70, BOTTOM = 64, SIDE = 12; // px kept free for the header and the stepper
+// 1x is the framing without zoom: the follow view goes either way, the overview only closer than "everything fits"
+const FOLLOW_ZOOM = [0.6, 2.6], OVERVIEW_ZOOM = [1, 3.5];
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export function createCameraRig(viewport, road, getLabelBoxes) {
   const { camera } = viewport;
@@ -13,6 +16,10 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
   let mode = 'overview';
   const probe = new THREE.PerspectiveCamera();
   const v = new THREE.Vector3();
+  // the follow zoom is kept from station to station; the overview's zoom and pan last until the overview is asked for again
+  let followZoom = 1, overviewZoom = 1;
+  const pan = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
 
   // the camera's view offset already centres the picture in the space left of the card; this keeps the framing inside it too
   const cardInset = () => (innerWidth > 720 ? viewport.inset : 0);
@@ -50,15 +57,50 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
   }
 
   function followGoal(target) {
-    // far enough back to see the station's building, aimed a little past the walker towards it
+    // far enough back to see the station's building, aimed a little past the walker towards it;
+    // zooming in closes on the walker rather than on that point
     const k = innerWidth <= 720 ? 1.4 : 1;
-    goalLook.set(target.x, 1.5, target.z - 3);
-    goalPos.set(target.x, 31 * k, target.z - 3 + 30 * k);
+    goalLook.set(target.x, 1.5, target.z - 3 / Math.max(followZoom, 1));
+    goalPos.set(0, 31 * k - 1.5, 30 * k).divideScalar(followZoom).add(goalLook);
+  }
+
+  // the fitted overview, moved towards its look point by the zoom and slid over the die by the pan
+  function overviewGoal() {
+    goalLook.copy(overviewLook).add(pan);
+    goalPos.copy(overviewPos).sub(overviewLook).divideScalar(overviewZoom).add(goalLook);
+  }
+
+  function zoomOverview(factor, px, py) {
+    const z = clamp(overviewZoom * factor, ...OVERVIEW_ZOOM);
+    if (z === overviewZoom) return;
+    // the ground under the pointer, seen from where the camera is heading (not from mid-ease, so a run of wheel events adds up)
+    overviewGoal();
+    probe.copy(camera);
+    probe.setViewOffset(innerWidth, innerHeight, cardInset() / 2, drawerInset() / 2, innerWidth, innerHeight);
+    probe.position.copy(goalPos); probe.lookAt(goalLook); probe.updateMatrixWorld();
+    ray.setFromCamera(ndc.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1), probe);
+    const g = ray.ray.intersectPlane(ground, hit) ?? goalLook;
+    // the camera only ever translates, so shrinking its look point towards that spot keeps the spot under the pointer
+    const f = overviewZoom / z;
+    pan.set(g.x + (goalLook.x - g.x) * f - overviewLook.x, 0, g.z + (goalLook.z - g.z) * f - overviewLook.z);
+    overviewZoom = z;
+    // the pan has no room left at 1x, so zooming all the way out always ends on the fitted overview
+    const { x0, x1, z0, z1 } = road.bounds, room = (1 - 1 / z) / 2;
+    pan.x = clamp(pan.x, (x0 - x1) * room, (x1 - x0) * room);
+    pan.z = clamp(pan.z, (z0 - z1) * room, (z1 - z0) * room);
   }
 
   return {
     get mode() { return mode; },
-    overview() { mode = 'overview'; computeOverview(); },
+    // the zoom of the view in use (the finale holds the camera from the follow view)
+    get zoom() { return mode === 'overview' ? overviewZoom : followZoom; },
+    // factor > 1 zooms in; the overview zooms towards the pointer at (px, py), the follow view about the walker
+    zoomBy(factor, px, py) {
+      if (mode === 'hold' || !(factor > 0)) return;
+      if (mode === 'follow') followZoom = clamp(followZoom * factor, ...FOLLOW_ZOOM);
+      else zoomOverview(factor, px, py);
+    },
+    overview() { mode = 'overview'; overviewZoom = 1; pan.set(0, 0, 0); computeOverview(); },
     follow() { mode = 'follow'; },
     // 'hold': someone else (the finale) drives the camera through setPose, keeping the look target in step
     hold() { mode = 'hold'; },
@@ -67,12 +109,12 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
     refit() { computeOverview(); },
     cut(target) {
       if (mode === 'hold') return;
-      if (mode === 'overview') { goalPos.copy(overviewPos); goalLook.copy(overviewLook); } else followGoal(target);
+      if (mode === 'overview') overviewGoal(); else followGoal(target);
       camera.position.copy(goalPos); look.copy(goalLook); camera.lookAt(look);
     },
     update(dt, target) {
       if (mode === 'hold') return;
-      if (mode === 'overview') { goalPos.copy(overviewPos); goalLook.copy(overviewLook); } else followGoal(target);
+      if (mode === 'overview') overviewGoal(); else followGoal(target);
       const a = 1 - Math.exp(-dt * 3.5);
       camera.position.lerp(goalPos, a);
       look.lerp(goalLook, a);

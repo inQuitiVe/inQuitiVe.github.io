@@ -5,6 +5,7 @@ import { createRoad } from './lib/path.js';
 import { footprintRect } from './lib/layout.js';
 import { createViewport } from './world/viewport.js';
 import { createCameraRig } from './world/camera.js';
+import { createZoom } from './world/zoom.js';
 import { createDie } from './world/die.js';
 import { createRoadMesh } from './world/roadMesh.js';
 import { createStationLabel } from './world/labels.js';
@@ -67,6 +68,7 @@ const setLabelMode = mode => { viewport.labelRenderer.domElement.dataset.mode = 
 const person = createPerson();
 viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
+createZoom(document.getElementById('app'), (factor, x, y) => rig.zoomBy(factor, x, y));
 
 let moves = 0; // walking frames and trips so far: tells whether the walker has moved since they arrived
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
@@ -268,7 +270,7 @@ if (TEST) {
     ready,
     state: () => {
       const s = controls.state;
-      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount, cardOpen: card.open };
+      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount, cardOpen: card.open, zoom: rig.zoom };
     },
     travelTo: travel,
     setSpeed: k => { speed = k; },

@@ -76,8 +76,11 @@ test('walking into a ring replaces an open About card', async ({ page }) => {
 
 test('click-to-walk into a ring arrives there', async ({ page }) => {
   await open(page); await page.click('nav.top >> text=Overview'); // puts the landing card away
-  // a station whose ring is in plain sight from the overview (the far row's rings sit behind the near row's labels)
+  // a station whose ring is in plain sight from the overview: the nearest to the camera that no label covers (the far
+  // row's rings sit behind the near row's labels and roofs, and a click on a roof goes to that building's stage).
+  // Not tape-out, where arriving goes on to the finale.
   const to = await page.evaluate(stations => stations.map(s => ({ ...s, ...__chipflow.toScreen(s.pos[0], 0, s.pos[1]) }))
+    .filter(s => s.id !== 'tapeout').sort((a, b) => b.y - a.y)
     .find(s => document.elementFromPoint(s.x, s.y)?.tagName === 'CANVAS'), STATIONS.map(({ id, name, pos }) => ({ id, name, pos })));
   expect(to).toBeTruthy();
   const entries = await page.evaluate(() => history.length);
