@@ -10,7 +10,7 @@ export function ribbonGeometry(track, s0, s1, offA, offB, y, step = 0.5) {
   for (let i = 0; i <= n; i++) {
     const s = s0 + (s1 - s0) * (i / n), p = track.pointAt(s), t = track.tangentAt(s);
     for (const o of [offA, offB]) pos.push(p.x - t.z * o, y, p.z + t.x * o);
-    if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } // counter-clockwise from above: faces up
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

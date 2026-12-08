@@ -13,6 +13,7 @@ import { createControls } from './world/controls.js';
 import * as kit from './world/kit.js';
 import { placeStations } from './world/stations/index.js';
 import { playFinale, clearFinale } from './world/finale.js';
+import { createLaneMeshes } from './world/lanes.js';
 
 const TEST = new URLSearchParams(location.search).has('test');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,7 +22,8 @@ await Promise.all(['500 24px "IBM Plex Mono"', '600 24px "IBM Plex Mono"', '600 
 
 const viewport = createViewport(document.getElementById('app'));
 const road = createRoad();
-viewport.scene.add(createDie(road), createRoadMesh(road));
+const lanes = createLaneMeshes(road);
+viewport.scene.add(createDie(road), createRoadMesh(road), lanes.group);
 
 const rects = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
 const labels = {};
@@ -112,6 +114,7 @@ viewport.renderer.setAnimationLoop(() => {
   controls.update(dt);
   for (const h of Object.values(stations)) h.update(raw);
   for (const fn of updaters) fn(raw);
+  lanes.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) resolveReady();
@@ -127,6 +130,8 @@ if (TEST) {
     travelTo: travel,
     setSpeed: k => { speed = k; },
     demo: (id, mode) => (stations[id] ? playDemo(id, mode) : Promise.reject(new Error(`no station model for ${id}`))),
+    lanes: () => lanes.list(),
+    highlight: id => lanes.highlight(id),
     renderer: viewport.renderer,
   };
 }
