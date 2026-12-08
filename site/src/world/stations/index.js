@@ -3,8 +3,11 @@ import { stationFrame } from '../../lib/layout.js';
 import * as arch from './arch.js';
 import * as rtl from './rtl.js';
 import * as verif from './verif.js';
+import * as syn from './syn.js';
+import * as pnr from './pnr.js';
+import * as signoff from './signoff.js';
 
-const BUILDERS = { arch, rtl, verif };
+const BUILDERS = { arch, rtl, verif, syn, pnr, signoff };
 
 export function placeStations(road, kit, reducedMotion) {
   const out = {};

@@ -94,7 +94,7 @@ if (TEST) {
     },
     travelTo: id => { follow(); return controls.travelTo(id); },
     setSpeed: k => { speed = k; },
-    demo: (id, mode) => playDemo(id, mode),
+    demo: (id, mode) => (stations[id] ? playDemo(id, mode) : Promise.reject(new Error(`no station model for ${id}`))),
     renderer: viewport.renderer,
   };
 }
