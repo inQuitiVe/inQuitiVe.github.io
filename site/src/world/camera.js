@@ -16,10 +16,11 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
 
   // the camera's view offset already centres the picture in the space left of the card; this keeps the framing inside it too
   const cardInset = () => (innerWidth > 720 ? viewport.inset : 0);
+  const drawerInset = () => (innerWidth <= 720 ? viewport.insetBottom : 0);
 
   function fits(dist, w, h) {
     probe.copy(camera);
-    const R = w - SIDE - cardInset();
+    const R = w - SIDE - cardInset(), B = h - Math.max(BOTTOM, drawerInset() + 8);
     const e = elevation();
     probe.position.set(overviewLook.x, Math.sin(e) * dist, overviewLook.z + Math.cos(e) * dist);
     probe.lookAt(overviewLook);
@@ -28,12 +29,12 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
     const { x0, x1, z0, z1 } = road.bounds;
     for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
       const p = toPx(new THREE.Vector3(x, 0, z));
-      if (p.x < SIDE || p.x > R || p.y < TOP || p.y > h - BOTTOM) return false;
+      if (p.x < SIDE || p.x > R || p.y < TOP || p.y > B) return false;
     }
     for (const b of getLabelBoxes()) {
       const p = toPx(b.anchor);
       const left = b.align === 'center' ? p.x - b.w / 2 : p.x, right = left + b.w;
-      if (left < SIDE || right > R || p.y - b.h < TOP || p.y > h - BOTTOM) return false;
+      if (left < SIDE || right > R || p.y - b.h < TOP || p.y > B) return false;
     }
     return true;
   }

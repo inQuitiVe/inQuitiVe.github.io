@@ -6,6 +6,16 @@
   <title>Eric Chiu · Hardware engineer</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // No WebGL: go straight to the text version (keeping a deep link). Deep links skip the landing card.
+    (function () {
+      var c = document.createElement('canvas'), gl = null;
+      try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+      if (!gl) { location.replace('portfolio.html' + location.hash); return; }
+      var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      if (location.hash.length > 1) document.documentElement.classList.add('deep');
+    })();
+  </script>
   <script type="importmap">
   { "imports": {
       "three": "./vendor/three/three.module.min.js",
@@ -19,11 +29,30 @@
     <button type="button" class="ov" data-nav="overview">Overview</button>
     <a href="#projects" data-nav="projects">Projects</a>
     <a href="#about" data-nav="about">About</a>
-    <a class="cta" href="assets/resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
+    <a class="cta" id="resume" href="assets/resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
   </nav>
   <aside id="card" class="card" aria-label="Details" hidden></aside>
   <nav id="stepper" class="stepper mono" aria-label="Design flow"></nav>
   <div id="toast" class="toast mono" role="status" aria-live="polite"></div>
+  <section id="intro" class="intro" aria-labelledby="intro-name">
+    <h1 id="intro-name">Eric Chiu</h1>
+    <p class="role">Hardware engineer · architecture → tape-out</p>
+    <div class="actions">
+      <button type="button" class="primary" data-act="start">Start the walk →</button>
+      <button type="button" data-act="browse">Browse projects</button>
+      <a href="assets/resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
+    </div>
+  </section>
+  <section id="endcard" class="intro endcard" aria-label="End of the flow" hidden>
+    <p class="kick mono"><span>TAPED OUT · 07 / 07</span></p>
+    <div class="actions">
+      <a class="primary" href="assets/resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
+      <button type="button" data-act="browse">Browse projects</button>
+      <button type="button" data-act="again">Walk again</button>
+    </div>
+  </section>
+  <div id="lost" class="lost" role="alert" hidden>3D view stopped. <a href="portfolio.html">Read the text version →</a></div>
+  <noscript><p class="noscript"><a href="assets/resume.pdf">Résumé ↗</a></p></noscript>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
