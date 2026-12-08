@@ -43,9 +43,10 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
   }
 
   function followGoal(target) {
-    const k = innerWidth <= 720 ? 1.45 : 1;
-    goalLook.set(target.x, 1, target.z);
-    goalPos.set(target.x, 22 * k, target.z + 20 * k);
+    // far enough back to see the station's building, aimed a little past the walker towards it
+    const k = innerWidth <= 720 ? 1.4 : 1;
+    goalLook.set(target.x, 1.5, target.z - 3);
+    goalPos.set(target.x, 31 * k, target.z - 3 + 30 * k);
   }
 
   return {

@@ -8,8 +8,11 @@ import { createCameraRig } from './world/camera.js';
 import { createDie } from './world/die.js';
 import { createRoadMesh } from './world/roadMesh.js';
 import { createStationLabel } from './world/labels.js';
+import { createPerson } from './world/person.js';
+import { createControls } from './world/controls.js';
 
 const TEST = new URLSearchParams(location.search).has('test');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 await Promise.all(['500 24px "IBM Plex Mono"', '600 24px "IBM Plex Mono"', '600 24px "IBM Plex Sans"'].map(f => document.fonts.load(f)));
 
@@ -17,6 +20,7 @@ const viewport = createViewport(document.getElementById('app'));
 const road = createRoad();
 viewport.scene.add(createDie(road), createRoadMesh(road));
 
+const rects = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
 const labels = {};
 for (const st of [...STATIONS, SPUR]) {
   const r = footprintRect(road, st.id);
@@ -29,12 +33,22 @@ const labelBoxes = () => Object.values(labels).map(l => ({
 // overview labels are compact (number + name; number only on phones); follow mode shows the full callout
 const setLabelMode = mode => { viewport.labelRenderer.domElement.dataset.mode = mode; };
 
+const person = createPerson();
+viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
+
+const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
+  onMove: () => follow(),
+});
+
+function overview() { setLabelMode('overview'); viewport.render(); rig.overview(); if (reducedMotion) rig.cut(controls.state.pos); }
+function follow() { if (rig.mode !== 'follow') { setLabelMode('full'); rig.follow(); if (reducedMotion) rig.cut(controls.state.pos); } }
+
 setLabelMode('overview');
 viewport.render(); // puts the labels into the DOM so they can be measured
 rig.overview();
-rig.cut();
-viewport.onResize(() => { rig.refit(); });
+rig.cut(controls.state.pos);
+viewport.onResize(() => { if (rig.mode === 'overview') rig.refit(); });
 
 let speed = 1;
 const clock = new THREE.Clock();
@@ -43,7 +57,8 @@ const ready = new Promise(r => { resolveReady = r; });
 let frames = 0;
 viewport.renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05) * speed;
-  rig.update(dt, null);
+  controls.update(dt);
+  if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) resolveReady();
 });
@@ -51,7 +66,13 @@ viewport.renderer.setAnimationLoop(() => {
 if (TEST) {
   window.__chipflow = {
     ready,
-    state: () => ({ view: 'overview', stageId: null, artifact: null, travelling: false, pos: null }),
+    state: () => {
+      const s = controls.state;
+      return { view: 'overview', stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos } };
+    },
+    travelTo: id => { follow(); return controls.travelTo(id); },
+    setSpeed: k => { speed = k; },
     renderer: viewport.renderer,
   };
 }
+export { overview };

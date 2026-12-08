@@ -26,3 +26,10 @@ test('laneRanges', () => {
   const g = laneRanges(road, 'genesys'); near(g.main[1], 61); assert.deepEqual(g.spur, [0, 10]);
   assert.equal(laneRanges(road, 'mips').main, null);
 });
+
+test('every building stands on the far side of its road, so it never hides the walker from the camera', () => {
+  for (const st of [...STATIONS, SPUR]) {
+    const r = footprintRect(road, st.id);
+    assert.ok(r.z1 < st.pos[1], `${st.id}: building z1 ${r.z1} must be north of road z ${st.pos[1]}`);
+  }
+});
