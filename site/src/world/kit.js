@@ -35,6 +35,30 @@ export function box(w, h, d, m, r = 0.09) {
 
 export function at(o, x, y, z) { o.position.set(x, y, z); return o; }
 
+// One mesh from many still parts: each part's place and colour are baked into a single geometry, so a bench of
+// twenty boxes costs one draw. Parts are meshes placed directly (not inside groups); textures are not carried over.
+// Without a material the parts keep their own colours; with one, they all take it.
+export function fuse(parts, material = mat(0xffffff, { vertexColors: true })) {
+  const pos = [], nor = [], col = [], v = new THREE.Vector3(), n3 = new THREE.Matrix3();
+  for (const m of parts) {
+    m.updateMatrix(); n3.getNormalMatrix(m.matrix);
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g.attributes.position, n = g.attributes.normal;
+    const { r, g: gr, b } = m.material.color;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); pos.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z);
+      col.push(r, gr, b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
