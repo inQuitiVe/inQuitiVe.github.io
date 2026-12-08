@@ -1,38 +1,44 @@
 // All site content lives in this file. Numbers come only from Eric's résumé.
 
+// Where the walk begins: not a stage of the flow, but the stop that stands for About. Its card is the About card.
+export const START = {
+  id: 'start', n: null, short: 'START', abbr: 'START', name: 'About me', color: '#A06E7D', pos: [-36, -3],
+  question: 'Who is behind these chips?',
+};
+
 export const STATIONS = [
   {
-    id: 'arch', n: 1, short: 'ARCH', abbr: 'ARCH', name: 'Architecture', color: '#4C7DD9', pos: [-18, -20],
+    id: 'arch', n: 1, short: 'ARCH', abbr: 'ARCH', name: 'Architecture', color: '#7398C6', pos: [-17, -20],
     question: 'What should this chip be?',
     lay: 'Before any hardware exists, decide what the chip computes, how data moves through it, and how fast and power-hungry it will be. These decisions are the cheapest to change now and the most expensive to change later.',
   },
   {
-    id: 'rtl', n: 2, short: 'RTL', abbr: 'RTL', name: 'RTL / HLS', color: '#2F9FA8', pos: [-2, -20],
+    id: 'rtl', n: 2, short: 'RTL', abbr: 'RTL', name: 'RTL / HLS', color: '#60A7A9', pos: [8, -20],
     question: 'How do you write a circuit down?',
     lay: 'The circuit is written as code (Verilog / SystemVerilog, or C++ through high-level synthesis). This description is the blueprint every later step follows.',
   },
   {
-    id: 'verif', n: 3, short: 'VERIF', abbr: 'VERIF', name: 'Verification', color: '#2F9E6B', pos: [14, -20],
+    id: 'verif', n: 3, short: 'VERIF', abbr: 'VERIF', name: 'Verification', color: '#8DB285', pos: [12, 8.5],
     question: 'Does it actually work?',
     lay: 'Simulate the design against huge numbers of inputs to prove it does exactly what the spec says. A bug caught here costs minutes; after tape-out it costs a new chip.',
   },
   {
-    id: 'syn', n: 4, short: 'SYN', abbr: 'SYN', name: 'Synthesis', color: '#7F9A22', pos: [10, 2],
+    id: 'syn', n: 4, short: 'SYN', abbr: 'SYN', name: 'Synthesis', color: '#A9A75D', pos: [-12, 8.5],
     question: 'Which real gates build it?',
     lay: 'A tool translates the code into a netlist of real logic gates from the foundry’s cell library, trading off speed, area and power.',
   },
   {
-    id: 'pnr', n: 5, short: 'PnR', abbr: 'PnR', name: 'Place & Route', color: '#D98A1C', pos: [-14, 2],
+    id: 'pnr', n: 5, short: 'PnR', abbr: 'PnR', name: 'Place & Route', color: '#E19C6F', pos: [-18, 27.5],
     question: 'Where does every gate go?',
     lay: 'Place every gate on the silicon floorplan, build the clock tree, and route the metal wires that connect them.',
   },
   {
-    id: 'signoff', n: 6, short: 'SIGN-OFF', abbr: 'S/O', name: 'Sign-off', color: '#D0623A', pos: [-2, 24],
+    id: 'signoff', n: 6, short: 'SIGN-OFF', abbr: 'S/O', name: 'Sign-off', color: '#CB7A72', pos: [0, 27.5],
     question: 'Is it safe to manufacture?',
     lay: 'The final exams before manufacturing: timing, power, IR drop and design rules. Nothing goes to the fab without passing.',
   },
   {
-    id: 'tapeout', n: 7, short: 'TAPE-OUT', abbr: 'T/O', name: 'Tape-out', color: '#B8901E', pos: [26, 24],
+    id: 'tapeout', n: 7, short: 'TAPE-OUT', abbr: 'T/O', name: 'Tape-out', color: '#C9A64D', pos: [22, 27.5],
     question: 'Ship it to the fab.',
     lay: 'The finished layout is sent to the foundry. Weeks later, the design comes back as a real chip.',
   },
@@ -41,23 +47,23 @@ export const STATIONS = [
 // Short branches off the main road, not extra stages: each leaves the road just after the stage it belongs to.
 export const SPURS = [
   {
-    id: 'auto', n: null, short: 'AUTO', abbr: 'AUTO', name: 'Automation tools', color: '#8A6F4E', from: 'arch', pos: [-9.5, -30],
+    id: 'auto', n: null, short: 'AUTO', abbr: 'AUTO', name: 'Automation tools', color: '#A48B72', from: 'arch', pos: [-4, -26],
     question: 'Why do the same step by hand twice?',
     lay: 'Many steps in chip design repeat for every block and every project. A tool that does the step straight from a spec saves weeks, and removes the mistakes people make doing it by hand.',
   },
   {
-    id: 'bist', n: null, short: 'BIST', abbr: 'BIST', name: 'Built-in self-test', color: '#5A6C8C', from: 'rtl', pos: [5.5, -30],
+    id: 'bist', n: null, short: 'BIST', abbr: 'BIST', name: 'Built-in self-test', color: '#7F7B9C', from: 'rtl', pos: [20, -26],
     question: 'Can the chip test itself?',
     lay: 'Small test circuits are built in next to the chip’s memories, so every chip that leaves the factory can check its own memories and report a faulty one.',
   },
   {
-    id: 'fpga', n: null, short: 'FPGA', abbr: 'FPGA', name: 'FPGA prototype', color: '#2E7D4F', from: 'verif', pos: [21, -30],
+    id: 'fpga', n: null, short: 'FPGA', abbr: 'FPGA', name: 'FPGA prototype', color: '#52886F', from: 'verif', pos: [0, 0],
     question: 'Can we try it before we build it?',
     lay: 'Run the design on a reprogrammable chip first, so it can be tested for real before tape-out.',
   },
 ];
-// Every stop a visitor can stand at: the seven stages, then the branches.
-export const STOPS = [...STATIONS, ...SPURS];
+// Every stop a visitor can stand at: the start, the seven stages, then the branches.
+export const STOPS = [START, ...STATIONS, ...SPURS];
 
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const gh = repo => `https://github.com/inQuitiVe/${repo}`;
@@ -65,21 +71,21 @@ const gh = repo => `https://github.com/inQuitiVe/${repo}`;
 // Chips and designs: drawn as lanes along the road through every stage they touched.
 export const PROJECTS = {
   bci: {
-    name: 'EEG / BCI biochip', where: 'Taiwan Semiconductor Research Institute · 2023–24', color: '#D6336C',
+    name: 'EEG / BCI biochip', where: 'Taiwan Semiconductor Research Institute · 2023–24', color: '#BF4F7D',
     lane: ALL, fpga: true,
     summary: 'EEGDeep: a low-power chip that classifies brain signals (EEG) in real time for brain–computer interfaces.',
     notes: {
       arch: 'Cut 60 EEG channels down to 2 with <2% accuracy loss. Reordering the AI model’s layers took the work from 2.48M to 0.22M operations, and one shared processing element (MAC, ELU, AvgPool) serves every layer at 86.1% MAC utilization.',
-      rtl: 'BN fusion, 24-bit fixed-point arithmetic, a multiplier-less ELU (<1% error) and a 65-entry unified input buffer that makes 32× fewer Conv memory accesses.',
-      fpga: 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.',
+      rtl: 'Wrote all of the chip’s RTL: BN fusion, 24-bit fixed-point arithmetic, a multiplier-less ELU (<1% error) and a 65-entry unified input buffer that makes 32× fewer Conv memory accesses.',
+      fpga: 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out; on FPGA it used 70% fewer resources (FFs, BRAM) than conventional implementations.',
       pnr: 'Did the place & route: 1.49 mm² die, 0.54 mm² core, 34.5 KB of single-port shared SRAM (about half the area of dual-port), 56 I/O and 37 power pads.',
       signoff: 'DRC/LVS sign-off, at 100 MHz and 0.9 V.',
-      tapeout: 'Taped out in TSMC 90 nm, with 70% less area than conventional implementations. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy; 30× speedup and 10× power efficiency. The EEG motion-detection system was adopted by multiple labs; first-author paper at IEEE BioCAS 2026.',
+      tapeout: 'Taped out in TSMC 90 nm. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy; 30× speedup and 10× power efficiency. The EEG motion-detection system was adopted by multiple labs; first-author paper at IEEE BioCAS 2026.',
     },
     links: [],
   },
   gcn: {
-    name: 'Sparse GCN accelerator', where: 'ASIC tape-out project · TSMC 0.18 µm', color: '#0B7285',
+    name: 'Sparse GCN accelerator', where: 'ASIC tape-out project · TSMC 0.18 µm', color: '#2D6D7C',
     lane: ALL, fpga: false,
     summary: 'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data.',
     notes: {
@@ -90,20 +96,20 @@ export const PROJECTS = {
     links: [],
   },
   attn: {
-    name: 'Dual-core attention accelerator', where: 'TSMC 65 nm', color: '#7048E8',
+    name: 'Dual-core attention accelerator', where: 'TSMC 65 nm', color: '#9B83DA',
     lane: ['arch', 'rtl', 'verif', 'syn', 'pnr'], fpga: false,
     summary: 'Hardware for the attention step inside Transformer models, with two cores working asynchronously.',
     notes: {
       arch: 'Sparsity-aware Softmax engine that skips the division on 35% of rows; unified 4-command control interface with mode-driven dataflow.',
-      rtl: 'Two cores in asynchronous clock domains (1.0 GHz and 833 MHz), bridged by a Gray-code asynchronous FIFO, with deterministic memory locking.',
+      rtl: 'Two cores in asynchronous clock domains (1.0 GHz and 833 MHz, TT corner), bridged by a Gray-code asynchronous FIFO, with deterministic memory locking.',
       verif: 'Built a scriptable verification shell with its own high-level commands; 500+ randomized patterns run across RTL, gate-level and post-PnR simulation.',
-      syn: 'Repipelined the long divider and adder tree: critical path from over 24 ns to under 1 ns, and 47.8% less synthesized area.',
+      syn: 'Replaced a combinational divider with a 6-stage pipelined long divider and pipelined the adder tree: 47.8% less cell area at the same 1 ns target.',
       pnr: 'The post-route design closed timing with zero violations at 0.31 mm² and 54 mW.',
     },
     links: [{ label: 'GitHub', href: 'https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator' }],
   },
   demod: {
-    name: 'Maximum-likelihood demodulator', where: 'Course project', color: '#862E9C',
+    name: 'Maximum-likelihood demodulator', where: 'Course project', color: '#6F4679',
     lane: ['arch', 'rtl', 'verif', 'syn', 'pnr'], fpga: false,
     summary: 'A wireless-receiver block taken from software simulation all the way through place & route.',
     notes: {
@@ -112,7 +118,7 @@ export const PROJECTS = {
     links: [],
   },
   genesys: {
-    name: 'GeneSys NPU (systolic–vector)', where: 'Project', color: '#2F9E44',
+    name: 'GeneSys NPU (systolic–vector)', where: 'Project', color: '#5B6F28',
     lane: ['arch', 'rtl', 'verif'], fpga: true,
     summary: 'A neural-network processor that mixes a systolic array and vector (SIMD) units in one compute fabric.',
     notes: {
@@ -124,42 +130,42 @@ export const PROJECTS = {
     links: [],
   },
   dpsa: {
-    name: 'Dual-precision systolic array', where: 'Project', color: '#5C7CFA',
+    name: 'Dual-precision systolic array', where: 'Project', color: '#E4B0D5',
     lane: ['arch', 'rtl'], fpga: false,
     summary: 'A configurable matrix-multiply engine for 2- and 4-bit neural networks.',
     notes: {
       arch: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (+4.3% end-to-end efficiency).',
-      rtl: 'Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC on zero operands (86% activation sparsity) cut FPGA power by up to 88%; Huffman-coded activations need 36% fewer bits.',
+      rtl: 'Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC gates the activation, weight and partial-sum registers on zero operands (86% activation sparsity), cutting FPGA dynamic power by up to 88%; Huffman-coded activations need 36% fewer bits.',
     },
     links: [{ label: 'GitHub', href: gh('ECE284-Final-VLSI-Scream') }],
   },
   cnn: {
-    name: 'Multiplier-less CNN accelerator', where: 'NTU MicroSystem Research Lab', color: '#868E96',
+    name: 'Multiplier-less CNN accelerator', where: 'NTU MicroSystem Research Lab', color: '#8D9197',
     lane: ['arch'], fpga: false,
     summary: 'A CNN accelerator for YOLO-style object detection that needs no multipliers.',
     notes: {
       arch: 'CSR sparsity encoding and quantization: 70% less memory bandwidth and parameters with <1% accuracy loss.',
     },
-    links: [{ label: 'GitHub', href: gh('YOLOv5_SD4Quant') }],
+    links: [],
   },
   packet: {
-    name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE3EC9',
+    name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE77B0',
     lane: ['rtl'], fpga: false,
-    summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a production SoC that has taped out.',
+    summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 10G-PON gateway SoC.',
     notes: {
-      rtl: 'Modular RTL for gateway SoCs: IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, meeting throughput and packet-loss targets across product generations.',
+      rtl: 'RTL of the admission module in the 850 MHz traffic manager of a gateway–switch convergence IP, alongside 270/540 MHz packet-processing domains. IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, built on buffer watermarks and headroom; meets throughput and packet-loss targets across product generations. Taken through lint, CDC and synthesis.',
     },
     links: [],
   },
   mips: {
-    name: '5-stage pipelined MIPS CPU', where: 'Course project', color: '#495057',
+    name: '5-stage pipelined MIPS CPU', where: 'Course project', color: '#6A6F78',
     lane: ['rtl'], fpga: false,
     summary: 'A classic processor, built from scratch.',
     notes: { rtl: 'A 5-stage pipelined MIPS CPU in Verilog and assembly, with hazard detection and pipeline control for multicycle instructions. Highest grade in the class.' },
     links: [],
   },
   'fpga-game': {
-    name: 'Voice-controlled FPGA parkour game', where: 'Project', color: '#F08C00',
+    name: 'Voice-controlled FPGA parkour game', where: 'Project', color: '#CF9260',
     lane: [], fpga: true,
     summary: 'A platformer you play with your voice: pitch sets how high you jump, loudness sets how fast you run.',
     notes: {
@@ -185,7 +191,7 @@ export const TOOLS = {
   ],
   bist: [
     { name: 'BIST generator', where: 'Airoha (MediaTek) · 2024–25', note: 'Generates the self-test logic for every memory straight from the spec. One spec-driven tool together with memory selection: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
-    { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A parameterized self-test wrapper for TCAMs, the lookup memories inside network chips. One design covers many memory sizes and parallelism settings: about 80% less BIST logic area.', links: [] },
+    { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A parameterized self-test wrapper for TCAMs, the lookup memories inside network chips. One design covers many memory sizes and parallelism settings: it shares one pattern generator across differently shaped macros and uses repipelining and logic sharing, for about 80% less BIST logic area.', links: [] },
   ],
   pnr: [
     { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware 2/4-bit flip-flop clustering in an end-to-end OpenROAD flow, evaluated on seven designs: 66.5% clustering, 51.5% fewer clock sinks, 37.9% fewer CTS buffers and 80.5% better TNS, with logical equivalence preserved.', links: [] },
@@ -199,10 +205,10 @@ export const TOOLS = {
 export const PERSON = {
   name: 'Eric Chiu',
   role: 'Hardware engineer · architecture → tape-out',
-  summary: 'Hardware engineer with 1 year of full-time ASIC experience and multiple internships, including at MediaTek Group and Qualcomm, spanning AI accelerator architecture, performance modeling, HW/SW co-design, RTL design, verification, and physical design, with 3 ASIC tape-outs (incl. a production SoC) and 6 publications.',
+  summary: 'Hardware engineer with 1 year of full-time ASIC experience and multiple internships, including at MediaTek Group and Qualcomm, spanning AI accelerator architecture, performance modeling, HW/SW co-design, RTL design, verification, and physical design, with 2 ASIC tape-outs and 6 publications.',
   education: [
-    { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Dec 2026 (expected)', detail: 'Major GPA 3.93/4.0' },
-    { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023', detail: 'GPA 3.92/4.0 (last 60 credits) · Dean’s List' },
+    { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Mar 2027 (expected)', detail: 'GPA 3.82/4.0 (Major 3.96/4.0)' },
+    { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023', detail: 'GPA 3.7/4.0 · Dean’s List' },
   ],
   // hardware roles only, newest first within each list
   experience: [

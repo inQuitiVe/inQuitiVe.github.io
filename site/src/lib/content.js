@@ -1,5 +1,5 @@
 // Pure queries over site/data.js. No DOM, no three.js.
-import { STATIONS, SPURS, STOPS, PROJECTS, TOOLS } from '../../data.js';
+import { START, STATIONS, SPURS, STOPS, PROJECTS, TOOLS } from '../../data.js';
 
 // every stop in flow order: a branch comes right after the stage it leaves the road at
 export const FLOW = STATIONS.flatMap(s => [s.id, ...SPURS.filter(b => b.from === s.id).map(b => b.id)]);
@@ -32,7 +32,9 @@ export const noteFor = (projectId, stageId) => PROJECTS[projectId].notes[stageId
 
 export const toolsAt = stageId => TOOLS[stageId] ?? [];
 
+// the start station comes before the first stage, so the way on from About is into the flow
 export function nextStage(id) {
+  if (id === START.id) return MAIN[0];
   if (BRANCH[id]) return nextStage(BRANCH[id].from);
   const i = MAIN.indexOf(id);
   return i >= 0 && i < MAIN.length - 1 ? MAIN[i + 1] : null;
@@ -41,7 +43,7 @@ export function nextStage(id) {
 export function prevStage(id) {
   if (BRANCH[id]) return BRANCH[id].from;
   const i = MAIN.indexOf(id);
-  return i > 0 ? MAIN[i - 1] : null;
+  return i > 0 ? MAIN[i - 1] : i === 0 ? START.id : null;
 }
 
 export function stageLabel(id) {

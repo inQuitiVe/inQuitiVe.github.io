@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { P } from './kit.js';
+import { SLIDE, slideAt } from '../lib/slide.js';
 
 export function createViewport(container) {
   const isMobile = innerWidth <= 720;
@@ -20,8 +21,8 @@ export function createViewport(container) {
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 900);
 
   // a warm afternoon: soft sky fill, a slightly golden sun
-  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xd9cdb4, 1.3));
-  const sun = new THREE.DirectionalLight(0xffedcf, 2.2);
+  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xdad3c6, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff3e2, 2.2);   // only a little warm: the Morandi greys keep their tone
   sun.position.set(-40, 70, 30);
   sun.castShadow = true;
   const size = isMobile ? 1024 : 2048;
@@ -34,7 +35,7 @@ export function createViewport(container) {
   // the open card covers the right edge on desktop, the bottom (a drawer) on phones; the picture shifts to stay centred in what is left
   let inset = 0, insetBottom = 0;
   // those two are what is applied now: they ease to the inset asked for, so the picture slides aside instead of jumping
-  const SLIDE = 0.35, want = { right: 0, bottom: 0 }, from = { right: 0, bottom: 0 };
+  const want = { right: 0, bottom: 0 }, from = { right: 0, bottom: 0 };
   let slide = 1;
   const listeners = [];
   const applyInset = () => {
@@ -68,7 +69,7 @@ export function createViewport(container) {
     update(dt) {
       if (slide >= 1) return;
       slide = Math.min(1, slide + dt / SLIDE);
-      const k = 1 - (1 - slide) ** 3;
+      const k = slideAt(slide);
       inset = from.right + (want.right - from.right) * k; insetBottom = from.bottom + (want.bottom - from.bottom) * k;
       applyInset();
     },

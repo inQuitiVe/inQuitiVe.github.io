@@ -27,7 +27,7 @@ test('about shows five contacts and no phone', async ({ page }) => {
   await expect(page.locator('#card [data-list="experience"] li')).toHaveCount(4);
   await expect(page.locator('#card [data-list="research"] li')).toHaveCount(3);
   await expect(page.locator('#card [data-list="publications"] li')).toHaveCount(6);
-  expect(t).toContain('Major GPA 3.93/4.0'); expect(t).toContain('3 ASIC tape-outs (incl. a production SoC)');
+  expect(t).toContain('GPA 3.82/4.0 (Major 3.96/4.0)'); expect(t).toContain('Mar 2027 (expected)'); expect(t).toContain('2 ASIC tape-outs and 6 publications');
   await expect(page.locator('#card .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
   expect(t).toContain('c8chiu@ucsd.edu'); expect(t).not.toMatch(/\d{3}\)?[ -]\d{3}-\d{4}/); });
 test('unknown deep links fall back to overview without errors', async ({ page }) => {   // Review Focus 4

@@ -3,7 +3,7 @@
 // other lanes to 25 % and runs a light back and forth along the chosen one.
 import * as THREE from 'three';
 import { laneProjects } from '../lib/content.js';
-import { laneRanges } from '../lib/lanes.js';
+import { laneRanges, spurOnLaneSide } from '../lib/lanes.js';
 import { laneOffset, LANE_HALF, offsetPoint } from '../lib/path.js';
 import { ribbonGeometry } from './roadMesh.js';
 
@@ -27,17 +27,18 @@ export function createLaneMeshes(road) {
   const markerGeo = new THREE.CircleGeometry(0.3, 24), ringGeo = new THREE.RingGeometry(0.3, 0.4, 24);
   const dotGeo = new THREE.SphereGeometry(0.3, 16, 12);
 
+  const turns = spurOnLaneSide(road, 'fpga');
   const lanes = laneProjects().map((p, i) => {
-    const off = laneOffset(i), r = laneRanges(road, p.id);
+    const off = laneOffset(i), r = laneRanges(road, p.id, off);
     const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.85, transparent: true });
     const white = new THREE.MeshBasicMaterial({ color: 0xfbfaf7, transparent: true });
     const add = geo => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; group.add(m); };
     const paths = [];
     if (r.main) { add(ribbonGeometry(road.main, r.main[0], r.main[1], off - LANE_HALF, off + LANE_HALF, Y)); paths.push({ track: road.main, s0: r.main[0], s1: r.main[1] }); }
     if (r.spur) {
-      // cross from the main lane at the junction onto the spur's lane, then run up the spur
-      add(strip(offsetPoint(road.main, road.join.fpga, off), offsetPoint(road.fpga, 0, off)));
-      add(ribbonGeometry(road.fpga, r.spur[0], r.spur[1], off - LANE_HALF, off + LANE_HALF, Y));
+      // a spur on the lanes' side is met at a square corner; on the other side the lane crosses the road to it
+      if (!turns) add(strip(offsetPoint(road.main, road.join.fpga, off), offsetPoint(road.fpga, 0, off)));
+      add(ribbonGeometry(road.fpga, Math.max(0, r.spur[0] - LANE_HALF), r.spur[1], off - LANE_HALF, off + LANE_HALF, Y));
       paths.push({ track: road.fpga, s0: r.spur[0], s1: r.spur[1] });
     }
     // every stop of a lane in two draws: the white discs, and the rings in the lane's colour

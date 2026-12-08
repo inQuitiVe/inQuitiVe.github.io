@@ -1,6 +1,6 @@
 // Road geometry in world units on the XZ plane. Pure math, no three.js.
 // Arc-length parameter s; positive offsets lie to the right of travel, normal = (-t.z, t.x).
-import { STATIONS, SPURS } from '../../data.js';
+import { START, STATIONS, SPURS } from '../../data.js';
 
 export const ROAD_HALF = 1.6;
 export const LANE_FIRST = 2.4;
@@ -66,19 +66,36 @@ export function offsetPoint(track, s, off) {
   return { x: p.x - t.z * off, z: p.z + t.x * off };
 }
 
+// The flow runs along three rows, joined by a U-turn at the right end of the first and at the left end of the second.
+// The stages stand two, two and three to a row, each branch beside the stage it leaves, so no row carries the map.
+// The rows are not evenly spaced: a second-row building stands past the lanes of its road, so that row needs more
+// ground behind it for its sign than the third does.
+// The walk does not begin on the first row: it starts on the open ground left of the second (the start station),
+// heads east, and winds north into the first row. LEAD: where it starts, the two bends' radii, and the x of the
+// stretch between them.
+const ROW = [-20, 8.5, 27.5], TURN = [22, -22], EDGE = 40;
+const LEAD = { x0: -39, z: -3, r1: 4, north: -30, r2: 5 };
+const BOUNDS = { x0: -EDGE, x1: EDGE, z0: ROW[0] - 14, z1: ROW[2] + 8 };
+
 export function createRoad() {
+  const [z1, z2, z3] = ROW, [right, left] = TURN;
   const main = createTrack([
-    line(-40, -20, 22, -20),
-    arc(22, -9, 11, -Math.PI / 2, Math.PI / 2),
-    line(22, 2, -22, 2),
-    arc(-22, 13, 11, -Math.PI / 2, -3 * Math.PI / 2),
-    line(-22, 24, 40, 24),
+    line(LEAD.x0, LEAD.z, LEAD.north - LEAD.r1, LEAD.z),
+    arc(LEAD.north - LEAD.r1, LEAD.z - LEAD.r1, LEAD.r1, Math.PI / 2, 0),
+    line(LEAD.north, LEAD.z - LEAD.r1, LEAD.north, z1 + LEAD.r2),
+    arc(LEAD.north + LEAD.r2, z1 + LEAD.r2, LEAD.r2, Math.PI, 3 * Math.PI / 2),
+    line(LEAD.north + LEAD.r2, z1, right, z1),
+    arc(right, (z1 + z2) / 2, (z2 - z1) / 2, -Math.PI / 2, Math.PI / 2),
+    line(right, z2, left, z2),
+    arc(left, (z2 + z3) / 2, (z3 - z2) / 2, -Math.PI / 2, -3 * Math.PI / 2),
+    line(left, z3, EDGE, z3),
   ]);
   const stationAt = {};
-  for (const st of STATIONS) stationAt[st.id] = { track: 'main', s: main.nearest(...st.pos).s };
+  for (const st of [START, ...STATIONS]) stationAt[st.id] = { track: 'main', s: main.nearest(...st.pos).s };
   // each branch is a track of its own, named after its stop: straight from the main road to the stop.
   // join[id] is where it leaves the main road.
-  const road = { main, tracks: ['main'], join: {}, stationAt, bounds: { x0: -40, x1: 40, z0: -36, z1: 34 } };
+  // lead: how far along the main road the lead-in runs before the first row begins
+  const road = { main, tracks: ['main'], join: {}, stationAt, bounds: { ...BOUNDS }, lead: main.nearest(LEAD.north + LEAD.r2, z1).s };
   for (const sp of SPURS) {
     const j = main.nearest(...sp.pos), from = main.pointAt(j.s);
     road[sp.id] = createTrack([line(from.x, from.z, ...sp.pos)]);

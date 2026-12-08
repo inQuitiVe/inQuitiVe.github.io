@@ -20,7 +20,7 @@ test('noteFor falls back to summary', () => {
   assert.equal(noteFor('demod', 'syn'), PROJECTS.demod.summary);
 });
 test('next/prev walk the main road; a branch hangs off its stage', () => {
-  assert.equal(nextStage('verif'), 'syn'); assert.equal(prevStage('arch'), null); assert.equal(nextStage('tapeout'), null);
+  assert.equal(nextStage('verif'), 'syn'); assert.equal(prevStage('arch'), 'start'); assert.equal(prevStage('start'), null); assert.equal(nextStage('start'), 'arch'); assert.equal(stageLabel('start'), 'About me'); assert.equal(nextStage('tapeout'), null);
   assert.equal(prevStage('fpga'), 'verif'); assert.equal(nextStage('fpga'), 'syn');
   assert.equal(prevStage('auto'), 'arch'); assert.equal(nextStage('auto'), 'rtl'); assert.equal(nextStage('arch'), 'rtl');
   assert.equal(prevStage('bist'), 'rtl'); assert.equal(nextStage('bist'), 'verif');

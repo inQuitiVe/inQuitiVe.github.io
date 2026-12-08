@@ -36,7 +36,7 @@ export function build(kit) {
   const lamp = ownMat(kit, 0x45494e, { emissive: 0x3fbf7f, emissiveIntensity: 0 });
   g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.24), lamp), bx + 0.6, bt + 0.14, bz + 0.1));
 
-  const IDLE = new THREE.Color(0xc9cfd6), NOW = new THREE.Color(0xffc93c), OK = new THREE.Color(0x52c98b),
+  const IDLE = new THREE.Color(0xc9cfd6), NOW = new THREE.Color(0xe4c06b), OK = new THREE.Color(0x72b88d),
     FAIL = new THREE.Color(P.bad), SPARE = new THREE.Color(tint(A, 0.15)), OFF = new THREE.Color(0x45494e);
   // the march runs row by row, turning at each end like a test pattern stepping through addresses
   const order = i => { const r = Math.floor(i / COLS), c = i % COLS; return r * COLS + (r % 2 ? COLS - 1 - c : c); };

@@ -39,7 +39,8 @@ export function createRoadMesh(road) {
     g.add(strip(tr, 0, tr.length, -ROAD_HALF, -ROAD_HALF + 0.1, 0.03, edge));
     g.add(strip(tr, 0, tr.length, ROAD_HALF - 0.1, ROAD_HALF, 0.03, edge));
     // the pavement runs along the right of travel, under the lanes (on a branch it starts clear of the main road)
-    if (laned(t)) g.add(strip(tr, t === 'main' ? 0 : ROAD_HALF, tr.length, ROAD_HALF, laneOffset(5) + LANE_HALF + 0.35, 0.012, walk));
+    // (on the main road it starts with the first row: the lead-in from the start station is bare road)
+    if (laned(t)) g.add(strip(tr, t === 'main' ? road.lead : ROAD_HALF, tr.length, ROAD_HALF, laneOffset(5) + LANE_HALF + 0.35, 0.012, walk));
   }
 
   // centre dashes
