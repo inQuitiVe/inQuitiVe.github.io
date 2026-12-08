@@ -24,6 +24,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #app canvas { display: block; }
 /* the 3D view fades in once its first frames are drawn; the page colour stands in until then */
 #app { opacity: 0; transition: opacity 0.6s ease; }
+/* a pre-rendered still of the overview holds the place until then; it stays under the view while that fades in */
+.poster { position: fixed; inset: 0; background: var(--bg) url(assets/poster.webp) center / cover no-repeat; }
+.ready .poster { visibility: hidden; transition: visibility 0s 0.7s; }
 .ready #app { opacity: 1; }
 .mono { font-family: var(--mono); }
 
