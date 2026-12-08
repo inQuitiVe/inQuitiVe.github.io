@@ -1,0 +1,50 @@
+// Renders the stills the site ships: the loading poster and the link-preview (Open Graph) image.
+// Run from the repo root: node scripts/render-stills.mjs   (starts its own static server on :8126)
+import { chromium } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+const PORT = 8126, URL = `http://127.0.0.1:${PORT}/?test=1`;
+const POSTER_MAX = 150_000;
+
+const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', 'site'], { stdio: 'ignore' });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+try {
+  for (let i = 0; i < 50; i++) { try { await fetch(URL); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
+
+  async function overview(width, height, hide) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__chipflow);
+    await page.evaluate(() => window.__chipflow.ready);
+    await page.addStyleTag({ content: `${hide} { display: none !important; } #app { transition: none !important; }` });
+    await page.waitForTimeout(600); // let the camera settle and the labels lay out
+    return page;
+  }
+
+  // poster: the bare overview (the real nav, stepper and landing card are drawn on top of it while the 3D view
+  // loads). No station labels either: on a phone the still is cropped, and half a label reads as a mistake.
+  let page = await overview(1440, 860, 'nav.top, #stepper, #intro, #toast, .labels');
+  const png = await page.screenshot({ type: 'png' });
+  // encode WebP in the browser itself, stepping quality down until it fits the budget
+  const webp = await page.evaluate(async ({ b64, max }) => {
+    const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0);
+    for (let q = 0.85; q >= 0.3; q -= 0.05) {
+      const blob = await new Promise(r => c.toBlob(r, 'image/webp', q));
+      if (blob.size <= max || q - 0.05 < 0.3) return { q, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
+    }
+  }, { b64: png.toString('base64'), max: POSTER_MAX });
+  writeFileSync('site/assets/poster.webp', Buffer.from(webp.bytes));
+  console.log(`poster.webp  ${webp.bytes.length} bytes (quality ${webp.q.toFixed(2)})`);
+  await page.close();
+
+  // link preview: the landing screen as a visitor first sees it, name card included
+  page = await overview(1200, 630, '#stepper, #toast');
+  writeFileSync('site/assets/og.png', await page.screenshot({ type: 'png' }));
+  console.log('og.png       1200×630');
+  await page.close();
+} finally {
+  await browser.close();
+  server.kill();
+}
