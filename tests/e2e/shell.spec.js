@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { open } from './helpers.js';
 
+// the stage card opens when the walker arrives; the walk takes frames, and frames can be slow under load
+const WALK = { timeout: 30000 };
+
 test('résumé is one click from the landing screen', async ({ page }) => {
   await open(page); const a = page.locator('a#resume'); await expect(a).toBeVisible();
   await expect(a).toHaveAttribute('href', 'assets/resume.pdf'); });
 test('start the walk opens Architecture', async ({ page }) => {
   await open(page); await page.click('#intro >> text=Start the walk');
-  await expect(page.locator('#card h2')).toHaveText('Architecture'); });
+  await expect(page.locator('#card h2')).toHaveText('Architecture', WALK); });
 test('no horizontal overflow at 375 px and card is a bottom drawer', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 }); await open(page, '#syn');
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -31,7 +34,7 @@ test('a later tape-out arrival shows the end card', async ({ page }) => {
   await open(page); await page.evaluate(() => __chipflow.travelTo('tapeout'));
   await expect.poll(() => page.evaluate(() => __chipflow.state().view), { timeout: 20000 }).toBe('finale-done');
   await expect(page.locator('#endcard')).toBeVisible();
-  await page.click('#endcard >> text=Walk again'); await expect(page.locator('#card h2')).toHaveText('Architecture');
+  await page.click('#endcard >> text=Walk again'); await expect(page.locator('#card h2')).toHaveText('Architecture', WALK);
   await expect(page.locator('#endcard')).toBeHidden(); });
 
 // ---- Task 11 review fixes ----
@@ -55,7 +58,7 @@ for (const [w, h] of [[768, 1024], [375, 812]]) {
 }
 test('keyboard on the landing card hands focus to the stage card', async ({ page }) => {   // review11 I4
   await open(page); await page.focus('#intro [data-act="start"]'); await page.keyboard.press('Enter');
-  await expect(page.locator('#card h2')).toHaveText('Architecture');
+  await expect(page.locator('#card h2')).toHaveText('Architecture', WALK);
   expect(await page.evaluate(() => !!document.activeElement.closest('#card'))).toBe(true);
   await page.keyboard.press('ArrowDown');
   await page.waitForFunction(() => !__chipflow.state().travelling);

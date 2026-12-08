@@ -68,6 +68,15 @@ nav.top .cta:hover { text-decoration: none; filter: brightness(1.05); }
 .card { position: fixed; right: 24px; top: 76px; z-index: 5; width: 352px; max-height: calc(100% - 76px - 80px); overflow: auto; overscroll-behavior: contain;
         padding: 22px 22px 18px; background: var(--panel); border: 0; border-radius: var(--radius); box-shadow: var(--shadow); }
 .card[hidden] { display: none; }
+/* the card slides in beside the picture (up from the bottom edge on phones, where it is a drawer) */
+.card:not([hidden]) { animation: card-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes card-in { from { transform: translateX(calc(100% + 24px)); } }
+@keyframes drawer-in { from { transform: translateY(100%); } }
+/* close button: in the top right corner, beside the kicker, and it stays there while the card scrolls */
+.card .x { position: sticky; top: 0; z-index: 1; height: 0; display: flex; justify-content: flex-end; }
+.card .x button { flex: none; width: 30px; height: 30px; margin: -6px -12px 0 0; padding: 0; font-size: 20px; line-height: 1;
+                  background: var(--panel); border: 1px solid var(--line); border-radius: 50%; }
+.card > .kick { padding-right: 26px; }
 .card button { font: inherit; color: var(--ink); cursor: pointer; }
 .kick { display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
 .kick b { color: var(--ink); font-weight: 600; }
@@ -130,13 +139,14 @@ body.card-open .toast { left: calc((100% - 376px) / 2); }
   nav.top .cta { padding: 6px 11px; }
   .card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 55vh; padding: 18px 18px 84px; border-radius: 18px 18px 0 0;
           box-shadow: 0 -10px 30px rgba(34, 38, 42, 0.12); }
+  .card:not([hidden]) { animation-name: drawer-in; }
   .card h2 { font-size: 22px; }
   .stepper { left: 10px; right: 10px; bottom: 10px; padding: 6px 8px 20px; }
   .step { gap: 4px; }
   .seg { margin: 0 3px; min-width: 4px; }
   .toast, body.card-open .toast { top: 56px; left: 50%; }
 }
-@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } .card:not([hidden]) { animation: none; } }
 
 /* ---------- landing card, end card, fallbacks ----------
    portfolio.html loads this file too: anything here that is not behind an id or .card must not match its markup */

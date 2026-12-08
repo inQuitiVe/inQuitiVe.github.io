@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { planTravel, stationsPassed, legsLength, travelDuration, sampleLegs } from '../lib/travel.js';
 import { stepFree } from '../lib/move.js';
 import { FLOW } from '../lib/content.js';
+import { ROAD_HALF } from '../lib/path.js';
 
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const WALK = 6;
+const RING = ROAD_HALF + 0.8; // a little wider than the painted ring: a foot on it counts as standing at the station
 
-export function createControls({ road, person, rects, viewport, reducedMotion }, { onArrive, onPass, onMove, onPick } = {}) {
+export function createControls({ road, person, rects, viewport, reducedMotion }, { onArrive, onLeave, onPass, onMove, onPick } = {}) {
   const start = road.main.pointAt(3);
   const state = { pos: { x: start.x, z: start.z }, at: { track: 'main', s: 3 }, stageId: null, artifact: null, travelling: false, heading: Math.PI / 2 };
   let trip = null;
@@ -17,6 +19,20 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
   place();
 
   function finish() { if (trip) { const t = trip; trip = null; state.travelling = false; t.resolve(); } }
+
+  // the station whose ring a point stands in, if any
+  const stops = Object.entries(road.stationAt).map(([id, at]) => ({ id, ...road[at.track].pointAt(at.s) }));
+  const ringAt = p => stops.find(s => Math.hypot(p.x - s.x, p.z - s.z) <= RING)?.id ?? null;
+  function leave() { const was = state.stageId; state.stageId = null; if (was) onLeave?.(was); }
+  // free walking arrives at a station by stepping into its ring, and leaves it by stepping out
+  function checkRing() {
+    const id = ringAt(state.pos);
+    if (id === state.stageId) return;
+    leave();
+    if (id) { state.stageId = id; state.artifact = id; person.setArtifact(id); onArrive?.(id, { walked: true }); }
+  }
+  // free walking drops a road trip, and with it the station that trip was heading for
+  function drop() { const id = trip?.stageId; finish(); if (id && id !== state.stageId) onLeave?.(id); }
 
   // where along the legs (distance) each passed station sits
   function marks(legs, passed) {
@@ -38,7 +54,7 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
       if (!legs.length || total < 1e-6) { arrive(stageId); resolve(); return; }
       const passed = stageId ? stationsPassed(road, legs, stageId) : [];
       trip = { legs, stageId, total, t: 0, duration: reducedMotion ? 0 : travelDuration(total), resolve, marks: marks(legs, passed), next: 0 };
-      state.travelling = true; state.stageId = null;
+      state.travelling = true;
       onMove?.();
     });
   }
@@ -50,16 +66,19 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
       person.setArtifact(stageId);
     }
     place();
-    if (stageId) onArrive?.(stageId);
+    if (stageId) onArrive?.(stageId, { walked: false });
+    else checkRing(); // a click-to-walk that ends inside a ring arrives there
   }
 
   function travelTo(stageId) {
+    if (state.stageId !== stageId) leave(); // setting off from another station; a step back to this one's centre is not leaving
     const from = state.at ? { track: state.at.track, s: state.at.s } : { track: 'free', x: state.pos.x, z: state.pos.z };
     return begin(planTravel(road, from, stageId), stageId);
   }
 
   function walkTo(x, z) {
-    finish();
+    drop();
+    if (ringAt({ x, z }) !== state.stageId) leave(); // heading out of the ring: the station is left as the walk starts
     const legs = [{ track: 'free', from: { ...state.pos }, to: { x, z } }];
     state.at = null;
     return begin(legs, null);
@@ -90,10 +109,10 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
       for (const k of held) { dx += KEYS[k][0]; dz += KEYS[k][1]; }
       const len = Math.hypot(dx, dz);
       if (len) {
-        finish();
+        drop();
         const next = stepFree(state.pos, { x: dx / len, z: dz / len }, WALK * dt, rects, road.bounds);
         if (next.x !== state.pos.x || next.z !== state.pos.z) {
-          state.heading = Math.atan2(dx, dz); state.pos = next; state.at = null; state.stageId = null; moving = true; onMove?.();
+          state.heading = Math.atan2(dx, dz); state.pos = next; state.at = null; moving = true; onMove?.(); checkRing();
         }
       }
     } else if (trip) {
@@ -115,5 +134,8 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
     person.update(dt, moving);
   }
 
-  return { state, travelTo, walkTo, update, cancel: () => finish() };
+  // no walk: the walker simply stands at the station (a deep link on first load)
+  function placeAt(stageId) { finish(); if (state.stageId !== stageId) leave(); arrive(stageId); }
+
+  return { state, travelTo, walkTo, placeAt, update, cancel: () => finish() };
 }

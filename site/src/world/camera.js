@@ -20,6 +20,8 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
 
   function fits(dist, w, h) {
     probe.copy(camera);
+    // the applied view offset may still be easing to the card inset: frame for where the picture will settle
+    probe.setViewOffset(w, h, cardInset() / 2, drawerInset() / 2, w, h);
     const R = w - SIDE - cardInset(), B = h - Math.max(BOTTOM, drawerInset() + 8);
     const e = elevation();
     probe.position.set(overviewLook.x, Math.sin(e) * dist, overviewLook.z + Math.cos(e) * dist);
