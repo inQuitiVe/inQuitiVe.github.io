@@ -44,3 +44,18 @@ test('resize during a walk keeps the canvas matched to the window', async ({ pag
   await p;
   expect((await page.locator('canvas').first().boundingBox()).width).toBe(812);
 });
+
+test('the walking keys leave browser shortcuts alone', async ({ page }) => {
+  test.skip(test.info().project.name === 'mobile', 'no keyboard walking on phones');
+  await open(page);
+  const before = (await state(page)).pos;
+  // dispatchEvent returns false when a listener cancelled the key: Ctrl/Cmd+D, Alt+Left and the like must get through
+  const press = init => page.evaluate(init => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })), init);
+  expect(await press({ code: 'KeyD', ctrlKey: true })).toBe(true);
+  expect(await press({ code: 'KeyD', metaKey: true })).toBe(true);
+  expect(await press({ code: 'ArrowLeft', altKey: true })).toBe(true);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+  expect((await state(page)).pos).toEqual(before);        // and none of them walked
+  expect(await press({ code: 'KeyD' })).toBe(false);       // the plain key is still ours
+  await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', bubbles: true })));
+});

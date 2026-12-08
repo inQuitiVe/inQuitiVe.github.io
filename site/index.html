@@ -19,6 +19,12 @@
   <script>
     // three.js r165 needs WebGL2 and this page needs import maps: without either, go straight to the text
     // version (keeping a deep link). Deep links skip the landing card.
+    // if the 3D view's script cannot be loaded, or dies while starting, say so and offer the text version
+    addEventListener('error', function (e) {
+      var own = e.target === window || (e.target && e.target.tagName === 'SCRIPT');
+      if (!own || document.documentElement.classList.contains('ready')) return;
+      var note = document.getElementById('lost'); if (note) note.hidden = false;
+    }, true);
     (function () {
       document.documentElement.classList.add('js');
       var c = document.createElement('canvas'), gl = null;
@@ -52,8 +58,9 @@
     <h1 id="intro-name">Eric Chiu</h1>
     <p class="role">Hardware engineer · architecture → tape-out</p>
     <div class="actions">
-      <button type="button" class="primary" data-act="start">Start the walk →</button>
-      <button type="button" data-act="browse">Browse projects</button>
+      <!-- links, not buttons: they work while the 3D view is still loading (the address is read when it starts) -->
+      <a class="primary" data-act="start" href="#arch">Start the walk →</a>
+      <a data-act="browse" href="#projects">Browse projects</a>
       <a href="assets/resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
     </div>
   </section>

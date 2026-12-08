@@ -76,3 +76,33 @@ test('without JavaScript only the résumé link is offered', async ({ browser })
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await page.goto('/');
   await expect(page.locator('.noscript a[href="assets/resume.pdf"]')).toBeVisible();
   await expect(page.locator('#intro')).toBeHidden(); await expect(page.locator('#stepper')).toBeHidden(); });
+
+test('the landing buttons work before the 3D view has loaded', async ({ page }) => {
+  let release; const held = new Promise(r => { release = r; });
+  await page.route('**/src/main.js', async r => { await held; await r.continue(); });
+  await page.goto('/?test=1', { waitUntil: 'commit' });              // the page never finishes loading while the script is held
+  await page.click('#intro >> text=Start the walk');                 // nothing but the page's own HTML is there yet
+  expect(new URL(page.url()).hash).toBe('#arch');
+  release();
+  await page.waitForFunction(() => window.__chipflow); await page.evaluate(() => window.__chipflow.ready);
+  await expect(page.locator('#card h2')).toHaveText('Architecture', WALK);
+  await expect(page.locator('#intro')).toBeHidden();
+});
+test('Browse projects on the landing card is a link to the projects list', async ({ page }) => {
+  await page.route('**/src/main.js', r => r.abort());
+  await page.goto('/');
+  await page.click('#intro >> text=Browse projects');
+  expect(new URL(page.url()).hash).toBe('#projects');
+});
+test('a 3D view that fails to load points to the text version', async ({ page }) => {
+  await page.route('**/src/main.js', r => r.abort());
+  await page.goto('/');
+  const lost = page.locator('#lost');
+  await expect(lost).toBeVisible();
+  await expect(lost.locator('a')).toHaveAttribute('href', 'portfolio.html');
+});
+test('an error while the 3D view starts up points to the text version', async ({ page }) => {
+  await page.route('**/src/world/die.js', r => r.fulfill({ contentType: 'text/javascript', body: 'export function createDie() { throw new Error("boom"); }' }));
+  await page.goto('/');
+  await expect(page.locator('#lost')).toBeVisible();
+});

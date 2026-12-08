@@ -5,6 +5,7 @@ function card(el, actions) {
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
     if (!b || !actions[b.dataset.act]) return;
+    e.preventDefault(); // the landing card's actions are links, so they work before this script has loaded
     actions[b.dataset.act]();
     // the pressed button just disappeared with this card: a keyboard user carries on in the card that opened
     // (a stage card opens later, when the walk arrives, and takes the focus then: see main.js)
