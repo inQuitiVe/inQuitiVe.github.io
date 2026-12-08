@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { open } from './helpers.js';
 
-for (const id of ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff']) test(`${id}: demo timings and screenshot`, async ({ page }) => {
+for (const id of ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout', 'fpga']) test(`${id}: demo timings and screenshot`, async ({ page }) => {
   await open(page); await page.evaluate(i => __chipflow.travelTo(i), id);
   let t = Date.now(); await page.evaluate(i => __chipflow.demo(i, 'full'), id);  expect(Date.now() - t).toBeLessThan(3200 / 8 + 500);
   t = Date.now();     await page.evaluate(i => __chipflow.demo(i, 'short'), id); expect(Date.now() - t).toBeLessThan(1200 / 8 + 500);

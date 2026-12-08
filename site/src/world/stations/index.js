@@ -6,8 +6,10 @@ import * as verif from './verif.js';
 import * as syn from './syn.js';
 import * as pnr from './pnr.js';
 import * as signoff from './signoff.js';
+import * as tapeout from './tapeout.js';
+import * as fpga from './fpga.js';
 
-const BUILDERS = { arch, rtl, verif, syn, pnr, signoff };
+const BUILDERS = { arch, rtl, verif, syn, pnr, signoff, tapeout, fpga };
 
 export function placeStations(road, kit, reducedMotion) {
   const out = {};

@@ -9,7 +9,7 @@ export function createDie(road) {
   const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat(P.ground));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.3; ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.3; ground.receiveShadow = true; ground.name = 'ground';
   g.add(ground);
   g.add(at(box(W + 7, 0.9, D + 7, P.bld2, 0.4), cx, -0.85, cz));
   const slab = at(box(W, 0.6, D, P.floor, 0.12), cx, -0.3, cz);

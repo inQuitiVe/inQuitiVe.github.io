@@ -53,12 +53,18 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
     get mode() { return mode; },
     overview() { mode = 'overview'; computeOverview(); },
     follow() { mode = 'follow'; },
+    // 'hold': someone else (the finale) drives the camera through setPose, keeping the look target in step
+    hold() { mode = 'hold'; },
+    setPose(pos, at) { camera.position.copy(pos); look.copy(at); camera.lookAt(look); },
+    lookTarget() { return look.clone(); },
     refit() { computeOverview(); },
     cut(target) {
+      if (mode === 'hold') return;
       if (mode === 'overview') { goalPos.copy(overviewPos); goalLook.copy(overviewLook); } else followGoal(target);
       camera.position.copy(goalPos); look.copy(goalLook); camera.lookAt(look);
     },
     update(dt, target) {
+      if (mode === 'hold') return;
       if (mode === 'overview') { goalPos.copy(overviewPos); goalLook.copy(overviewLook); } else followGoal(target);
       const a = 1 - Math.exp(-dt * 3.5);
       camera.position.lerp(goalPos, a);
