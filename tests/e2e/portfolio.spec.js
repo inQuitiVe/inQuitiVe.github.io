@@ -8,3 +8,12 @@ test('text version lists every project, tool and stage, with no three.js', async
   expect(reqs.some(u => u.includes('three'))).toBe(false);
   await expect(page.locator('a[href="assets/resume.pdf"]')).toBeVisible();
 });
+test('the 3D page’s card styles do not leak into the text version', async ({ page }) => {
+  await page.goto('/portfolio.html');
+  // intro lines are ordinary text in the flow (not the landing card), and each contact link is one line of its own
+  const r = await page.evaluate(() => ({
+    fixed: [...document.querySelectorAll('#portfolio *')].filter(e => getComputedStyle(e).position === 'fixed').length,
+    wrapped: [...document.querySelectorAll('.contact a')].filter(a => a.getBoundingClientRect().height > 40 || a.scrollWidth > a.clientWidth + 1).length,
+  }));
+  expect(r).toEqual({ fixed: 0, wrapped: 0 });
+});
