@@ -75,13 +75,16 @@ function aboutHtml() {
 }
 
 const RENDER = { stage: r => stageHtml(r.id), project: r => projectHtml(r.id), projects: projectsHtml, about: aboutHtml };
+// every card starts with the close button; its zero-height holder sticks to the top while the card scrolls
+const CLOSE = '<div class="x"><button type="button" data-close aria-label="Close">×</button></div>';
 
-export function createCard(el, { go, openProject, follow, nav }) {
+export function createCard(el, { go, openProject, follow, nav, close }) {
   let shown = null;
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
-    if (b.dataset.go) go(b.dataset.go);
+    if ('close' in b.dataset) close?.();
+    else if (b.dataset.go) go(b.dataset.go);
     else if (b.dataset.open) openProject(b.dataset.open);
     else if (b.dataset.follow) follow(b.closest('[data-project]').dataset.project, b.dataset.follow);
     else if (b.dataset.nav) nav?.(b.dataset.nav);
@@ -93,7 +96,7 @@ export function createCard(el, { go, openProject, follow, nav }) {
       const render = RENDER[route.view];
       if (!render) return this.hide();
       const key = `${route.view}:${route.id ?? ''}`;
-      if (key !== shown) { el.innerHTML = render(route); el.scrollTop = 0; el.querySelector('h2')?.setAttribute('tabindex', '-1'); shown = key; }
+      if (key !== shown) { el.innerHTML = CLOSE + render(route); el.scrollTop = 0; el.querySelector('h2')?.setAttribute('tabindex', '-1'); shown = key; }
       el.dataset.view = route.view;
       el.hidden = false;
     },

@@ -7,6 +7,7 @@ function card(el, actions) {
     if (!b || !actions[b.dataset.act]) return;
     actions[b.dataset.act]();
     // the pressed button just disappeared with this card: a keyboard user carries on in the card that opened
+    // (a stage card opens later, when the walk arrives, and takes the focus then: see main.js)
     if (e.detail === 0 && el.hidden) document.querySelector('#card:not([hidden]) h2')?.focus({ preventScroll: true });
   });
   return {

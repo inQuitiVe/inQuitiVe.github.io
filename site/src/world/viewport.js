@@ -33,6 +33,9 @@ export function createViewport(container) {
 
   // the open card covers the right edge on desktop, the bottom (a drawer) on phones; the picture shifts to stay centred in what is left
   let inset = 0, insetBottom = 0;
+  // those two are what is applied now: they ease to the inset asked for, so the picture slides aside instead of jumping
+  const SLIDE = 0.35, want = { right: 0, bottom: 0 }, from = { right: 0, bottom: 0 };
+  let slide = 1;
   const listeners = [];
   const applyInset = () => {
     const w = innerWidth, h = innerHeight;
@@ -46,6 +49,7 @@ export function createViewport(container) {
     renderer.setSize(w, h);
     labelRenderer.setSize(w, h);
     camera.aspect = w / h;
+    slide = 1; inset = want.right; insetBottom = want.bottom; // a resize is not eased
     applyInset();
     listeners.forEach(fn => fn(w, h));
   }
@@ -54,9 +58,20 @@ export function createViewport(container) {
 
   return {
     renderer, scene, camera, labelRenderer, isMobile,
-    get inset() { return inset; },
-    get insetBottom() { return insetBottom; },
-    setInset(px, bottom = 0) { inset = px; insetBottom = bottom; applyInset(); },
+    // the inset asked for (the camera rig frames for where the picture will settle)
+    get inset() { return want.right; },
+    get insetBottom() { return want.bottom; },
+    setInset(px, bottom = 0, now = false) {
+      from.right = inset; from.bottom = insetBottom; want.right = px; want.bottom = bottom; slide = 0;
+      if (now) this.update(Infinity);
+    },
+    update(dt) {
+      if (slide >= 1) return;
+      slide = Math.min(1, slide + dt / SLIDE);
+      const k = 1 - (1 - slide) ** 3;
+      inset = from.right + (want.right - from.right) * k; insetBottom = from.bottom + (want.bottom - from.bottom) * k;
+      applyInset();
+    },
     onResize(fn) { listeners.push(fn); },
     resize,
     render() { renderer.render(scene, camera); labelRenderer.render(scene, camera); },

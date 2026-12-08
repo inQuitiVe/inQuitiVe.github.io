@@ -68,18 +68,37 @@ const person = createPerson();
 viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
 
+let moves = 0; // walking frames and trips so far: tells whether the walker has moved since they arrived
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
-  onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); },
+  onMove: () => { moves++; intro.hide(); endCard.hide(); leaveFinale(); follow(); },
   onPass: id => toast(`Passing ${stageLabel(id)}`),
   onPick: ray => pickStation(ray),
-  onArrive: id => {
+  // walked: the walker stepped into the ring on their own (WASD, click-to-walk) rather than at the end of a road trip
+  onArrive: (id, { walked }) => {
+    // walking into a ring makes that stage the address, without adding to the history
+    if (walked) { route = { view: 'stage', id }; history.replaceState(null, '', formatRoute(route)); stepper.setCurrent(id); lanes.highlight(null); }
+    // the stage card opens now, if this is still the stage being asked for (a trip can outlast a change of mind)
+    if (route.view === 'stage' && route.id === id) {
+      card.show(route); setCardOpen(true);
+      if (focusOnArrive) cardEl.querySelector('h2')?.focus({ preventScroll: true });
+      focusOnArrive = false;
+    }
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
     // the finale plays once, after the tape-out demo, if the walker is still standing there and the camera is still with them
-    const stillHere = () => { const s = controls.state; return s.stageId === 'tapeout' && !s.travelling && rig.mode === 'follow' && route.view !== 'about' && route.view !== 'projects'; };
+    const at = moves;
+    const stillHere = () => { const s = controls.state; return s.stageId === 'tapeout' && !s.travelling && moves === at && rig.mode === 'follow' && route.view !== 'about' && route.view !== 'projects'; };
     if (id === 'tapeout' && finaleCount === 0) shown.then(() => { if (stillHere()) startFinale(); });
     // later visits skip the finale and go straight to the end card
     else if (id === 'tapeout') shown.then(() => { if (stillHere()) endCard.show(); });
+  },
+  // the walker left the ring, or gave up the walk there: the card goes and the address is the plain one again.
+  // The camera stays with them.
+  onLeave: id => {
+    if (route.view !== 'stage' || route.id !== id) return;
+    route = { view: 'overview' }; history.replaceState(null, '', location.pathname + location.search);
+    focusOnArrive = false;
+    card.hide(); setCardOpen(false); stepper.setCurrent(null); lanes.highlight(null);
   },
 });
 
@@ -117,24 +136,30 @@ rig.overview();
 rig.cut(controls.state.pos);
 // a resize snaps to the new framing at once rather than easing there
 viewport.onResize(() => {
-  if (document.body.classList.contains('card-open')) setCardOpen(true); // the drawer's height follows the window
+  if (document.body.classList.contains('card-open')) setCardOpen(true, true); // the drawer's height follows the window
   if (rig.mode === 'overview') { rig.refit(); rig.cut(controls.state.pos); viewport.render(); }
 });
 
 // ---------- routing: location.hash is the single source of truth ----------
 const CARD_W = 352 + 24, MIN_ROOM = 300;
 let route = { view: 'overview' };
+let booting = true; // first load: a stage deep link starts at its station, and nothing eases in
+// a click with detail 0 came from the keyboard: the card that opens when that walk arrives takes the focus
+let byKeyboard = false, focusOnArrive = false;
+addEventListener('click', e => { byKeyboard = e.detail === 0; }, true);
+addEventListener('click', () => { byKeyboard = false; });
 const card = createCard(document.getElementById('card'), {
   go: id => navigate({ view: 'stage', id }),
   openProject: id => navigate({ view: 'project', id }),
   // walk on to the chip's next stop with its lane lit (the lit lane is a passing decoration, not part of the address)
   follow: (projectId, id) => navigate({ view: 'stage', id }, { lane: projectId }),
   nav: view => navigate({ view }),
+  close: () => closeCard(),
 });
 const stepper = createStepper(document.getElementById('stepper'), { onSelect: id => navigate({ view: 'stage', id }) });
 
 const cardEl = document.getElementById('card');
-function setCardOpen(open) {
+function setCardOpen(open, now = reducedMotion || booting) {
   document.body.classList.toggle('card-open', open);
   // on phones the card is a drawer over the bottom of the screen, so the picture moves up by half its height,
   // unless that would leave too little room above it to frame anything (landscape phones): then the drawer just overlays
@@ -142,20 +167,28 @@ function setCardOpen(open) {
   const right = open ? CARD_W : 0, bottom = innerHeight - drawer >= MIN_ROOM ? drawer : 0;
   document.documentElement.style.setProperty('--drawer-h', `${drawer}px`);
   if (viewport.inset === right && viewport.insetBottom === bottom) return;
-  viewport.setInset(right, bottom);
+  viewport.setInset(right, bottom, now); // the picture slides aside for the card, unless told to be there at once
   if (rig.mode === 'overview') { rig.refit(); if (reducedMotion) rig.cut(controls.state.pos); }
 }
 
-function apply(r, { lane = null } = {}) {
+function apply(r, { lane = null, stay = false } = {}) {
   route = r;
   intro.hide(); endCard.hide();
   stepper.setCurrent(r.view === 'stage' ? r.id : null);
+  focusOnArrive = r.view === 'stage' && byKeyboard;
   if (r.view === 'overview') {
-    card.hide(); setCardOpen(false); lanes.highlight(null); leaveFinale(); overview();
+    card.hide(); setCardOpen(false); lanes.highlight(null);
+    if (!stay) { leaveFinale(); overview(); }
+    return;
+  }
+  if (r.view === 'stage') {
+    lanes.highlight(lane);
+    // the stage card waits for the walker: it opens on arrival at the station's ring, or at once if they already stand in it
+    if (controls.state.stageId === r.id) { card.show(r); setCardOpen(true); } else { card.hide(); setCardOpen(false); }
+    if (booting) { follow(); controls.placeAt(r.id); rig.cut(controls.state.pos); } else travel(r.id);
     return;
   }
   card.show(r); setCardOpen(true);
-  if (r.view === 'stage') { lanes.highlight(lane); travel(r.id); return; }
   lanes.highlight(r.view === 'project' ? r.id : null);
   // a project is read against the whole die, so its lane can be seen end to end; About and the index leave the camera be
   if (r.view === 'project') { leaveFinale(); overview(); }
@@ -167,6 +200,9 @@ function navigate(r, opts) {
   apply(r, opts);
 }
 addEventListener('popstate', () => apply(parseHash(location.hash)));
+// closing the card (its button, Escape) clears the address but leaves the camera where it is; Back opens the card again
+function closeCard() { if (card.open) navigate({ view: 'overview' }, { stay: true }); }
+addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
 // a mouse click must not leave focus parked on a button or link, or WASD would stay switched off; keyboard clicks keep focus
 addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button, a')?.blur(); });
 
@@ -203,6 +239,7 @@ viewport.renderer.domElement.addEventListener('webglcontextlost', () => { lost.h
 viewport.renderer.domElement.addEventListener('webglcontextrestored', () => { lost.hidden = true; });
 
 apply(parseHash(location.hash));
+booting = false;
 // the landing card belongs to the plain address only; a deep link (even an unknown one) goes straight in
 if (route.view === 'overview' && !location.hash) intro.show();
 
@@ -220,6 +257,7 @@ viewport.renderer.setAnimationLoop(() => {
   for (const fn of updaters) fn(raw);
   lanes.update(raw);
   props.update(raw);
+  viewport.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) { resolveReady(); document.documentElement.classList.add('ready'); }
@@ -230,7 +268,7 @@ if (TEST) {
     ready,
     state: () => {
       const s = controls.state;
-      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount };
+      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount, cardOpen: card.open };
     },
     travelTo: travel,
     setSpeed: k => { speed = k; },
