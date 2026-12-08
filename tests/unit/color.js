@@ -11,6 +11,10 @@ function lab(hex) {
   return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
 }
 
+// how far a colour is from grey (CIELAB chroma): a vivid primary is 70 or more, a Morandi tone well under 45
+export const chroma = hex => Math.hypot(...lab(hex).slice(1));
+export const lightness = hex => lab(hex)[0];
+
 export function deltaE76(a, b) {
   const [p, q] = [lab(a), lab(b)];
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);

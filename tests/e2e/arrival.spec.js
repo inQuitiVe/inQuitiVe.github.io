@@ -68,9 +68,10 @@ test('walking back into the ring opens the card again without adding history', a
 
 test('walking into a ring replaces an open About card', async ({ page }) => {
   noKeys();
-  // the walker starts on the road west of Architecture, so walking east enters its ring
-  await open(page, '#about'); await expect(page.locator('#card h2')).toHaveText(PERSON.name);
-  const at = await walkUntil(page, 'KeyD', cardShows, { arg: 'Architecture' });
+  // About is opened while standing at Architecture; stepping out of its ring and back in brings the stage card
+  await open(page, '#arch'); await page.click('nav.top >> text=About'); await expect(page.locator('#card h2')).toHaveText(PERSON.name);
+  await walkUntil(page, 'KeyS', () => __chipflow.state().stageId === null);
+  const at = await walkUntil(page, 'KeyW', cardShows, { arg: 'Architecture' });
   expect(at).toMatchObject({ hash: '#arch', stageId: 'arch', view: 'stage', step: 'arch' });
 });
 
@@ -169,6 +170,25 @@ test('the picture slides aside for the card instead of jumping', async ({ page }
   expect(Math.hypot(held.x - before.x, held.y - before.y)).toBeLessThan(10);
   await page.evaluate(() => __chipflow.setSpeed(8));
   await expect.poll(async () => { const p = await walkerOnScreen(page); return Math.hypot(p.x - before.x, p.y - before.y); }).toBeGreaterThan(100);
+});
+
+test('the card fades in beside the picture, it does not fly across it', async ({ page }) => {
+  await open(page, '#syn');
+  await page.click('#card [data-close]'); await expect(page.locator('#card')).toBeHidden();
+  await page.click('[data-step="syn"]');   // asking for the stage again opens its card again
+  await expect(page.locator('#card')).toBeVisible();
+  // where the card is, and how solid, on the first frame of its entrance compared with where it settles
+  const anim = await page.locator('#card').evaluate(el => {
+    const a = el.getAnimations()[0], ms = a.effect.getTiming().duration;
+    a.pause(); a.currentTime = 0;
+    const r0 = el.getBoundingClientRect(), opacity = +getComputedStyle(el).opacity;
+    a.finish();
+    const r1 = el.getBoundingClientRect();
+    return { ms, opacity, shift: Math.hypot(r0.left - r1.left, r0.top - r1.top) };
+  });
+  expect(anim.ms).toBeGreaterThanOrEqual(500);
+  expect(anim.opacity).toBeLessThan(0.05);
+  expect(anim.shift).toBeLessThanOrEqual(64);   // a short settle, not the card's whole width
 });
 
 test('walking into the tape-out ring with the keys still plays the finale', async ({ page }) => {

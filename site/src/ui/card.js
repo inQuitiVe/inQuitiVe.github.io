@@ -1,5 +1,5 @@
 // The right-hand card (a bottom drawer on phones): a stage, a project, the project list, or About.
-import { PROJECTS, TOOLS, PERSON } from '../../data.js';
+import { PROJECTS, TOOLS, PERSON, START } from '../../data.js';
 import { FLOW, stageById, projectsAt, stagesOfProject, spanLabel, noteFor, toolsAt, nextStage, prevStage, stageLabel } from '../lib/content.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -59,10 +59,11 @@ function projectsHtml() {
     <a class="textonly" href="portfolio.html">Text-only version →</a>`;
 }
 
-function aboutHtml() {
+// kick: the card's small heading. At the start station it says so, and the card ends with the way into the flow.
+function aboutHtml(kick = 'ABOUT', foot = '') {
   const P = PERSON;
   const role = e => `<li><div class="nm">${esc(e.org)}</div><div class="sub">${esc(e.role)} · ${esc(e.years)}</div></li>`;
-  return `<div class="kick mono"><span>ABOUT</span></div><h2>${esc(P.name)}</h2><p class="q">${esc(P.role)}</p>
+  return `<div class="kick mono"><span>${kick}</span></div><h2>${esc(P.name)}</h2><p class="q">${esc(P.role)}</p>
     <p class="lay">${esc(P.summary)}</p>
     <div class="sec mono"><span>NOW</span></div><p class="plain">${esc(P.now)}</p>
     <div class="sec mono"><span>CONTACT</span></div>
@@ -78,10 +79,12 @@ function aboutHtml() {
     <div class="sec mono"><span>EXPERIENCE</span><span>${P.experience.length}</span></div><ul class="edu" data-list="experience">${P.experience.map(role).join('')}</ul>
     <div class="sec mono"><span>RESEARCH</span><span>${P.research.length}</span></div><ul class="edu" data-list="research">${P.research.map(role).join('')}</ul>
     <div class="sec mono"><span>PUBLICATIONS</span><span>${P.publications.length}</span></div>
-    <ol class="edu pubs" data-list="publications">${P.publications.map(p => `<li><div class="nm">${esc(p.title)}</div><div class="sub">${esc(p.venue)}</div><div class="sub">${esc(p.authors)}</div></li>`).join('')}</ol>`;
+    <ol class="edu pubs" data-list="publications">${P.publications.map(p => `<li><div class="nm">${esc(p.title)}</div><div class="sub">${esc(p.venue)}</div><div class="sub">${esc(p.authors)}</div></li>`).join('')}</ol>${foot}`;
 }
 
-const RENDER = { stage: r => stageHtml(r.id), project: r => projectHtml(r.id), projects: projectsHtml, about: aboutHtml };
+const startHtml = () => { const next = nextStage(START.id); return aboutHtml(`${START.short} · ABOUT`, `<div class="pn"><span></span><button type="button" data-go="${next}">${esc(stageLabel(next))} →</button></div>`); };
+
+const RENDER = { stage: r => (r.id === START.id ? startHtml() : stageHtml(r.id)), project: r => projectHtml(r.id), projects: projectsHtml, about: () => aboutHtml() };
 // every card starts with the close button; its zero-height holder sticks to the top while the card scrolls
 const CLOSE = '<div class="x"><button type="button" data-close aria-label="Close">×</button></div>';
 

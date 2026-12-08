@@ -13,7 +13,8 @@ const inside = (p, r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
 test('no footprint overlaps another, the road or a lane, and all stay on the die', () => {
   const rects = STOPS.map(s => footprintRect(road, s.id));
   rects.forEach((a, i) => rects.slice(i + 1).forEach(b => assert.ok(!overlap(a, b), JSON.stringify([a, b]))));
-  rects.forEach(r => assert.ok(r.x0 >= -40 && r.x1 <= 40 && r.z0 >= -36 && r.z1 <= 34, JSON.stringify(r)));
+  const b = road.bounds;
+  rects.forEach(r => assert.ok(r.x0 >= b.x0 && r.x1 <= b.x1 && r.z0 >= b.z0 && r.z1 <= b.z1, JSON.stringify(r)));
   const outer = laneOffset(5) + LANE_HALF;
   // lanes run beside the main road and beside a branch that chips go down; the other branches are bare road
   const laned = t => t === 'main' || Object.values(PROJECTS).some(p => p[t]);
@@ -24,9 +25,18 @@ test('no footprint overlaps another, the road or a lane, and all stay on the die
       }
 });
 test('laneRanges', () => {
-  assert.deepEqual(laneRanges(road, 'dpsa'), { main: [22, 38], spur: null });
-  const g = laneRanges(road, 'genesys'); near(g.main[1], 61); assert.deepEqual(g.spur, [0, 10]);
+  const d = laneRanges(road, 'dpsa'); near(d.main[0], 35.137); near(d.main[1], 60.137); assert.equal(d.spur, null);
+  const g = laneRanges(road, 'genesys'); near(g.main[1], 140.905); assert.deepEqual(g.spur, [0, 8.5]);
   assert.equal(laneRanges(road, 'mips').main, null);
+});
+
+test('the FPGA branch leaves on the side the lanes run on, so a lane turns up it where the two meet', () => {
+  const off = laneOffset(2), g = laneRanges(road, 'genesys', off);   // its last stage is Verification, before the branch
+  near(g.main[1], road.join.fpga - off); near(g.spur[0], off); near(g.spur[1], 8.5);
+  const a = offsetPoint(road.main, g.main[1], off), b = offsetPoint(road.fpga, g.spur[0], off);
+  near(a.x, b.x); near(a.z, b.z);   // the corner is one point
+  const all = laneRanges(road, 'bci', off);   // a lane that goes on to Synthesis keeps going, and still branches at the same corner
+  near(all.main[1], road.stationAt.tapeout.s); near(all.spur[0], off);
 });
 
 test('every building stands on the far side of its road, so it never hides the walker from the camera', () => {
@@ -52,4 +62,9 @@ test('stationFrame: local +x is the right hand of someone on the road facing the
     const face = { x: a.x - o.x, z: a.z - o.z }, right = { x: b.x - o.x, z: b.z - o.z };
     near(right.x, -face.z); near(right.z, face.x);
   }
+});
+
+test('no third-row stage stands straight in front of a second-row one: its sign would hang over that stage\'s ring', () => {
+  const x = id => STOPS.find(s => s.id === id).pos[0];
+  for (const a of ['pnr', 'signoff', 'tapeout']) for (const b of ['verif', 'syn']) assert.ok(Math.abs(x(a) - x(b)) >= 6, `${a} is ${Math.abs(x(a) - x(b))} from ${b}`);
 });

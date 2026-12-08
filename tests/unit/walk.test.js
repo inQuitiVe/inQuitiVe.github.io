@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planWalk, PERSON_R } from '../../site/src/lib/move.js';
-import { walkProfile, WALK_PACE } from '../../site/src/lib/travel.js';
+import { walkProfile, WALK_PACE, KEY_PACE } from '../../site/src/lib/travel.js';
 
 const bounds = { x0: -40, x1: 40, z0: -36, z1: 34 };
 const box = { x0: -4, x1: 4, z0: -3, z1: 3 }, box2 = { x0: 8, x1: 14, z0: -6, z1: 6 };
@@ -63,4 +63,9 @@ test('a walk starts and stops gently', () => {
   assert.ok(early < 0.1 * WALK_PACE * 0.3, `first tenth of a second: ${early}`);
   assert.ok(late < 0.1 * WALK_PACE * 0.3, `last tenth of a second: ${late}`);
   assert.ok(Math.abs(w.duration - (60 / WALK_PACE + 0.4)) < 1e-9);
+});
+
+test('the walker is brisk: a click crosses the die in a few seconds, and the keys are a little slower for control', () => {
+  assert.ok(WALK_PACE >= 12 && WALK_PACE <= 16, `click-to-walk ${WALK_PACE}`);
+  assert.ok(KEY_PACE >= 8 && KEY_PACE < WALK_PACE, `keys ${KEY_PACE}`);
 });

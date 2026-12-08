@@ -2,6 +2,7 @@
 import { stationFrame } from '../../lib/layout.js';
 import { stageById } from '../../lib/content.js';
 import { tint } from './parts.js';
+import * as start from './start.js';
 import * as arch from './arch.js';
 import * as rtl from './rtl.js';
 import * as verif from './verif.js';
@@ -13,7 +14,7 @@ import * as fpga from './fpga.js';
 import * as auto from './auto.js';
 import * as bist from './bist.js';
 
-const BUILDERS = { arch, rtl, verif, syn, pnr, signoff, tapeout, auto, bist, fpga };
+const BUILDERS = { start, arch, rtl, verif, syn, pnr, signoff, tapeout, auto, bist, fpga };
 
 // Every station is painted from its own stage colour: near-white walls with a hint of it (bld), a mid trim (bld2),
 // a strong roof, and a pale lot.

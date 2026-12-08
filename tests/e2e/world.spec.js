@@ -12,9 +12,9 @@ test('loads with no console errors and no third-party requests', async ({ page }
   expect(foreign).toEqual([]);
 });
 
-test('overview frames all ten labels: seven stages and three branches', async ({ page }) => {
+test('overview frames all eleven labels: the start, seven stages and three branches', async ({ page }) => {
   await open(page);
-  await expectLabelsInViewport(page, 10);
+  await expectLabelsInViewport(page, 11);
   await shot(page, 'world-overview');
 });
 
@@ -24,7 +24,7 @@ test('overview still frames every label after a resize', async ({ page }) => {
   // the resize event arrives with the next rendered frame and the new framing a frame or two later; frames can be
   // slow under SwiftShader, so wait for the framing itself rather than for a fixed time
   await page.waitForFunction(() => document.querySelector('#app canvas').clientWidth === 900);
-  await expect(() => expectLabelsInViewport(page, 10)).toPass({ timeout: 15000 });
+  await expect(() => expectLabelsInViewport(page, 11)).toPass({ timeout: 15000 });
   const c = await page.locator('canvas').first().boundingBox();
   expect(c.width).toBe(900);
 });
@@ -46,27 +46,26 @@ test('beside the walker only the station at hand keeps its full sign', async ({ 
   expect(await far('arch')).toBe(true);
 });
 
-test('in the overview the second row hangs its signs under its own road', async ({ page }) => {
+test('in the overview every stage sign stands over its own building, clear of the road behind it', async ({ page }) => {
   await open(page); await page.click('nav.top >> text=Overview'); // puts the landing card away
   const box = id => page.locator(`.lbl[data-stage="${id}"]`).evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
-  const ring = id => page.evaluate(([x, z]) => __chipflow.toScreen(x, 0, z), STATIONS.find(s => s.id === id).pos);
-  for (const id of ['syn', 'pnr']) expect((await box(id)).top, id).toBeGreaterThan((await ring(id)).y);   // below its ring
-  for (const id of ['arch', 'rtl', 'verif', 'signoff', 'tapeout']) expect((await box(id)).bottom, id).toBeLessThan((await ring(id)).y);   // above its road
-  // so nothing of the second row sits on the first road any more
-  expect((await box('pnr')).top).toBeGreaterThan((await ring('arch')).y + 40);
-  await expectLabelsInViewport(page, 10);
-  // beside the walker the sign is back over the building
-  await page.evaluate(() => __chipflow.travelTo('pnr'));
-  await expect.poll(async () => (await box('pnr')).bottom - (await ring('pnr')).y).toBeLessThan(0);
+  const y = (x, z) => page.evaluate(([x, z]) => __chipflow.toScreen(x, 0, z).y, [x, z]);
+  const pos = id => STATIONS.find(s => s.id === id).pos;
+  for (const s of STATIONS) expect((await box(s.id)).bottom, s.id).toBeLessThan(await y(...s.pos));   // on its building's side of its road
+  // the second row's signs keep off the first road and its lanes, the third row's off the second road
+  const LANES = 5.4, ROAD = 1.6;
+  for (const id of ['verif', 'syn']) expect((await box(id)).top, id).toBeGreaterThan(await y(pos(id)[0], pos('arch')[1] + LANES));
+  for (const id of ['pnr', 'signoff', 'tapeout']) expect((await box(id)).top, id).toBeGreaterThan(await y(pos(id)[0], pos('syn')[1] + ROAD));
+  await expectLabelsInViewport(page, 11);
 });
 
-test('the flow runs in rows of three, two and two', async ({ page }) => {
+test('the flow runs in rows of two, two and three', async ({ page }) => {
   await open(page); await page.click('nav.top >> text=Overview');
   const y = {};
   for (const s of STATIONS) y[s.id] = (await page.evaluate(([x, z]) => __chipflow.toScreen(x, 0, z), s.pos)).y;
   const row = ids => ids.map(id => Math.round(y[id]));
-  for (const ids of [['arch', 'rtl', 'verif'], ['syn', 'pnr'], ['signoff', 'tapeout']]) expect(Math.max(...row(ids)) - Math.min(...row(ids)), ids.join()).toBeLessThanOrEqual(2);
-  expect(y.syn - y.verif).toBeGreaterThan(60); expect(y.signoff - y.pnr).toBeGreaterThan(60);
+  for (const ids of [['arch', 'rtl'], ['verif', 'syn'], ['pnr', 'signoff', 'tapeout']]) expect(Math.max(...row(ids)) - Math.min(...row(ids)), ids.join()).toBeLessThanOrEqual(2);
+  expect(y.verif - y.rtl).toBeGreaterThan(60); expect(y.pnr - y.syn).toBeGreaterThan(60);
 });
 
 test('in the overview each branch is a small tag, and no two signs overlap', async ({ page }) => {
@@ -90,7 +89,34 @@ test('each branch can be walked to: its card says which stage it leaves and what
   await page.click('[data-step="bist"]');
   await expect(page.locator('#card h2')).toHaveText('Built-in self-test', { timeout: 20000 });
   await expect(page.locator('#card .kick')).toContainText('BRANCH OFF 02');
-  await expect(page.locator('#card [data-tool] .nm')).toHaveText(['BIST generator']);
+  await expect(page.locator('#card [data-tool] .nm')).toHaveText(['BIST generator', 'TCAM BIST wrapper']);
   expect((await page.evaluate(() => __chipflow.state())).stageId).toBe('bist');
   await expect(page.locator('#card .pn button')).toHaveText(['← 02 RTL / HLS', '03 Verification →']);
+});
+
+test('the start station opens About: from the stepper, with the way on to Architecture', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.lbl[data-stage="start"] .k')).toContainText('START');
+  await page.click('[data-step="start"]');
+  await expect(page.locator('#card h2')).toHaveText('Eric Chiu', { timeout: 20000 });
+  await expect(page.locator('#card .kick')).toContainText('START');
+  await expect(page.locator('#card .contact li')).toHaveCount(5);
+  expect(new URL(page.url()).hash).toBe('#start');
+  expect((await page.evaluate(() => __chipflow.state())).stageId).toBe('start');
+  await expect(page.locator('#card .pn button')).toHaveText(['01 Architecture →']);
+  await page.click('#card .pn button');
+  await expect(page.locator('#card h2')).toHaveText('Architecture', { timeout: 20000 });
+  await expect(page.locator('#card .pn button').first()).toHaveText('← About me');
+});
+
+test('the walker begins at the start station, and walking off it opens nothing', async ({ page }) => {
+  await open(page); await page.click('nav.top >> text=Overview'); // puts the landing card away
+  const s0 = await page.evaluate(() => __chipflow.state());
+  expect(s0.stageId).toBe('start'); expect(s0.cardOpen).toBe(false);
+  expect([s0.pos.x, s0.pos.z]).toEqual([-36, -3]);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => __chipflow.state().stageId === null, null, { timeout: 20000 });
+  await page.keyboard.up('KeyD');
+  expect((await page.evaluate(() => __chipflow.state())).cardOpen).toBe(false);
+  expect(new URL(page.url()).hash).toBe('');
 });

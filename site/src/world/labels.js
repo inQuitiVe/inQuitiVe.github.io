@@ -29,22 +29,14 @@ export function createStationLabel(stageId, anchor, height = 6) {
   dot.position.set(anchor.x, height, anchor.z);
   group.add(dot);
 
-  let roadside = null;
-  const seat = () => {
-    if (roadside) { obj.position.set(roadside.x, 0.3, roadside.z); obj.center.set(0.5, 0); }
-    else { obj.position.set(anchor.x, height, anchor.z); obj.center.set(align === 'left' ? 0 : 0.5, 1); }
-    line.visible = dot.visible = !roadside;
-  };
   return {
     group, element: el, object: obj, align,
-    // where the overview framing keeps room for the sign: over the building, the further out of its two seats
+    // where the overview framing keeps room for the sign: over the building
     anchor: new THREE.Vector3(anchor.x, height, anchor.z),
     setHeight(hgt) {
       height = hgt; dot.position.y = hgt; this.anchor.y = hgt;
       line.geometry.setFromPoints([new THREE.Vector3(anchor.x, 0.1, anchor.z), new THREE.Vector3(anchor.x, hgt, anchor.z)]);
-      seat();
+      obj.position.y = hgt;
     },
-    // the sign either stands on its post over the building (null), or hangs under a point on the ground with no post
-    seatAt(point) { roadside = point; el.toggleAttribute('data-roadside', !!point); seat(); },
   };
 }

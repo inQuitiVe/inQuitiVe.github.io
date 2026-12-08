@@ -1,13 +1,14 @@
 // What makes the board a small town: trees on the free ground, lamp posts along the road, and little carts
 // carrying wafers up and down it.
 import { THREE, P, mat, box, at, canvasTex, rng } from './kit.js';
-import { ROAD_HALF, offsetPoint } from '../lib/path.js';
+import { ROAD_HALF, offsetPoint, laneOffset, LANE_HALF } from '../lib/path.js';
+import { spurOnLaneSide } from '../lib/lanes.js';
 import { footprintRect, LAYOUT } from '../lib/layout.js';
-import { STATIONS, STOPS } from '../../data.js';
+import { STATIONS, SPURS, STOPS } from '../../data.js';
 
-const CROWNS = [0x3e9c6c, 0x55ad6e, 0x2f8f73, 0x6dbb63, 0xf6a5b6];   // greens darker than the board, and one in blossom
-const BLOCK = 0xf1e3c6, HEDGE = 0x3f8f62;   // the second row's paving, and the hedge behind it
-const CART_STRIPES = [0x4c7dd9, 0xd98a1c, 0x2f9e6b, 0xd0623a];
+const CROWNS = [0x689272, 0x81a379, 0x568772, 0x97b47f, 0xeaafb0];   // greyed greens darker than the board, and one in blossom
+const BLOCK = 0xe7ddc9, HEDGE = 0x668c6a;   // the second row's paving, and the hedge behind it
+const CART_STRIPES = [0x7398c6, 0xe19c6f, 0x8db285, 0xcb7a72];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
 
 export function createProps(road, die, reducedMotion = false) {
@@ -30,7 +31,7 @@ export function createProps(road, die, reducedMotion = false) {
     }
   }
   const rounds = trees.filter(t => !t.pine), pines = trees.filter(t => t.pine);
-  const trunks = inst(new THREE.CylinderGeometry(0.09, 0.13, 1, 8), mat(0x9b6b4b), trees.length);
+  const trunks = inst(new THREE.CylinderGeometry(0.09, 0.13, 1, 8), mat(0xa17a5d), trees.length);
   trees.forEach((t, i) => { const h = t.pine ? 0.45 : 0.7 + t.r * 0.4; trunks.setMatrixAt(i, m4.compose(pos.set(t.x, h / 2, t.z), q.identity(), scl.set(1, h, 1))); });
   const crown = inst(new THREE.SphereGeometry(1, 16, 12), mat(0xffffff, { roughness: 0.95 }), rounds.length * 2);
   rounds.forEach((t, i) => {
@@ -54,10 +55,22 @@ export function createProps(road, die, reducedMotion = false) {
   if (row2.length) {
     const bx0 = Math.min(...row2.map(r => r.x0)) - 2.2, bx1 = Math.max(...row2.map(r => r.x1)) + 2.2;
     const back = Math.min(...row2.map(r => r.z0)) - 0.7, front = Math.max(...row2.map(r => r.z1)) + 0.3;
-    const paving = at(box(bx1 - bx0, 0.07, front - back, BLOCK, 0.03), (bx0 + bx1) / 2, 0.035, (back + front) / 2);
-    paving.castShadow = false; g.add(paving);
+    // a branch off this road runs up through the block: the paving opens for its road, its lanes and its bench,
+    // and the hedge leaves a gap where the bench stands
+    const benches = SPURS.filter(sp => spurOnLaneSide(road, sp.id)).map(sp => ({ x: sp.pos[0], ...footprintRect(road, sp.id) }));
+    const gaps = benches.map(b => [Math.min(b.x - ROAD_HALF, b.x0) - 0.5, Math.max(b.x + laneOffset(5) + LANE_HALF + 0.35, b.x1) + 0.5]).sort((a, b) => a[0] - b[0]);
+    let x = bx0;
+    for (const [g0, g1] of [...gaps, [bx1, bx1]]) {
+      if (g0 - x > 0.5) {
+        const paving = at(box(g0 - x, 0.07, front - back, BLOCK, 0.03), (x + g0) / 2, 0.035, (back + front) / 2);
+        paving.castShadow = false; g.add(paving);
+      }
+      x = Math.max(x, g1);
+    }
     const spots = [];
-    for (let x = bx0 + 0.75; x < bx1; x += 1.5) if (road.main.nearest(x, back - 0.75).d > 6.1) spots.push(x);
+    for (let x = bx0 + 0.75; x < bx1; x += 1.5) {
+      if (road.main.nearest(x, back - 0.75).d > 6.1 && !benches.some(b => x > b.x0 - 1.2 && x < b.x1 + 1.2)) spots.push(x);
+    }
     const hedge = inst(box(1.42, 0.62, 0.66, HEDGE, 0.2).geometry, mat(HEDGE, { roughness: 0.95 }), spots.length);
     spots.forEach((x, i) => hedge.setMatrixAt(i, m4.compose(pos.set(x, 0.31, back - 0.75), q.identity(), scl.set(1, 1 + ((i * 7) % 3) * 0.06, 1))));
   }

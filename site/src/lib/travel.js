@@ -6,7 +6,9 @@ export const travelDuration = dist => clamp(dist / 9, 0.6, 4);
 
 // A walk over open ground (click-to-walk): up to walking pace over WALK_RAMP seconds, steady, then down again.
 // It is never faster than WALK_PACE, however far away the click was. at(u) maps elapsed time (0..1) to distance (0..1).
-export const WALK_PACE = 9, WALK_RAMP = 0.4;
+export const WALK_PACE = 13, WALK_RAMP = 0.4;
+// Walking with the keys is a little slower than a click-to-walk: it is steered step by step.
+export const KEY_PACE = 8.5;
 export function walkProfile(dist) {
   const duration = dist / WALK_PACE + WALK_RAMP, r = Math.min(0.5, WALK_RAMP / duration), k = 1 / (2 * r * (1 - r));
   const at = u => { const t = clamp(u, 0, 1); return t < r ? k * t * t : t > 1 - r ? 1 - k * (1 - t) ** 2 : (t - r / 2) / (1 - r); };

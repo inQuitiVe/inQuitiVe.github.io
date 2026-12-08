@@ -4,15 +4,16 @@ import * as THREE from 'three';
 // steeper on portrait screens so the die fills more of the height
 const elevation = () => THREE.MathUtils.degToRad(innerWidth / innerHeight < 0.8 ? 68 : 52);
 const TOP = 70, BOTTOM = 64, SIDE = 12; // px kept free for the header and the stepper
-// 1x is the framing without zoom: the follow view goes either way, the overview only closer than "everything fits"
-const FOLLOW_ZOOM = [0.6, 2.6], OVERVIEW_ZOOM = [1, 3.5];
+// 1x is the framing without zoom: the follow view goes either way, the overview only closer than "everything fits".
+// Zoomed right out, the follow view takes in the rows on either side, so a spot far from the walker can be clicked.
+const FOLLOW_ZOOM = [0.35, 2.6], OVERVIEW_ZOOM = [1, 3.5];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export function createCameraRig(viewport, road, getLabelBoxes) {
   const { camera } = viewport;
   const look = new THREE.Vector3(0, 0, -1);
   const goalPos = new THREE.Vector3(), goalLook = new THREE.Vector3();
-  const overviewPos = new THREE.Vector3(), overviewLook = new THREE.Vector3(0, 0, -1);
+  const overviewPos = new THREE.Vector3(), overviewLook = new THREE.Vector3((road.bounds.x0 + road.bounds.x1) / 2, 0, (road.bounds.z0 + road.bounds.z1) / 2);
   let mode = 'overview';
   const probe = new THREE.PerspectiveCamera();
   const v = new THREE.Vector3();

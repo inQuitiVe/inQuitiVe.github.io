@@ -38,10 +38,10 @@ function waveTexture(kit, A, state) {
     };
     const expect = ['3A', '7F', 'C2', '19', '00', 'E4', '5B', 'A1', '6D', '2C', 'F1', '08'];
     const dut = expect.slice(); if (state === 'bad') dut[7] = 'A0';
-    const mark = state === 'bad' ? '#e5484d' : state === 'fixed' ? kit.css(A) : null;
+    const mark = state === 'bad' ? '#c9605c' : state === 'fixed' ? kit.css(A) : null;
     bus(179, dut, mark); bus(241, expect, mark);
     g.font = '600 21px "IBM Plex Mono"';
-    if (state === 'bad') { g.fillStyle = '#e5484d'; g.fillText('✕ mismatch @ 1,840 ns', 760, 322); }
+    if (state === 'bad') { g.fillStyle = '#c9605c'; g.fillText('✕ mismatch @ 1,840 ns', 760, 322); }
     if (state === 'fixed') { g.fillStyle = kit.css(A); g.fillText('✓ fixed · 128 / 128 tests pass', 700, 322); }
     if (state === 'run') { g.fillStyle = P.ink; g.globalAlpha = 0.55; g.fillText('running…', 1040, 322); g.globalAlpha = 1; }
   });
@@ -67,8 +67,9 @@ export function build(kit, { roadZ }) {
   g.add(at(wall, 0, y0 + 2.8, lz + ld / 2 + 0.01)); // high on the facade, clear of the walker's projection
 
   // the scanner gate across the road, just before the station point: a short portal with a lit scan volume, deep
-  // enough along the road to read as a gate from the camera, which looks along the gate's width
-  const z0 = 0.25, z1 = roadZ * 2 - 0.25, mid = (z0 + z1) / 2, gh = 4.4, gd = 1.2, span = z1 - z0 - 0.3;
+  // enough along the road to read as a gate from the camera, which looks along the gate's width. It spans the road
+  // only: on the second row the lanes lie between the road and the building, and the posts stand clear of them
+  const z0 = roadZ - 1.95, z1 = roadZ + 1.95, mid = (z0 + z1) / 2, gh = 4.4, gd = 1.2, span = z1 - z0 - 0.3;
   for (const z of [z0, z1]) for (const dx of [-1, 1]) g.add(at(box(0.22, gh, 0.22, P.bld2, 0.04), GATE_X + dx * (gd / 2 - 0.11), gh / 2, z));
   for (const dx of [-1, 1]) g.add(at(box(0.26, 0.3, z1 - z0 + 0.26, P.bld2, 0.04), GATE_X + dx * (gd / 2 - 0.11), gh, mid));
   const laserMat = new THREE.MeshBasicMaterial({ color: A, transparent: true, opacity: 0.13, depthWrite: false, toneMapped: false });
@@ -78,7 +79,7 @@ export function build(kit, { roadZ }) {
   g.add(scan);
 
   // test vectors on the building side of the road
-  const vz = 0.95, vs = 0.5;
+  const vz = roadZ - 1.25, vs = 0.5;
   const vecs = VEC.map(() => { const m = ownMat(kit, P.neutral); const v = box(vs, vs, vs, m, 0.06); g.add(at(v, 0, vs / 2 + 0.02, vz)); return { v, m }; });
   const red = new THREE.Color(P.bad), green = new THREE.Color(A), pale = new THREE.Color(P.neutral);
 

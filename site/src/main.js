@@ -1,8 +1,8 @@
 // Wires the world, the UI and the router together.
 import * as THREE from 'three';
 import { STATIONS, STOPS } from '../data.js';
-import { createRoad, ROAD_HALF } from './lib/path.js';
-import { footprintRect, LAYOUT, outward } from './lib/layout.js';
+import { createRoad } from './lib/path.js';
+import { footprintRect } from './lib/layout.js';
 import { createViewport } from './world/viewport.js';
 import { createCameraRig } from './world/camera.js';
 import { createZoom } from './world/zoom.js';
@@ -72,12 +72,8 @@ const labelBoxes = () => Object.values(labels).map(l => ({
   anchor: l.anchor, align: l.align, w: l.element.offsetWidth || 170, h: l.element.offsetHeight || 60,
 }));
 // overview labels are compact (number + name; number only on phones); follow mode shows the full callout.
-// Seen from the overview, a sign over a second-row building lands on the first road behind it, so there those
-// stations hang their signs under their own road instead, below the ring.
-const roadside = Object.fromEntries(STATIONS.filter(s => LAYOUT[s.id].side === 'right').map(s => {
-  const a = road.stationAt[s.id], p = road[a.track].pointAt(a.s), out = outward('right', road[a.track].tangentAt(a.s));
-  return [s.id, { x: p.x - out.x * (ROAD_HALF + 1.1), z: p.z - out.z * (ROAD_HALF + 1.1) }];
-}));
+// Every sign stands over its own building: the rows are spaced (path.js) so that it lands on open ground behind
+// the building, not on the next road back.
 // The first row carries three stages and three branches, six signs side by side. In the overview they stand in two
 // tiers: stage signs low over their buildings, and each branch as a small tag on a taller post behind them.
 const TIER = { stage: 7, branch: 9 };
@@ -86,7 +82,6 @@ const setLabelMode = mode => {
   for (const id in labels) {
     const l = labels[id], over = mode === 'overview';
     l.setHeight(over ? (l.element.hasAttribute('data-branch') ? TIER.branch : Math.min(natural[id], TIER.stage)) : natural[id]);
-    l.seatAt(over ? roadside[id] ?? null : null);
   }
 };
 

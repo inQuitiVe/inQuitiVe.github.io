@@ -1,17 +1,18 @@
-// Shared 3D building blocks and the palette: a small colourful town built on a green circuit board.
+// Shared 3D building blocks and the palette: a small town built on a silicon die, in Morandi colours: every hue
+// is greyed and mid-toned, so the stages still differ in colour but none of them shouts.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export { THREE };
 
 export const P = {
-  bg: 0xf6f0e4, ground: 0xf3ede2,                                   // the warm table the board lies on
-  floor: 0x8fd3a8, floorLine: 0x74c092, board: 0x57a97c,            // solder mask, cell rows, the board's edge
-  pour: 0x7ec79b, pour2: 0x9bdab2, ic: 0x7f8ea6, gold: 0xe9c058,    // copper pours, a few packaged parts, plating
-  road: 0xc7ccd6, roadEdge: 0xffffff, roadDash: 0xffffff, walk: 0xf3f1ea,
+  bg: 0xe8e0d3, ground: 0xe9e9e8,                                   // the warm table the package lies on
+  floor: 0xa3b4d6, floorLine: 0x8a9cc4, board: 0x626a7c,            // silicon (a dusty blue), its power grid, the package
+  gold: 0xdcbc68,                                                   // pads, bond wires, plating
+  road: 0xb0aeaf, roadEdge: 0xf4eee2, roadDash: 0xf4eee2, walk: 0xe9e2d5,   // a warm grey road with cream lines
   // bld / bld2 / roof / plot are the neutral wall, trim, roof and lot; each station gets its own set from its
   // stage colour (stations/index.js). neutral stays the same everywhere.
-  bld: 0xfbf7ee, bld2: 0xe9e1d0, roof: 0xd9cfba, plot: 0xfaf4e6, neutral: 0xf1ebdd, dark: 0x3b3f43, metal: 0xd3d9df, pad: 0xe9c058, bad: 0xe5484d,
+  bld: 0xf7f2e9, bld2: 0xe5dccd, roof: 0xd3c9b8, plot: 0xf4eddf, neutral: 0xede6d9, dark: 0x4a4744, metal: 0xcdd0d1, pad: 0xdcbc68, bad: 0xc9605c,
   ink: '#2a2e33', paper: '#fbfaf7', faint: 'rgba(42,46,51,0.08)',
 };
 

@@ -6,8 +6,8 @@ import { plot, pedestal, hip, seg, ease, PLOT_Y } from './parts.js';
 
 const W = 7, D = 7;
 const COLS = 7, ROWS = 6, TILE = 0.5, PITCH = 0.55;
-const RAMP = [[0, 0xcfd6a0], [0.45, 0xf0b23c], [0.75, 0xe76a2c], [1, 0xd63a2f]];
-const PASS = 0x5aa877;
+const RAMP = [[0, 0xced399], [0.45, 0xe7b769], [0.75, 0xdb875c], [1, 0xc35c55]];
+const PASS = 0x71a67f;
 
 function heatColor(THREE, h, out) {
   for (let i = 1; i < RAMP.length; i++) if (h <= RAMP[i][0]) {

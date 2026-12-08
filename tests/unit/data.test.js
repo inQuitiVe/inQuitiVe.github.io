@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STATIONS, SPURS, STOPS, PROJECTS, TOOLS, PERSON } from '../../site/data.js';
-import { deltaE76 } from './color.js';
+import { START, STATIONS, SPURS, STOPS, PROJECTS, TOOLS, PERSON } from '../../site/data.js';
+import { deltaE76, chroma, lightness } from './color.js';
 
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const LANES = {
@@ -14,18 +14,37 @@ test('seven stations in flow order', () => {
   assert.deepEqual(STATIONS.map(s => s.id), ALL);
   assert.deepEqual(STATIONS.map(s => s.n), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(STATIONS.map(s => s.abbr), ['ARCH', 'RTL', 'VERIF', 'SYN', 'PnR', 'S/O', 'T/O']);
-  assert.deepEqual(STATIONS.map(s => s.pos), [[-18, -20], [-2, -20], [14, -20], [10, 2], [-14, 2], [-2, 24], [26, 24]]); // rows of 3, 2 and 2
+  assert.deepEqual(STATIONS.map(s => s.pos), [[-17, -20], [8, -20], [12, 8.5], [-12, 8.5], [-18, 27.5], [0, 27.5], [22, 27.5]]); // rows of 2, 2 and 3
 });
 
-test('three branches, each off a first-row stage', () => {
+test('three branches, each on the row of the stage it leaves', () => {
   assert.deepEqual(SPURS.map(s => [s.id, s.from, s.n]), [['auto', 'arch', null], ['bist', 'rtl', null], ['fpga', 'verif', null]]);
-  assert.deepEqual(SPURS.map(s => s.pos), [[-9.5, -30], [5.5, -30], [21, -30]]);
-  assert.deepEqual(STOPS.map(s => s.id), [...ALL, 'auto', 'bist', 'fpga']);
+  assert.deepEqual(SPURS.map(s => s.pos), [[-4, -26], [20, -26], [0, 0]]);
+  assert.deepEqual(STOPS.map(s => s.id), ['start', ...ALL, 'auto', 'bist', 'fpga']);
+});
+
+test('the walk begins at a start station that stands for About', () => {
+  assert.equal(STOPS[0], START);
+  assert.deepEqual([START.id, START.n, START.short, START.name, START.pos], ['start', null, 'START', 'About me', [-36, -3]]);
+  assert.ok(START.question && START.color);
+  assert.equal(STATIONS.includes(START), false);   // not an eighth stage: the flow is still 01 to 07
 });
 
 test('station accents match spec §7', () => assert.deepEqual(
   STOPS.map(s => s.color.toUpperCase()),
-  ['#4C7DD9', '#2F9FA8', '#2F9E6B', '#7F9A22', '#D98A1C', '#D0623A', '#B8901E', '#8A6F4E', '#5A6C8C', '#2E7D4F']));
+  ['#A06E7D', '#7398C6', '#60A7A9', '#8DB285', '#A9A75D', '#E19C6F', '#CB7A72', '#C9A64D', '#A48B72', '#7F7B9C', '#52886F']));
+
+test('the palette is Morandi: every stage and project colour is a greyed mid-tone, never a vivid primary', () => {
+  for (const [name, c] of [...STOPS.map(s => [s.id, s.color]), ...Object.entries(PROJECTS).map(([id, p]) => [id, p.color])]) {
+    assert.ok(chroma(c) <= 52, `${name} ${c}: chroma ${chroma(c).toFixed(1)}`);
+    assert.ok(lightness(c) >= 35 && lightness(c) <= 90, `${name} ${c}: lightness ${lightness(c).toFixed(1)}`);
+  }
+});
+
+test('the palette is muted, not washed out: the stage colours keep some body', () => {
+  const mean = STOPS.reduce((s, st) => s + chroma(st.color), 0) / STOPS.length;
+  assert.ok(mean >= 29, `mean chroma ${mean.toFixed(1)}`);
+});
 
 test('lanes match spec §5.2', () => {
   assert.deepEqual(Object.keys(PROJECTS), Object.keys(LANES));
@@ -56,7 +75,7 @@ test('links match spec §5.4', () => {
   for (const list of Object.values(TOOLS)) for (const t of list) if (t.links.length) got[t.name] = t.links.map(l => l.href);
   assert.deepEqual(got, {
     attn: ['https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator'],
-    dpsa: [gh('ECE284-Final-VLSI-Scream')], cnn: [gh('YOLOv5_SD4Quant')], 'fpga-game': [gh('DCLAB-Final')],
+    dpsa: [gh('ECE284-Final-VLSI-Scream')], 'fpga-game': [gh('DCLAB-Final')],
     'CIM DSE framework': [gh('Full-Stack-Accelerator-Optimization')], 'Macro placement': [gh('111-2_EDAFinal')],
     'IR-drop predictors': [gh('MAML-PowerNet')],
   });
@@ -88,9 +107,10 @@ test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
 // The December 2026 résumé (master and ASIC-design versions) is the source for everything below.
 test('the About text follows the current résumé', () => {
   assert.match(PERSON.summary, /1 year of full-time ASIC experience/);
-  assert.match(PERSON.summary, /3 ASIC tape-outs \(incl\. a production SoC\) and 6 publications/);
-  assert.doesNotMatch(PERSON.summary, /AN7589|7 publications|4 internships/);
-  assert.deepEqual(PERSON.education.map(e => e.detail), ['Major GPA 3.93/4.0', 'GPA 3.92/4.0 (last 60 credits) · Dean’s List']);
+  assert.match(PERSON.summary, /with 2 ASIC tape-outs and 6 publications\.$/);
+  assert.doesNotMatch(PERSON.summary, /AN7589|7 publications|4 internships|production SoC/);
+  assert.deepEqual(PERSON.education.map(e => e.detail), ['GPA 3.82/4.0 (Major 3.96/4.0)', 'GPA 3.7/4.0 · Dean’s List']);
+  assert.deepEqual(PERSON.education.map(e => e.years), ['Sep 2025 – Mar 2027 (expected)', 'Sep 2019 – Jun 2023']);
   assert.deepEqual(PERSON.experience.map(e => [e.org, e.years]), [
     ['Qualcomm', 'Jun 2026 – Sep 2026'], ['Airoha, MediaTek Group', 'Aug 2024 – Aug 2025'],
     ['Taiwan Semiconductor Research Institute', 'Dec 2023 – Aug 2024'], ['Airoha, MediaTek Group', 'Jul 2022 – Aug 2022']]);
@@ -107,7 +127,7 @@ test('six publications, each with a title, a venue and its authors', () => {
 
 test('numbers the résumé dropped or changed are not on the site', () => {
   const s = JSON.stringify({ PROJECTS, TOOLS, PERSON });
-  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589/);
+  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area/);
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
   assert.match(tool('TriOpt'), /−40% execution cycles and −30% energy/);
   assert.match(tool('Trails'), /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
@@ -122,6 +142,19 @@ test('the taped-out chips carry their measured numbers at the stage that produce
   assert.match(bci.notes.pnr, /1\.49 mm² die.*0\.54 mm² core/);
   assert.match(bci.notes.tapeout, /2\.91 ms\/class, 4\.15 mW, 12\.08 µJ\/class.*95\.83% accuracy/);
   assert.match(gcn.notes.signoff, /1\.5 mm × 1\.5 mm.*100 MHz and 23\.9 mW at 1\.8 V/);
-  assert.match(attn.notes.syn, /over 24 ns to under 1 ns.*47\.8%/);
+  assert.match(attn.notes.syn, /combinational divider.*6-stage pipelined long divider.*47\.8% less cell area at the same 1 ns target/);
   assert.match(attn.notes.pnr, /zero violations at 0\.31 mm² and 54 mW/);
+});
+
+// Details the résumé gained on 2026-12-08 (ASIC-design version and the confirmed facts behind it).
+test('project notes carry the résumé\'s later details', () => {
+  const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
+  assert.match(PROJECTS.bci.notes.rtl, /^Wrote all of the chip’s RTL/);
+  assert.match(PROJECTS.bci.notes.fpga, /on FPGA it used 70% fewer resources \(FFs, BRAM\) than conventional implementations/);
+  assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
+  assert.match(PROJECTS.dpsa.notes.rtl, /activation, weight and partial-sum registers.*FPGA dynamic power by up to 88%/);
+  assert.match(PROJECTS.packet.notes.rtl, /850 MHz traffic manager.*270\/540 MHz/);
+  assert.match(PROJECTS.packet.notes.rtl, /buffer watermarks and headroom/);
+  assert.match(PROJECTS.packet.notes.rtl, /lint, CDC and synthesis/);
+  assert.match(tool('TCAM BIST wrapper'), /one pattern generator.*repipelining and logic sharing.*80% less BIST logic area/);
 });

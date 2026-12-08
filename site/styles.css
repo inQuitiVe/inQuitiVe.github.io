@@ -1,16 +1,16 @@
 :root {
-  --bg: #f4e6cd; /* the table the board lies on, as the 3D light renders it */
+  --bg: #e8e0d2; /* the table the board lies on, as the 3D light renders it */
   --panel: #fffdf8;
   --ink: #22262a;
   --muted: #5d6166; /* 4.5:1 or better on --bg and on --panel */
   --line: rgba(34, 38, 42, 0.12);
-  --sun: #ffc93c; /* the walker's hoodie: the one colour the chrome uses for its main buttons */
+  --sun: #e7bf5e; /* a greyed mustard: the one colour the chrome uses for its main buttons */
   --radius: 14px;
   --radius-s: 9px;
   --shadow: 0 1px 0 rgba(60, 45, 20, 0.05), 0 16px 36px rgba(60, 45, 20, 0.14);
   --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
-  --chip-bg: #f6f1e6;
+  --chip-bg: #f2ede3;
 }
 
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(vendor/fonts/plex-sans-400.woff2) format("woff2"); }
@@ -82,10 +82,11 @@ nav.top .cta:hover { text-decoration: none; filter: brightness(1.05); }
 .card { position: fixed; right: 24px; top: 76px; z-index: 5; width: 352px; max-height: calc(100% - 76px - 80px); overflow: auto; overscroll-behavior: contain;
         padding: 22px 22px 18px; background: var(--panel); border: 0; border-radius: var(--radius); box-shadow: var(--shadow); }
 .card[hidden] { display: none; }
-/* the card slides in beside the picture (up from the bottom edge on phones, where it is a drawer) */
-.card:not([hidden]) { animation: card-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-@keyframes card-in { from { transform: translateX(calc(100% + 24px)); } }
-@keyframes drawer-in { from { transform: translateY(100%); } }
+/* the card fades in and settles the last few pixels into place (upwards on phones, where it is a drawer). It does not
+   fly in from off screen: that, with the picture moving aside at the same moment, made arriving feel like a jolt */
+.card:not([hidden]) { animation: card-in 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes card-in { from { opacity: 0; transform: translateX(40px); } }
+@keyframes drawer-in { from { opacity: 0; transform: translateY(40px); } }
 /* close button: in the top right corner, beside the kicker, and it stays there while the card scrolls */
 .card .x { position: sticky; top: 0; z-index: 1; height: 0; display: flex; justify-content: flex-end; }
 .card .x button { flex: none; width: 30px; height: 30px; margin: -6px -12px 0 0; padding: 0; font-size: 20px; line-height: 1;
@@ -160,6 +161,8 @@ body.card-open .toast { left: calc((100% - 376px) / 2); }
   .seg { margin: 0 3px; min-width: 4px; }
   .toast, body.card-open .toast { top: 56px; left: 50%; }
 }
+/* the narrowest phones: the start dot is an eighth stop on the row, so the links between stops give up a little */
+@media (max-width: 360px) { .stepper { padding-left: 6px; padding-right: 6px; } .seg { margin: 0 2px; } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } .card:not([hidden]) { animation: none; } }
 
 /* ---------- landing card, end card, fallbacks ----------

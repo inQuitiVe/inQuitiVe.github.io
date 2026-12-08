@@ -102,7 +102,7 @@ const DRAW = {
     frame(g, 'MEMORY SELF-TEST', a);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
       const x = 34 + c * 45, y = 62 + r * 46, bad = r === 2 && c === 3, todo = r === 3 && c < 5;
-      g.fillStyle = bad ? '#e5484d' : todo ? 'rgba(42,46,51,0.12)' : a; g.fillRect(x, y, 36, 36);
+      g.fillStyle = bad ? '#c9605c' : todo ? 'rgba(42,46,51,0.12)' : a; g.fillRect(x, y, 36, 36);
       if (bad || todo) continue;
       g.strokeStyle = P.paper; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 9, y + 19); g.lineTo(x + 16, y + 26); g.lineTo(x + 28, y + 11); g.stroke();
     }
@@ -123,8 +123,8 @@ function layout(g, a, title) {
   g.fillStyle = 'rgba(42,46,51,0.12)'; g.strokeStyle = P.ink; g.lineWidth = 2;
   [[40, 64, 120, 70], [190, 70, 90, 56], [60, 160, 90, 80], [300, 150, 90, 90]].forEach(([x, y, w, h]) => { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); });
   g.lineWidth = 4;
-  g.strokeStyle = '#4c7dd9'; [[160, 100, 190], [150, 200, 300], [280, 98, 380]].forEach(([x0, y, x1]) => { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); });
-  g.strokeStyle = '#d98a1c'; [[240, 126, 200], [345, 110, 150]].forEach(([x, y0, y1]) => { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); });
+  g.strokeStyle = '#7398c6'; [[160, 100, 190], [150, 200, 300], [280, 98, 380]].forEach(([x0, y, x1]) => { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); });
+  g.strokeStyle = '#e19c6f'; [[240, 126, 200], [345, 110, 150]].forEach(([x, y0, y1]) => { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); });
 }
 
 export function artifactTexture(stageId) {
