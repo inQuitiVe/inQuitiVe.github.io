@@ -1,6 +1,6 @@
 // What makes the board a small town: trees on the free ground, lamp posts along the road, and little carts
 // carrying wafers up and down it.
-import { THREE, P, mat, box, at, canvasTex, rng } from './kit.js';
+import { THREE, P, mat, box, canvasTex, rng } from './kit.js';
 import { ROAD_HALF, offsetPoint } from '../lib/path.js';
 import { footprintRect } from '../lib/layout.js';
 import { STATIONS, SPUR } from '../../data.js';
@@ -73,33 +73,39 @@ export function createProps(road, die, reducedMotion = false) {
     bulbs.setMatrixAt(i, m4.compose(pos.set(p.x + over.x * 0.55, 2.32, p.z + over.z * 0.55), q, scl.set(1, 1, 1)));
   });
 
-  // ---- wafer carts: two each way, keeping to the right
+  // ---- wafer carts: two each way, keeping to the right. Every part is one instanced draw for all the carts.
   const waferTop = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.35, map: canvasTex(128, 128, (c, w) => {
     c.fillStyle = '#cfd3f2'; c.fillRect(0, 0, w, w);
     c.strokeStyle = 'rgba(90,96,160,0.55)'; c.lineWidth = 2;
     for (let i = 10; i < w; i += 18) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, w); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
   }) });
-  const rim = mat(0xb9bde0, { roughness: 0.4, metalness: 0.3 }), wheel = mat(P.dark), shell = mat(0xfdfaf3, { roughness: 0.7 });
-  const wheelGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.08, 12), waferGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.04, 28);
+  const rim = mat(0xb9bde0, { roughness: 0.4, metalness: 0.3 });
+  const N = CART_STRIPES.length, local = (x, y, z, rx = 0) => new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z);
+  // a moving part's bounds change every frame, so these are never culled
+  const part = (geo, material, at, shadow = true) => {
+    const m = new THREE.InstancedMesh(geo, material, N * at.length); m.castShadow = shadow; m.receiveShadow = shadow; m.frustumCulled = false; g.add(m);
+    return { mesh: m, at };
+  };
+  const parts = [
+    part(box(0.98, 0.26, 0.62, 0xfdfaf3, 0.08).geometry, mat(0xfdfaf3, { roughness: 0.7 }), [local(0, 0.3, 0)]),
+    part(box(1.0, 0.07, 0.64, 0xffffff, 0.02).geometry, mat(0xffffff), [local(0, 0.26, 0)]),                       // the stripe, coloured per cart
+    part(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 12), mat(P.dark), [-0.3, 0.3].flatMap(dx => [-0.31, 0.31].map(dz => local(dx, 0.1, dz, Math.PI / 2))), false),
+    part(new THREE.CylinderGeometry(0.37, 0.37, 0.04, 28), [rim, waferTop, rim], [local(-0.05, 0.47, 0)]),
+    part(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), [local(0.42, 0.47, 0)], false),   // a lamp at the front
+  ];
+  CART_STRIPES.forEach((stripe, i) => { parts[1].mesh.setColorAt(i, col.set(stripe)); parts[4].mesh.setColorAt(i, col.set(stripe)); });
   const L = road.main.length, S0 = 1, S1 = L - 2.6;
-  const carts = CART_STRIPES.map((stripe, i) => {
-    const c = new THREE.Group();
-    c.add(at(box(0.98, 0.26, 0.62, shell, 0.08), 0, 0.3, 0), at(box(1.0, 0.07, 0.64, stripe, 0.02), 0, 0.26, 0));
-    for (const dx of [-0.3, 0.3]) for (const dz of [-0.31, 0.31]) { const w = new THREE.Mesh(wheelGeo, wheel); w.rotation.x = Math.PI / 2; c.add(at(w, dx, 0.1, dz)); }
-    const wafer = new THREE.Mesh(waferGeo, [rim, waferTop, rim]); wafer.castShadow = true;
-    c.add(at(wafer, -0.05, 0.47, 0), at(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: stripe })), 0.42, 0.47, 0));
-    g.add(c);
-    const dir = i % 2 ? -1 : 1;
-    return { group: c, dir, s: S0 + (S1 - S0) * ((i >> 1) * 0.5 + (dir > 0 ? 0.18 : 0.43)) };
-  });
+  const carts = CART_STRIPES.map((_, i) => { const dir = i % 2 ? -1 : 1; return { dir, s: S0 + (S1 - S0) * ((i >> 1) * 0.5 + (dir > 0 ? 0.18 : 0.43)) }; });
+  const cartM = new THREE.Matrix4();
   const placeCarts = () => {
-    for (const c of carts) {
+    carts.forEach((c, i) => {
       const p = offsetPoint(road.main, c.s, CART_OFF * c.dir), t = road.main.tangentAt(c.s);
-      c.group.position.set(p.x, 0.02, p.z);
-      c.group.rotation.y = Math.atan2(-t.z * c.dir, t.x * c.dir);
       // a cart grows out of the road at one end and sinks back at the other
-      c.group.scale.setScalar(Math.max(0.001, Math.min(1, (c.s - S0) / 1.2, (S1 - c.s) / 1.2)));
-    }
+      const k = Math.max(0.001, Math.min(1, (c.s - S0) / 1.2, (S1 - c.s) / 1.2));
+      cartM.compose(pos.set(p.x, 0.02, p.z), q.setFromAxisAngle(up, Math.atan2(-t.z * c.dir, t.x * c.dir)), scl.setScalar(k));
+      for (const { mesh, at } of parts) at.forEach((l, n) => mesh.setMatrixAt(i * at.length + n, m4.multiplyMatrices(cartM, l)));
+    });
+    for (const { mesh } of parts) mesh.instanceMatrix.needsUpdate = true;
   };
   placeCarts();
 
