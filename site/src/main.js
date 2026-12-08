@@ -75,9 +75,11 @@ let resolveReady;
 const ready = new Promise(r => { resolveReady = r; });
 let frames = 0;
 viewport.renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.1) * speed; // real time holds down to 10 fps
+  // demos are a pure function of time, so they keep real time even on slow frames; walking keeps small steps
+  // (real time down to 10 fps) because its collision check moves in straight hops
+  const raw = Math.min(clock.getDelta(), 1) * speed, dt = Math.min(raw, 0.1 * speed);
   controls.update(dt);
-  for (const h of Object.values(stations)) h.update(dt);
+  for (const h of Object.values(stations)) h.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) resolveReady();
