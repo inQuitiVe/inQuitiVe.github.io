@@ -1,0 +1,13 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseHash, formatRoute } from '../../site/src/lib/route.js';
+
+test('parseHash', () => {
+  assert.deepEqual(parseHash(''), { view: 'overview' }); assert.deepEqual(parseHash('#syn'), { view: 'stage', id: 'syn' });
+  assert.deepEqual(parseHash('#fpga'), { view: 'stage', id: 'fpga' }); assert.deepEqual(parseHash('#p=bci'), { view: 'project', id: 'bci' });
+  assert.deepEqual(parseHash('#projects'), { view: 'projects' }); assert.deepEqual(parseHash('#about'), { view: 'about' });
+  assert.deepEqual(parseHash('#p=nope'), { view: 'overview' }); assert.deepEqual(parseHash('#zzz'), { view: 'overview' });
+});
+test('formatRoute round-trips', () => {
+  for (const h of ['', '#syn', '#fpga', '#p=bci', '#projects', '#about']) assert.equal(formatRoute(parseHash(h)), h);
+});
