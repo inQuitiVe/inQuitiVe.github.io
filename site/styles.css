@@ -42,3 +42,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   .lbl .n { font-size: 12.5px; }
   .lbl .s { display: none; }
 }
+/* the finale pulls far back; station callouts would pile up on the one die, so they step aside */
+.labels[data-mode="finale"] { display: none; }

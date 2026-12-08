@@ -12,6 +12,7 @@ import { createPerson } from './world/person.js';
 import { createControls } from './world/controls.js';
 import * as kit from './world/kit.js';
 import { placeStations } from './world/stations/index.js';
+import { playFinale, clearFinale } from './world/finale.js';
 
 const TEST = new URLSearchParams(location.search).has('test');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,9 +56,39 @@ viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
 
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
-  onMove: () => follow(),
-  onArrive: id => { playDemo(id, demoSeen.has(id) ? 'short' : 'full'); demoSeen.add(id); },
+  onMove: () => { leaveFinale(); follow(); },
+  onArrive: id => {
+    const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
+    demoSeen.add(id);
+    // the finale plays once, after the tape-out demo, if the walker is still standing there
+    if (id === 'tapeout' && finaleCount === 0) shown.then(() => { const s = controls.state; if (s.stageId === 'tapeout' && !s.travelling) startFinale(); });
+  },
 });
+
+// finale: 'finale' while it plays, 'finale-done' after, until the next move
+const updaters = new Set();
+let finaleView = null, finaleCount = 0;
+const { x0, x1, z0, z1 } = road.bounds;
+function startFinale() {
+  finaleCount++;
+  finaleView = 'finale';
+  setLabelMode('finale');
+  playFinale({
+    scene: viewport.scene, camera: viewport.camera, rig, reducedMotion,
+    centre: { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, dieSize: { w: x1 - x0, d: z1 - z0 },
+    ground: viewport.scene.getObjectByName('ground'),
+    addUpdater: fn => { updaters.add(fn); return () => updaters.delete(fn); },
+    onFinaleEnd: () => { finaleView = 'finale-done'; },
+  });
+}
+function leaveFinale() {
+  if (!finaleView) return;
+  clearFinale();
+  finaleView = null;
+  rig.follow(); setLabelMode('full');
+  if (reducedMotion) rig.cut(controls.state.pos);
+}
+function travel(id) { leaveFinale(); follow(); return controls.travelTo(id); }
 
 function overview() { setLabelMode('overview'); viewport.render(); rig.overview(); if (reducedMotion) rig.cut(controls.state.pos); }
 function follow() { if (rig.mode !== 'follow') { setLabelMode('full'); rig.follow(); if (reducedMotion) rig.cut(controls.state.pos); } }
@@ -80,6 +111,7 @@ viewport.renderer.setAnimationLoop(() => {
   const raw = Math.min(clock.getDelta(), 1) * speed, dt = Math.min(raw, 0.1 * speed);
   controls.update(dt);
   for (const h of Object.values(stations)) h.update(raw);
+  for (const fn of updaters) fn(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) resolveReady();
@@ -90,9 +122,9 @@ if (TEST) {
     ready,
     state: () => {
       const s = controls.state;
-      return { view: 'overview', stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos } };
+      return { view: finaleView ?? rig.mode, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount };
     },
-    travelTo: id => { follow(); return controls.travelTo(id); },
+    travelTo: travel,
     setSpeed: k => { speed = k; },
     demo: (id, mode) => (stations[id] ? playDemo(id, mode) : Promise.reject(new Error(`no station model for ${id}`))),
     renderer: viewport.renderer,
