@@ -9,8 +9,8 @@ export function laneRanges(road, projectId) {
   if (lane.length) {
     const s0 = road.stationAt[lane[0]].s;
     let s1 = road.stationAt[lane[lane.length - 1]].s;
-    if (fpga) s1 = Math.max(s1, road.joinS);
+    if (fpga) s1 = Math.max(s1, road.join.fpga);
     main = [s0, s1];
   }
-  return { main, spur: fpga ? [0, road.spur.length] : null };
+  return { main, spur: fpga ? [0, road.fpga.length] : null };
 }

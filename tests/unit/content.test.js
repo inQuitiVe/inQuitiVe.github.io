@@ -19,13 +19,18 @@ test('noteFor falls back to summary', () => {
   assert.equal(noteFor('demod', 'pnr'), PROJECTS.demod.notes.pnr);
   assert.equal(noteFor('demod', 'syn'), PROJECTS.demod.summary);
 });
-test('next/prev walk the main road; fpga hangs off verif', () => {
+test('next/prev walk the main road; a branch hangs off its stage', () => {
   assert.equal(nextStage('verif'), 'syn'); assert.equal(prevStage('arch'), null); assert.equal(nextStage('tapeout'), null);
   assert.equal(prevStage('fpga'), 'verif'); assert.equal(nextStage('fpga'), 'syn');
+  assert.equal(prevStage('auto'), 'arch'); assert.equal(nextStage('auto'), 'rtl'); assert.equal(nextStage('arch'), 'rtl');
+  assert.equal(prevStage('bist'), 'rtl'); assert.equal(nextStage('bist'), 'verif');
 });
-test('stageLabel', () => { assert.equal(stageLabel('verif'), '03 Verification'); assert.equal(stageLabel('fpga'), 'FPGA prototype'); });
+test('stageLabel', () => { assert.equal(stageLabel('verif'), '03 Verification'); assert.equal(stageLabel('fpga'), 'FPGA prototype'); assert.equal(stageLabel('bist'), 'Built-in self-test'); });
 test('toolsAt and stageById', () => {
   assert.deepEqual(toolsAt('syn'), []); assert.equal(toolsAt('arch').length, 3);
   assert.equal(stageById('fpga').name, 'FPGA prototype'); assert.equal(stageById('nope'), undefined);
-  assert.deepEqual(FLOW, ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);
+  assert.deepEqual(FLOW, ['arch', 'auto', 'rtl', 'bist', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);
+  assert.deepEqual(toolsAt('auto').map(t => t.name), ['Memory-selection tool', 'Architecture design-space exploration & visualizer']);
+  assert.deepEqual(toolsAt('bist').map(t => t.name), ['BIST generator']);
+  assert.deepEqual(projectsAt('bist'), []); assert.deepEqual(projectsAt('auto'), []);
 });

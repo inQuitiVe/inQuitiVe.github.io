@@ -1,6 +1,6 @@
 // Where each station's building sits: always on the far side of the road from the camera (north, -z), so a
 // building never hides the walker. That is the left of travel on rows 1 and 3, and the right of travel (past
-// the lanes) on row 2. The FPGA bench stands past the end of the spur.
+// the lanes) on row 2. A branch's bench stands past the end of its spur.
 import { ROAD_HALF, laneOffset, LANE_HALF } from './path.js';
 
 const GAP = { left: ROAD_HALF + 0.6, right: laneOffset(5) + LANE_HALF + 0.6, end: 0.6 };
@@ -11,8 +11,10 @@ export const LAYOUT = {
   verif: { side: 'left', w: 8, d: 6 },
   syn: { side: 'right', w: 9, d: 6 },
   pnr: { side: 'right', w: 9, d: 7 },
-  signoff: { side: 'right', w: 7, d: 7 },
+  signoff: { side: 'left', w: 7, d: 7 },
   tapeout: { side: 'left', w: 9, d: 7 },
+  auto: { side: 'end', w: 7, d: 5 },
+  bist: { side: 'end', w: 7, d: 5 },
   fpga: { side: 'end', w: 6, d: 5 },
 };
 

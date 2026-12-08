@@ -84,6 +84,29 @@ const DRAW = {
     g.fillStyle = a; g.fillRect(cx + 1, cy - 21, 20, 20);
     g.restore();
   },
+  auto(g, a) {
+    frame(g, 'SPEC IN, DESIGN OUT', a);
+    g.lineWidth = 2.4; g.strokeStyle = P.ink; g.strokeRect(34, 84, 84, 112);
+    g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(46, 104 + i * 18); g.lineTo(i === 4 ? 84 : 106, 104 + i * 18); g.stroke(); }
+    const arrow = x => { g.strokeStyle = P.ink; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, 140); g.lineTo(x + 34, 140); g.stroke();
+      g.fillStyle = P.ink; g.beginPath(); g.moveTo(x + 42, 140); g.lineTo(x + 30, 133); g.lineTo(x + 30, 147); g.closePath(); g.fill(); };
+    arrow(130); arrow(262);
+    g.save(); g.translate(216, 140); g.fillStyle = a;
+    for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.fillRect(-8, -44, 16, 18); }
+    g.beginPath(); g.arc(0, 0, 32, 0, Math.PI * 2); g.fill();
+    g.fillStyle = P.paper; g.beginPath(); g.arc(0, 0, 12, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = a; [[318, 152, 44], [366, 152, 44], [342, 104, 44]].forEach(([x, y, s]) => g.fillRect(x, y, s, s));
+    g.strokeStyle = P.paper; g.lineWidth = 2; [[318, 152, 44], [366, 152, 44], [342, 104, 44]].forEach(([x, y, s]) => g.strokeRect(x, y, s, s));
+  },
+  bist(g, a) {
+    frame(g, 'MEMORY SELF-TEST', a);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
+      const x = 34 + c * 45, y = 62 + r * 46, bad = r === 2 && c === 3, todo = r === 3 && c < 5;
+      g.fillStyle = bad ? '#e5484d' : todo ? 'rgba(42,46,51,0.12)' : a; g.fillRect(x, y, 36, 36);
+      if (bad || todo) continue;
+      g.strokeStyle = P.paper; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 9, y + 19); g.lineTo(x + 16, y + 26); g.lineTo(x + 28, y + 11); g.stroke();
+    }
+  },
   fpga(g, a) {
     frame(g, 'FPGA BOARD', a);
     g.fillStyle = '#2e6b4a'; g.fillRect(40, 56, 340, 186);

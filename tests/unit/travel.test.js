@@ -11,11 +11,20 @@ test('main → main goes straight along the road', () =>
   assert.deepEqual(planTravel(road, { track: 'main', s: 22 }, 'syn'), [{ track: 'main', s0: 22, s1: road.stationAt.syn.s }]));
 test('into the spur passes the join', () => {
   const legs = planTravel(road, { track: 'main', s: 22 }, 'fpga');
-  assert.deepEqual(legs.map(l => l.track), ['main', 'spur']); near(legs[0].s1, 61);
+  assert.deepEqual(legs.map(l => l.track), ['main', 'fpga']); near(legs[0].s1, 61);
 });
 test('out of the spur rejoins the main road', () => {
-  const legs = planTravel(road, { track: 'spur', s: 10 }, 'arch');
-  assert.deepEqual(legs.map(l => l.track), ['spur', 'main']); near(legs[0].s1, 0); near(legs[1].s0, 61); near(legs[1].s1, 22);
+  const legs = planTravel(road, { track: 'fpga', s: 10 }, 'arch');
+  assert.deepEqual(legs.map(l => l.track), ['fpga', 'main']); near(legs[0].s1, 0); near(legs[1].s0, 61); near(legs[1].s1, 22);
+});
+test('branch to branch goes back to the main road and along it', () => {
+  const legs = planTravel(road, { track: 'auto', s: 10 }, 'bist');
+  assert.deepEqual(legs.map(l => l.track), ['auto', 'main', 'bist']);
+  near(legs[0].s1, 0); near(legs[1].s0, 30.5); near(legs[1].s1, 45.5); near(legs[2].s1, 10);
+});
+test('an off-road start beside a branch joins that branch', () => {
+  const legs = planTravel(road, { track: 'free', x: 3, z: -26 }, 'bist');
+  assert.deepEqual(legs.map(l => l.track), ['free', 'bist']); near(legs[0].to.x, 5.5); near(legs[0].to.z, -26);
 });
 test('off-road start walks to the nearest road point first', () => {
   const legs = planTravel(road, { track: 'free', x: 0, z: -10 }, 'rtl');
@@ -29,7 +38,7 @@ test('travelDuration clamps', () => { near(travelDuration(1), 0.6); near(travelD
 test('sampleLegs starts and ends on the endpoints', () => {
   const legs = planTravel(road, { track: 'main', s: 22 }, 'syn');
   const a = sampleLegs(road, legs, 0), b = sampleLegs(road, legs, 1);
-  near(a.x, -18); near(a.z, -20); near(b.x, 14); near(b.z, 2); near(legsLength(legs), 104.558 - 22);
+  near(a.x, -18); near(a.z, -20); near(b.x, 10); near(b.z, 2); near(legsLength(legs), 108.558 - 22);
 });
 test('stepFree is blocked by a footprint and by die bounds', () => {
   const r = [{ x0: 1, x1: 3, z0: -1, z1: 1 }];

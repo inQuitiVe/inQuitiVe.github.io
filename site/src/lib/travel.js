@@ -9,15 +9,19 @@ export function planTravel(road, from, toStageId) {
   const legs = [];
   let cur = from;
   if (from.track === 'free') {
-    const cands = ['main', 'spur'].map(track => ({ track, ...road[track].nearest(from.x, from.z) }));
-    const n = cands[0].d <= cands[1].d ? cands[0] : cands[1];
+    const n = road.tracks.map(track => ({ track, ...road[track].nearest(from.x, from.z) })).reduce((a, b) => (b.d < a.d ? b : a));
     legs.push({ track: 'free', from: { x: from.x, z: from.z }, to: road[n.track].pointAt(n.s) });
     cur = { track: n.track, s: n.s };
   }
   const leg = (track, s0, s1) => { if (Math.abs(s1 - s0) > 1e-9) legs.push({ track, s0, s1 }); };
   if (cur.track === target.track) leg(cur.track, cur.s, target.s);
-  else if (cur.track === 'main') { leg('main', cur.s, road.joinS); leg('spur', 0, target.s); }
-  else { leg('spur', cur.s, 0); leg('main', road.joinS, target.s); }
+  else {
+    // a branch is left at its foot, and the next one entered at its foot, by way of the main road
+    let s = cur.s;
+    if (cur.track !== 'main') { leg(cur.track, cur.s, 0); s = road.join[cur.track]; }
+    if (target.track === 'main') leg('main', s, target.s);
+    else { leg('main', s, road.join[target.track]); leg(target.track, 0, target.s); }
+  }
   return legs;
 }
 

@@ -1,6 +1,6 @@
 // Wires the world, the UI and the router together.
 import * as THREE from 'three';
-import { STATIONS, SPUR } from '../data.js';
+import { STATIONS, STOPS } from '../data.js';
 import { createRoad, ROAD_HALF } from './lib/path.js';
 import { footprintRect, LAYOUT, outward } from './lib/layout.js';
 import { createViewport } from './world/viewport.js';
@@ -37,9 +37,9 @@ const lanes = createLaneMeshes(road);
 const die = createDie(road), props = createProps(road, die, reducedMotion);
 viewport.scene.add(die, createRoadMesh(road), lanes.group, props.group);
 
-const rects = [...STATIONS, SPUR].map(s => footprintRect(road, s.id));
+const rects = STOPS.map(s => footprintRect(road, s.id));
 const labels = {};
-for (const st of [...STATIONS, SPUR]) {
+for (const st of STOPS) {
   const r = footprintRect(road, st.id);
   labels[st.id] = createStationLabel(st.id, { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }, 6);
   viewport.scene.add(labels[st.id].group);
@@ -52,9 +52,11 @@ function focusLabels(p) {
   for (const id in labels) labels[id].element.toggleAttribute('data-far', Math.hypot(p.x - stops[id].x, p.z - stops[id].z) > NEAR);
 }
 const stations = placeStations(road, kit, reducedMotion);
+const natural = {}; // each sign's own height: clear of its building's roof
 for (const [id, h] of Object.entries(stations)) {
   viewport.scene.add(h.group);
-  labels[id].setHeight(Math.max(6, h.height + 1.6));
+  natural[id] = Math.max(6, h.height + 1.6);
+  labels[id].setHeight(natural[id]);
 }
 // first arrival plays the full demo, later ones the short one; only one demo plays at a time
 const demoSeen = new Set();
@@ -76,9 +78,16 @@ const roadside = Object.fromEntries(STATIONS.filter(s => LAYOUT[s.id].side === '
   const a = road.stationAt[s.id], p = road[a.track].pointAt(a.s), out = outward('right', road[a.track].tangentAt(a.s));
   return [s.id, { x: p.x - out.x * (ROAD_HALF + 1.1), z: p.z - out.z * (ROAD_HALF + 1.1) }];
 }));
+// The first row carries three stages and three branches, six signs side by side. In the overview they stand in two
+// tiers: stage signs low over their buildings, and each branch as a small tag on a taller post behind them.
+const TIER = { stage: 7, branch: 9 };
 const setLabelMode = mode => {
   viewport.labelRenderer.domElement.dataset.mode = mode;
-  for (const id in labels) labels[id].seatAt(mode === 'overview' ? roadside[id] ?? null : null);
+  for (const id in labels) {
+    const l = labels[id], over = mode === 'overview';
+    l.setHeight(over ? (l.element.hasAttribute('data-branch') ? TIER.branch : Math.min(natural[id], TIER.stage)) : natural[id]);
+    l.seatAt(over ? roadside[id] ?? null : null);
+  }
 };
 
 const person = createPerson();

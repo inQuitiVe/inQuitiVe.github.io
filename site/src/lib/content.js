@@ -1,14 +1,17 @@
 // Pure queries over site/data.js. No DOM, no three.js.
-import { STATIONS, SPUR, PROJECTS, TOOLS } from '../../data.js';
+import { STATIONS, SPURS, STOPS, PROJECTS, TOOLS } from '../../data.js';
 
-export const FLOW = ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout'];
+// every stop in flow order: a branch comes right after the stage it leaves the road at
+export const FLOW = STATIONS.flatMap(s => [s.id, ...SPURS.filter(b => b.from === s.id).map(b => b.id)]);
 const MAIN = STATIONS.map(s => s.id);
-const BY_ID = Object.fromEntries([...STATIONS, SPUR].map(s => [s.id, s]));
+const BY_ID = Object.fromEntries(STOPS.map(s => [s.id, s]));
+const BRANCH = Object.fromEntries(SPURS.map(s => [s.id, s]));
 
 export const stageById = id => BY_ID[id];
 
 const withId = id => ({ id, ...PROJECTS[id] });
-const touches = (p, stageId) => (stageId === 'fpga' ? p.fpga : p.lane.includes(stageId));
+// a chip is at a branch if its entry says so by the branch's id (today only `fpga`)
+const touches = (p, stageId) => (BRANCH[stageId] ? p[stageId] === true : p.lane.includes(stageId));
 
 export const projectsAt = stageId => Object.keys(PROJECTS).filter(id => touches(PROJECTS[id], stageId)).map(withId);
 
@@ -30,13 +33,13 @@ export const noteFor = (projectId, stageId) => PROJECTS[projectId].notes[stageId
 export const toolsAt = stageId => TOOLS[stageId] ?? [];
 
 export function nextStage(id) {
-  if (id === SPUR.id) return nextStage(SPUR.from);
+  if (BRANCH[id]) return nextStage(BRANCH[id].from);
   const i = MAIN.indexOf(id);
   return i >= 0 && i < MAIN.length - 1 ? MAIN[i + 1] : null;
 }
 
 export function prevStage(id) {
-  if (id === SPUR.id) return SPUR.from;
+  if (BRANCH[id]) return BRANCH[id].from;
   const i = MAIN.indexOf(id);
   return i > 0 ? MAIN[i - 1] : null;
 }

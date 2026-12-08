@@ -1,6 +1,6 @@
 // Road geometry in world units on the XZ plane. Pure math, no three.js.
 // Arc-length parameter s; positive offsets lie to the right of travel, normal = (-t.z, t.x).
-import { STATIONS, SPUR } from '../../data.js';
+import { STATIONS, SPURS } from '../../data.js';
 
 export const ROAD_HALF = 1.6;
 export const LANE_FIRST = 2.4;
@@ -74,9 +74,17 @@ export function createRoad() {
     arc(-22, 13, 11, -Math.PI / 2, -3 * Math.PI / 2),
     line(-22, 24, 40, 24),
   ]);
-  const spur = createTrack([line(21, -20, 21, -30)]);
   const stationAt = {};
   for (const st of STATIONS) stationAt[st.id] = { track: 'main', s: main.nearest(...st.pos).s };
-  stationAt[SPUR.id] = { track: 'spur', s: spur.nearest(...SPUR.pos).s };
-  return { main, spur, joinS: main.nearest(21, -20).s, stationAt, bounds: { x0: -40, x1: 40, z0: -36, z1: 34 } };
+  // each branch is a track of its own, named after its stop: straight from the main road to the stop.
+  // join[id] is where it leaves the main road.
+  const road = { main, tracks: ['main'], join: {}, stationAt, bounds: { x0: -40, x1: 40, z0: -36, z1: 34 } };
+  for (const sp of SPURS) {
+    const j = main.nearest(...sp.pos), from = main.pointAt(j.s);
+    road[sp.id] = createTrack([line(from.x, from.z, ...sp.pos)]);
+    road.tracks.push(sp.id);
+    road.join[sp.id] = j.s;
+    stationAt[sp.id] = { track: sp.id, s: road[sp.id].length };
+  }
+  return road;
 }

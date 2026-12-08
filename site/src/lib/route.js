@@ -1,7 +1,7 @@
 // Deep links: '' | #<stage> | #p=<project> | #projects | #about. Unknown ids fall back to the overview.
-import { STATIONS, SPUR, PROJECTS } from '../../data.js';
+import { STOPS, PROJECTS } from '../../data.js';
 
-const STAGES = new Set([...STATIONS, SPUR].map(s => s.id));
+const STAGES = new Set(STOPS.map(s => s.id));
 
 export function parseHash(hash) {
   const h = (hash || '').replace(/^#/, '');

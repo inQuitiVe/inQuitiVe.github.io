@@ -10,8 +10,10 @@ import * as pnr from './pnr.js';
 import * as signoff from './signoff.js';
 import * as tapeout from './tapeout.js';
 import * as fpga from './fpga.js';
+import * as auto from './auto.js';
+import * as bist from './bist.js';
 
-const BUILDERS = { arch, rtl, verif, syn, pnr, signoff, tapeout, fpga };
+const BUILDERS = { arch, rtl, verif, syn, pnr, signoff, tapeout, auto, bist, fpga };
 
 // Every station is painted from its own stage colour: near-white walls with a hint of it (bld), a mid trim (bld2),
 // a strong roof, and a pale lot.

@@ -1,8 +1,8 @@
-// Road ribbons (main S-road and FPGA spur), the pavement the project lanes are painted on, centre dashes,
+// Road ribbons (main S-road and the branches), the pavement the project lanes are painted on, centre dashes,
 // station rings and the "To the fab" gate.
 import { THREE, P, mat, box, at, canvasTex, css } from './kit.js';
 import { ROAD_HALF, laneOffset, LANE_HALF } from '../lib/path.js';
-import { STATIONS, SPUR } from '../../data.js';
+import { STATIONS, STOPS, PROJECTS } from '../../data.js';
 
 // A flat strip following a track between two lateral offsets (positive = right of travel).
 export function ribbonGeometry(track, s0, s1, offA, offB, y, step = 0.5) {
@@ -31,18 +31,20 @@ export function createRoadMesh(road) {
   const surface = mat(P.road, { side: THREE.DoubleSide });
   const edge = mat(P.roadEdge, { side: THREE.DoubleSide });
   const walk = mat(P.walk, { side: THREE.DoubleSide });
-  for (const t of ['main', 'spur']) {
+  // chips run in lanes beside the main road and beside a branch that chips go down; other branches are bare road
+  const laned = t => t === 'main' || Object.values(PROJECTS).some(p => p[t]);
+  for (const t of road.tracks) {
     const tr = road[t];
     g.add(strip(tr, 0, tr.length, -ROAD_HALF, ROAD_HALF, 0.02, surface));
     g.add(strip(tr, 0, tr.length, -ROAD_HALF, -ROAD_HALF + 0.1, 0.03, edge));
     g.add(strip(tr, 0, tr.length, ROAD_HALF - 0.1, ROAD_HALF, 0.03, edge));
-    // the pavement runs along the right of travel, under the lanes (on the spur it starts clear of the main road)
-    g.add(strip(tr, t === 'spur' ? ROAD_HALF : 0, tr.length, ROAD_HALF, laneOffset(5) + LANE_HALF + 0.35, 0.012, walk));
+    // the pavement runs along the right of travel, under the lanes (on a branch it starts clear of the main road)
+    if (laned(t)) g.add(strip(tr, t === 'main' ? 0 : ROAD_HALF, tr.length, ROAD_HALF, laneOffset(5) + LANE_HALF + 0.35, 0.012, walk));
   }
 
   // centre dashes
   const dashes = [];
-  for (const t of ['main', 'spur']) for (let s = 1.5; s < road[t].length - 1; s += 3) dashes.push([t, s]);
+  for (const t of road.tracks) for (let s = 1.5; s < road[t].length - 1; s += 3) dashes.push([t, s]);
   const dashMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 0.02, 0.12), mat(P.roadDash), dashes.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   dashes.forEach(([t, s], i) => {
@@ -53,7 +55,7 @@ export function createRoadMesh(road) {
   g.add(dashMesh);
 
   // where each station meets the road: a ring in the stage colour over a faint disc. Standing in it opens the stage.
-  for (const st of [...STATIONS, SPUR]) {
+  for (const st of STOPS) {
     const at0 = road.stationAt[st.id], p = road[at0.track].pointAt(at0.s);
     const ring = new THREE.Mesh(new THREE.RingGeometry(ROAD_HALF + 0.24, ROAD_HALF + 0.5, 64), new THREE.MeshBasicMaterial({ color: st.color }));
     const disc = new THREE.Mesh(new THREE.CircleGeometry(ROAD_HALF + 0.24, 64), new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: 0.16, depthWrite: false }));
