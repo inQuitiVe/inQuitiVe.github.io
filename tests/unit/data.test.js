@@ -44,7 +44,7 @@ test('tools match spec §5.3', () => assert.deepEqual(
     arch: ['TriOpt', 'CIM DSE framework', 'Trails'],
     rtl: ['Fast-FIR RTL generator'],
     auto: ['Memory-selection tool', 'Architecture design-space exploration & visualizer'],
-    bist: ['BIST generator'],
+    bist: ['BIST generator', 'TCAM BIST wrapper'],
     pnr: ['MBFF optimization', 'Macro placement'],
     signoff: ['IR-drop predictors'],
   }));
@@ -67,7 +67,8 @@ test('no placeholder text', () => {
   assert.doesNotMatch(s, /to write|TODO|TBD|lorem|"href":"#"/i);
 });
 
-test('no phone number, four public contacts', () => {
+test('no phone number, five public contacts', () => {
+  assert.equal(PERSON.leetcode, 'https://leetcode.com/u/inqui/');
   assert.doesNotMatch(JSON.stringify(PERSON), /\(?\d{3}\)?[ -]\d{3}-\d{4}/);
   assert.equal(PERSON.email, 'c8chiu@ucsd.edu');
   assert.equal(PERSON.linkedin, 'https://www.linkedin.com/in/chi-han-chiu/');
@@ -82,4 +83,45 @@ test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
     lanes.slice(i + 1).forEach(b => assert.ok(deltaE76(a, b) >= 18, `${a}/${b}`));
     accents.forEach(b => assert.ok(deltaE76(a, b) >= 18, `${a}/${b}`));
   });
+});
+
+// The December 2026 résumé (master and ASIC-design versions) is the source for everything below.
+test('the About text follows the current résumé', () => {
+  assert.match(PERSON.summary, /1 year of full-time ASIC experience/);
+  assert.match(PERSON.summary, /3 ASIC tape-outs \(incl\. a production SoC\) and 6 publications/);
+  assert.doesNotMatch(PERSON.summary, /AN7589|7 publications|4 internships/);
+  assert.deepEqual(PERSON.education.map(e => e.detail), ['Major GPA 3.93/4.0', 'GPA 3.92/4.0 (last 60 credits) · Dean’s List']);
+  assert.deepEqual(PERSON.experience.map(e => [e.org, e.years]), [
+    ['Qualcomm', 'Jun 2026 – Sep 2026'], ['Airoha, MediaTek Group', 'Aug 2024 – Aug 2025'],
+    ['Taiwan Semiconductor Research Institute', 'Dec 2023 – Aug 2024'], ['Airoha, MediaTek Group', 'Jul 2022 – Aug 2022']]);
+  assert.deepEqual(PERSON.research.map(e => e.years), ['Dec 2025 – present', 'Jul 2021 – Aug 2023', 'Sep 2022 – Jun 2023']);
+  for (const e of [...PERSON.experience, ...PERSON.research]) assert.ok(e.org && e.role && e.years, JSON.stringify(e));
+});
+
+test('six publications, each with a title, a venue and its authors', () => {
+  assert.equal(PERSON.publications.length, 6);
+  for (const p of PERSON.publications) { assert.ok(p.title && p.venue, p.title); assert.match(p.authors, /Chi-Han Chiu/); }
+  assert.match(PERSON.publications[0].title, /12\.08-µJ\/Class/);
+  assert.equal(PERSON.publications.filter(p => p.authors.startsWith('Chi-Han Chiu')).length, 2);
+});
+
+test('numbers the résumé dropped or changed are not on the site', () => {
+  const s = JSON.stringify({ PROJECTS, TOOLS, PERSON });
+  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589/);
+  const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
+  assert.match(tool('TriOpt'), /−40% execution cycles and −30% energy/);
+  assert.match(tool('Trails'), /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
+  assert.match(tool('Trails'), /within 9%/);
+  assert.match(tool('TCAM BIST wrapper'), /80% less BIST logic area/);
+  assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%.*80\.5%/);
+  assert.equal(PROJECTS.mips.name, '5-stage pipelined MIPS CPU');
+});
+
+test('the taped-out chips carry their measured numbers at the stage that produced them', () => {
+  const { bci, gcn, attn } = PROJECTS;
+  assert.match(bci.notes.pnr, /1\.49 mm² die.*0\.54 mm² core/);
+  assert.match(bci.notes.tapeout, /2\.91 ms\/class, 4\.15 mW, 12\.08 µJ\/class.*95\.83% accuracy/);
+  assert.match(gcn.notes.signoff, /1\.5 mm × 1\.5 mm.*100 MHz and 23\.9 mW at 1\.8 V/);
+  assert.match(attn.notes.syn, /over 24 ns to under 1 ns.*47\.8%/);
+  assert.match(attn.notes.pnr, /zero violations at 0\.31 mm² and 54 mW/);
 });

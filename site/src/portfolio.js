@@ -36,6 +36,10 @@ function stageTitle(id) {
   return num ? [h('span', { class: 'num' }, num), ' ', name] : [name];
 }
 
+// one fact row: a list of roles, each "role, organisation" with its dates under it
+const roles = (title, key, list) => (list?.length ? [h('dt', {}, title), h('dd', {}, h('ul', { 'data-list': key }, list.map(e =>
+  h('li', {}, `${e.role}, ${e.org}`, h('span', { class: 'years' }, e.years)))))] : null);
+
 function masthead() {
   const p = PERSON;
   const contacts = [
@@ -44,6 +48,7 @@ function masthead() {
     p.linkedin && a(p.linkedin, 'LinkedIn ↗'),
     p.github && a(p.github, 'GitHub ↗'),
     p.scholar && a(p.scholar, 'Google Scholar ↗'),
+    p.leetcode && a(p.leetcode, 'LeetCode ↗'),
   ].filter(Boolean);
   return h('header', { class: 'masthead' },
     h('h1', {}, p.name),
@@ -53,7 +58,10 @@ function masthead() {
     h('dl', { class: 'facts' },
       p.now ? [h('dt', {}, 'Now'), h('dd', {}, p.now)] : null,
       p.education?.length ? [h('dt', {}, 'Education'), h('dd', {}, h('ul', {}, p.education.map(e =>
-        h('li', {}, `${e.degree}, ${e.school}`, h('span', { class: 'years' }, e.years)))))] : null),
+        h('li', {}, `${e.degree}, ${e.school}`, h('span', { class: 'years' }, [e.years, e.detail].filter(Boolean).join(' · '))))))] : null,
+      roles('Experience', 'experience', p.experience), roles('Research', 'research', p.research),
+      p.publications?.length ? [h('dt', {}, 'Publications'), h('dd', {}, h('ol', { 'data-list': 'publications' }, p.publications.map(x =>
+        h('li', {}, x.title, h('span', { class: 'years' }, x.venue), h('span', { class: 'years' }, x.authors)))))] : null),
     h('nav', { class: 'jump', 'aria-label': 'On this page' },
       h('a', { href: '#stages' }, 'By stage ↓'), h('a', { href: '#projects' }, 'By project ↓')));
 }

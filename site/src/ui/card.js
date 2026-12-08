@@ -61,18 +61,24 @@ function projectsHtml() {
 
 function aboutHtml() {
   const P = PERSON;
+  const role = e => `<li><div class="nm">${esc(e.org)}</div><div class="sub">${esc(e.role)} · ${esc(e.years)}</div></li>`;
   return `<div class="kick mono"><span>ABOUT</span></div><h2>${esc(P.name)}</h2><p class="q">${esc(P.role)}</p>
     <p class="lay">${esc(P.summary)}</p>
     <div class="sec mono"><span>NOW</span></div><p class="plain">${esc(P.now)}</p>
-    <div class="sec mono"><span>EDUCATION</span></div>
-    <ul class="edu">${P.education.map(e => `<li><div class="nm">${esc(e.school)}</div><div class="sub">${esc(e.degree)} · ${esc(e.years)}</div></li>`).join('')}</ul>
     <div class="sec mono"><span>CONTACT</span></div>
     <ul class="contact">
       <li><span class="mono">Email</span><a href="mailto:${esc(P.email)}">${esc(P.email)}</a></li>
       <li><span class="mono">LinkedIn</span><a href="${esc(P.linkedin)}" target="_blank" rel="noopener">${esc(P.linkedin.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a></li>
       <li><span class="mono">GitHub</span><a href="${esc(P.github)}" target="_blank" rel="noopener">${esc(P.github.replace(/^https:\/\//, ''))} ↗</a></li>
       <li><span class="mono">Scholar</span><a href="${esc(P.scholar)}" target="_blank" rel="noopener">Google Scholar ↗</a></li>
-    </ul>`;
+      <li><span class="mono">LeetCode</span><a href="${esc(P.leetcode)}" target="_blank" rel="noopener">${esc(P.leetcode.replace(/^https:\/\//, '').replace(/\/$/, ''))} ↗</a></li>
+    </ul>
+    <div class="sec mono"><span>EDUCATION</span></div>
+    <ul class="edu">${P.education.map(e => `<li><div class="nm">${esc(e.school)}</div><div class="sub">${esc(e.degree)} · ${esc(e.years)}</div><div class="sub">${esc(e.detail)}</div></li>`).join('')}</ul>
+    <div class="sec mono"><span>EXPERIENCE</span><span>${P.experience.length}</span></div><ul class="edu" data-list="experience">${P.experience.map(role).join('')}</ul>
+    <div class="sec mono"><span>RESEARCH</span><span>${P.research.length}</span></div><ul class="edu" data-list="research">${P.research.map(role).join('')}</ul>
+    <div class="sec mono"><span>PUBLICATIONS</span><span>${P.publications.length}</span></div>
+    <ol class="edu pubs" data-list="publications">${P.publications.map(p => `<li><div class="nm">${esc(p.title)}</div><div class="sub">${esc(p.venue)}</div><div class="sub">${esc(p.authors)}</div></li>`).join('')}</ol>`;
 }
 
 const RENDER = { stage: r => stageHtml(r.id), project: r => projectHtml(r.id), projects: projectsHtml, about: aboutHtml };
