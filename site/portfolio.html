@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eric Chiu · Hardware engineer · Portfolio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="portfolio.css">
+</head>
+<body>
+  <div id="portfolio" class="sheet">
+    <noscript><p><a href="assets/resume.pdf">Résumé ↗</a></p></noscript>
+  </div>
+  <script type="module">
+    import { renderPortfolio } from './src/portfolio.js';
+    renderPortfolio(document.getElementById('portfolio'));
+  </script>
+</body>
+</html>
