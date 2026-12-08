@@ -21,10 +21,10 @@ test('overview frames all ten labels: seven stages and three branches', async ({
 test('overview still frames every label after a resize', async ({ page }) => {
   await open(page);
   await page.setViewportSize({ width: 900, height: 1100 });
-  // the resize event arrives with the next rendered frame, which can be slow under SwiftShader
+  // the resize event arrives with the next rendered frame and the new framing a frame or two later; frames can be
+  // slow under SwiftShader, so wait for the framing itself rather than for a fixed time
   await page.waitForFunction(() => document.querySelector('#app canvas').clientWidth === 900);
-  await page.waitForTimeout(300);
-  await expectLabelsInViewport(page, 10);
+  await expect(() => expectLabelsInViewport(page, 10)).toPass({ timeout: 15000 });
   const c = await page.locator('canvas').first().boundingBox();
   expect(c.width).toBe(900);
 });
