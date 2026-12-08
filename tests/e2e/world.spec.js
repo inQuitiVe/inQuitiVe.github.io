@@ -20,6 +20,8 @@ test('overview frames all eight station labels', async ({ page }) => {
 test('overview still frames every label after a resize', async ({ page }) => {
   await open(page);
   await page.setViewportSize({ width: 900, height: 1100 });
+  // the resize event arrives with the next rendered frame, which can be slow under SwiftShader
+  await page.waitForFunction(() => document.querySelector('#app canvas').clientWidth === 900);
   await page.waitForTimeout(300);
   await expectLabelsInViewport(page, 8);
   const c = await page.locator('canvas').first().boundingBox();
