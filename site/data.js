@@ -67,21 +67,25 @@ export const PROJECTS = {
   bci: {
     name: 'EEG / BCI biochip', where: 'Taiwan Semiconductor Research Institute · 2023–24', color: '#D6336C',
     lane: ALL, fpga: true,
-    summary: 'A low-power chip that reads brain signals (EEG) for brain–computer interfaces.',
+    summary: 'EEGDeep: a low-power chip that classifies brain signals (EEG) in real time for brain–computer interfaces.',
     notes: {
-      arch: 'Cut 60 EEG channels down to 2 with <2% accuracy loss, and reordered AI-model layers to minimize hardware computation.',
+      arch: 'Cut 60 EEG channels down to 2 with <2% accuracy loss. Reordering the AI model’s layers took the work from 2.48M to 0.22M operations, and one shared processing element (MAC, ELU, AvgPool) serves every layer at 86.1% MAC utilization.',
+      rtl: 'BN fusion, 24-bit fixed-point arithmetic, a multiplier-less ELU (<1% error) and a 65-entry unified input buffer that makes 32× fewer Conv memory accesses.',
       fpga: 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.',
-      tapeout: 'Taped out in TSMC 90 nm: 30× speedup and 10× power efficiency. The EEG motion-detection system was adopted by multiple labs; first-author paper at IEEE BioCAS.',
+      pnr: 'Did the place & route: 1.49 mm² die, 0.54 mm² core, 34.5 KB of single-port shared SRAM (about half the area of dual-port), 56 I/O and 37 power pads.',
+      signoff: 'DRC/LVS sign-off, at 100 MHz and 0.9 V.',
+      tapeout: 'Taped out in TSMC 90 nm, with 70% less area than conventional implementations. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy; 30× speedup and 10× power efficiency. The EEG motion-detection system was adopted by multiple labs; first-author paper at IEEE BioCAS 2026.',
     },
     links: [],
   },
   gcn: {
-    name: 'Sparse GCN accelerator', where: 'ASIC tape-out project', color: '#0B7285',
+    name: 'Sparse GCN accelerator', where: 'ASIC tape-out project · TSMC 0.18 µm', color: '#0B7285',
     lane: ALL, fpga: false,
     summary: 'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data.',
     notes: {
-      arch: 'CSR sparse encoding and a scheduler built for low-density graphs.',
-      tapeout: 'Taped out; 20× performance on low-density citation-graph data.',
+      arch: 'Streams CSR-compressed feature matrices and skips all-zero rows. Aggregation needs no multiplier because adjacency is 0 or 1, which cuts area and power; FP16 matched FP32 accuracy on Cora (67.7% vs. 67.1%).',
+      signoff: 'Passed DRC/LVS at 1.5 mm × 1.5 mm with 40 pads; 100 MHz and 23.9 mW at 1.8 V, post-layout.',
+      tapeout: 'Taped out in TSMC 0.18 µm; 20× performance on low-density citation-graph data.',
     },
     links: [],
   },
@@ -90,9 +94,11 @@ export const PROJECTS = {
     lane: ['arch', 'rtl', 'verif', 'syn', 'pnr'], fpga: false,
     summary: 'Hardware for the attention step inside Transformer models, with two cores working asynchronously.',
     notes: {
-      arch: 'Sparsity-aware SFP engine that skips sparse Softmax work; unified 4-command control interface with mode-driven dataflow.',
-      rtl: 'Dual-core asynchronous design with deterministic memory locking.',
-      verif: 'Built a verification shell with its own instruction set; 500+ randomized patterns run across RTL, gate-level and post-PnR simulation.',
+      arch: 'Sparsity-aware Softmax engine that skips the division on 35% of rows; unified 4-command control interface with mode-driven dataflow.',
+      rtl: 'Two cores in asynchronous clock domains (1.0 GHz and 833 MHz), bridged by a Gray-code asynchronous FIFO, with deterministic memory locking.',
+      verif: 'Built a scriptable verification shell with its own high-level commands; 500+ randomized patterns run across RTL, gate-level and post-PnR simulation.',
+      syn: 'Repipelined the long divider and adder tree: critical path from over 24 ns to under 1 ns, and 47.8% less synthesized area.',
+      pnr: 'The post-route design closed timing with zero violations at 0.31 mm² and 54 mW.',
     },
     links: [{ label: 'GitHub', href: 'https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator' }],
   },
@@ -123,7 +129,7 @@ export const PROJECTS = {
     summary: 'A configurable matrix-multiply engine for 2- and 4-bit neural networks.',
     notes: {
       arch: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (+4.3% end-to-end efficiency).',
-      rtl: 'Fully parameterized RTL with 2/4-bit precision and scalable tiling.',
+      rtl: 'Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC on zero operands (86% activation sparsity) cut FPGA power by up to 88%; Huffman-coded activations need 36% fewer bits.',
     },
     links: [{ label: 'GitHub', href: gh('ECE284-Final-VLSI-Scream') }],
   },
@@ -139,17 +145,17 @@ export const PROJECTS = {
   packet: {
     name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE3EC9',
     lane: ['rtl'], fpga: false,
-    summary: 'The block in a network gateway chip that decides which packets get in, and when.',
+    summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a production SoC that has taped out.',
     notes: {
-      rtl: 'Modular RTL for gateway SoCs supporting IEEE 802.3x / 802.1Qbb / 802.1Qau flow control, meeting throughput and packet-loss targets across product generations.',
+      rtl: 'Modular RTL for gateway SoCs: IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, meeting throughput and packet-loss targets across product generations.',
     },
     links: [],
   },
   mips: {
-    name: 'Single-cycle MIPS CPU', where: 'Project', color: '#495057',
+    name: '5-stage pipelined MIPS CPU', where: 'Course project', color: '#495057',
     lane: ['rtl'], fpga: false,
     summary: 'A classic processor, built from scratch.',
-    notes: { rtl: 'Single-cycle MIPS processor in RTL.' },
+    notes: { rtl: 'A 5-stage pipelined MIPS CPU in Verilog and assembly, with hazard detection and pipeline control for multicycle instructions. Highest grade in the class.' },
     links: [],
   },
   'fpga-game': {
@@ -166,12 +172,12 @@ export const PROJECTS = {
 // Tools Eric built FOR a stage or a branch: exhibits that stand at that stop.
 export const TOOLS = {
   arch: [
-    { name: 'TriOpt', where: 'Qualcomm · 2026', note: 'Hardware-aware design-space exploration for Qualcomm’s AI accelerator. In the production firmware flow: −40% cycles and −30% power on an attention-projection case study.', links: [] },
+    { name: 'TriOpt', where: 'Qualcomm · 2026', note: 'Hardware-aware lowering and scheduling for Qualcomm’s AI accelerator: operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together. Its O(1) analytical cost model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.', links: [] },
     { name: 'CIM DSE framework', where: 'UCSD SEELAB', note: 'Full-stack compute-in-memory exploration including physical-design feasibility; 176.5 mW minimum power and 7.99 µs latency at 300 MHz.', links: [{ label: 'GitHub', href: gh('Full-Stack-Accelerator-Optimization') }] },
-    { name: 'Trails', where: 'UCSD SEELAB', note: 'Mapping-agnostic CIM evaluation with data-access bounds; up to 208× tighter bounds than prior work.', links: [] },
+    { name: 'Trails', where: 'UCSD SEELAB · 2025–', note: 'The performance estimator for FastCIM, a framework for exploring compute-in-memory chip designs. It models how data moves on the chip to find performance and energy bottlenecks: 16× faster than exhaustive mapping search (22.6 s → 1.4 s per design), with a latency lower bound within 9% of the fastest simulated execution. Co-first author of the DATE 2027 submission.', links: [] },
   ],
   rtl: [
-    { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: >90% less development time, −25% area, −35% power vs. the original IP.', links: [] },
+    { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: the tool picks the optimized Fast-FIR equations and derives synthesizable parameters and coefficients from the input–output spec. >90% less development time, −25% area, −35% power vs. the original IP.', links: [] },
   ],
   auto: [
     { name: 'Memory-selection tool', where: 'Airoha (MediaTek) · 2024–25', note: 'Reads the spec and picks the memory for every instance. One spec-driven tool together with the BIST generator: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
@@ -179,9 +185,10 @@ export const TOOLS = {
   ],
   bist: [
     { name: 'BIST generator', where: 'Airoha (MediaTek) · 2024–25', note: 'Generates the self-test logic for every memory straight from the spec. One spec-driven tool together with memory selection: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
+    { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A parameterized self-test wrapper for TCAMs, the lookup memories inside network chips. One design covers many memory sizes and parallelism settings: about 80% less BIST logic area.', links: [] },
   ],
   pnr: [
-    { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware multi-bit flip-flop clustering: 51.5% fewer clock sinks, 37.9% fewer CTS buffers, 80.5% better TNS.', links: [] },
+    { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware 2/4-bit flip-flop clustering in an end-to-end OpenROAD flow, evaluated on seven designs: 66.5% clustering, 51.5% fewer clock sinks, 37.9% fewer CTS buffers and 80.5% better TNS, with logical equivalence preserved.', links: [] },
     { name: 'Macro placement', where: 'CAD Contest Problem D', note: 'Force-directed macro placement minimizing wirelength; validated on all contest benchmarks.', links: [{ label: 'GitHub', href: gh('111-2_EDAFinal') }] },
   ],
   signoff: [
@@ -192,15 +199,36 @@ export const TOOLS = {
 export const PERSON = {
   name: 'Eric Chiu',
   role: 'Hardware engineer · architecture → tape-out',
-  summary: 'Hardware engineer with 4 internships, 6 research lab experiences, and 1 year of full-time industry experience at organizations including Qualcomm and MediaTek. Skilled in digital IC design, computer architecture, and performance modeling, spanning algorithm development, HW/SW co-design, and RTL implementation. Achieved 2 ASIC tape-outs and 7 publications (2 first-author).',
+  summary: 'Hardware engineer with 1 year of full-time ASIC experience and multiple internships, including at MediaTek Group and Qualcomm, spanning AI accelerator architecture, performance modeling, HW/SW co-design, RTL design, verification, and physical design, with 3 ASIC tape-outs (incl. a production SoC) and 6 publications.',
   education: [
-    { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Dec 2026 (expected)' },
-    { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023' },
+    { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Dec 2026 (expected)', detail: 'Major GPA 3.93/4.0' },
+    { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023', detail: 'GPA 3.92/4.0 (last 60 credits) · Dean’s List' },
+  ],
+  // hardware roles only, newest first within each list
+  experience: [
+    { org: 'Qualcomm', role: 'Modem AI Hardware Engineer Intern', years: 'Jun 2026 – Sep 2026' },
+    { org: 'Airoha, MediaTek Group', role: 'Digital IC Design Engineer', years: 'Aug 2024 – Aug 2025' },
+    { org: 'Taiwan Semiconductor Research Institute', role: 'Hardware Research Engineer', years: 'Dec 2023 – Aug 2024' },
+    { org: 'Airoha, MediaTek Group', role: 'Digital IC Design Engineer Intern', years: 'Jul 2022 – Aug 2022' },
+  ],
+  research: [
+    { org: 'System Energy Efficiency Lab (SEELAB), UC San Diego', role: 'Research Assistant, Prof. Tajana Rosing', years: 'Dec 2025 – present' },
+    { org: 'MicroSystem Research Lab, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Jul 2021 – Aug 2023' },
+    { org: 'Laboratory of Dependable Systems, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Sep 2022 – Jun 2023' },
+  ],
+  publications: [
+    { title: 'A 12.08-µJ/Class Energy-Efficient EEGDeep Chip for BCI Applications', venue: 'IEEE Biomedical Circuits and Systems Conference (BioCAS), Oct 2026 · poster', authors: 'Chi-Han Chiu, Chih-Chyau Yang, Hao-Ruei Jiang, Chien-Ming Wu, Chun-Ming Huang' },
+    { title: 'Using Machine Learning to Predict Key Solubility Parameters of Polydimethylsiloxane (PDMS) in Solvents', venue: '2024 MRS Fall Meeting & Exhibit, Boston, Dec 2024 · oral presentation', authors: 'Chi-Han Chiu, Yu-Chieh Huang, Zheng-Kun Yu, Sanboh Lee, Chien-Chao Huang' },
+    { title: 'To Improve the Accuracy of Quantitative Metrics for Polystyrene (PS) Crack Patterns Using CNN-Based Deep Learning Models', venue: '2024 MRS Fall Meeting & Exhibit, Boston, Dec 2024', authors: 'Yu-Chieh Huang, Chi-Han Chiu, Chien-Wei Chang, Sanboh Lee, Chien-Chao Huang' },
+    { title: 'Solar power can substantially prolong maximum achievable airtime of quadcopter drones', venue: 'Advanced Science 7(20), 2001497, 2020', authors: 'Ching-Fuh Lin, Ta-Jung Lin, Wei-Sheng Liao, Hsiang Lan, Jiun-Yu Lin, Chi-Han Chiu, Aaron Danner' },
+    { title: 'Solar Energy for Long Flight Time of Quadcopters', venue: '14th China SoG Silicon and PV Power Conference (CSPV), 2018', authors: 'Ta-Jung Lin, Hsiang Lan, Wei-Sheng Liao, Chi-Han Chiu, Hong-Jhang Syu, Ching-Fuh Lin' },
+    { title: 'Solar Hybrid Energy Powering Quadcopter', venue: '35th European Photovoltaic Solar Energy Conference and Exhibition (EU PVSEC), 2018', authors: 'Ching-Fuh Lin, Hsiang Lan, Ta-Jung Lin, Wei-Sheng Liao, Jiun-Yu Lin, Chi-Han Chiu, Hong-Jhang Syu' },
   ],
   now: 'Research Assistant, System Energy Efficiency Lab, UC San Diego',
   email: 'c8chiu@ucsd.edu',
   linkedin: 'https://www.linkedin.com/in/chi-han-chiu/',
   github: 'https://github.com/inQuitiVe',
   scholar: 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en',
+  leetcode: 'https://leetcode.com/u/inqui/',
   resume: 'assets/resume.pdf',
 };
