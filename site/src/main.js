@@ -69,8 +69,8 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
   onArrive: id => {
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
-    // the finale plays once, after the tape-out demo, if the walker is still standing there
-    if (id === 'tapeout' && finaleCount === 0) shown.then(() => { const s = controls.state; if (s.stageId === 'tapeout' && !s.travelling) startFinale(); });
+    // the finale plays once, after the tape-out demo, if the walker is still standing there and the camera is still with them
+    if (id === 'tapeout' && finaleCount === 0) shown.then(() => { const s = controls.state; if (s.stageId === 'tapeout' && !s.travelling && rig.mode === 'follow') startFinale(); });
   },
 });
 
@@ -148,6 +148,8 @@ function navigate(r, opts) {
   apply(r, opts);
 }
 addEventListener('popstate', () => apply(parseHash(location.hash)));
+// a mouse click must not leave focus parked on a button or link, or WASD would stay switched off; keyboard clicks keep focus
+addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button, a')?.blur(); });
 
 document.querySelector('nav.top').addEventListener('click', e => {
   const a = e.target.closest('[data-nav]');
