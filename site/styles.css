@@ -44,6 +44,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .lbl .s { font: 400 11px var(--mono); color: var(--muted); margin-top: 1px; }
 
 .labels[data-mode="overview"] .lbl { min-width: 0; }
+/* following the walker: stations other than the one at hand keep only a small, quieter tag */
+.labels[data-mode="full"] .lbl[data-far] { min-width: 0; padding: 4px 9px 5px; border-top-width: 3px; opacity: 0.78; box-shadow: none; }
+.labels[data-mode="full"] .lbl[data-far] .n { font-size: 12.5px; margin-top: 0; }
+.labels[data-mode="full"] .lbl[data-far] .k { font-size: 9px; }
+.labels[data-mode="full"] .lbl[data-far] .s { display: none; }
+.labels[data-mode="full"] .lbl[data-far]:hover { opacity: 1; }
 .labels[data-mode="overview"] .lbl .s { display: none; }
 
 @media (max-width: 720px) {

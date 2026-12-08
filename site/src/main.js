@@ -1,8 +1,8 @@
 // Wires the world, the UI and the router together.
 import * as THREE from 'three';
 import { STATIONS, SPUR } from '../data.js';
-import { createRoad } from './lib/path.js';
-import { footprintRect } from './lib/layout.js';
+import { createRoad, ROAD_HALF } from './lib/path.js';
+import { footprintRect, LAYOUT, outward } from './lib/layout.js';
 import { createViewport } from './world/viewport.js';
 import { createCameraRig } from './world/camera.js';
 import { createZoom } from './world/zoom.js';
@@ -44,6 +44,13 @@ for (const st of [...STATIONS, SPUR]) {
   labels[st.id] = createStationLabel(st.id, { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }, 6);
   viewport.scene.add(labels[st.id].group);
 }
+// Beside the walker, only the station at hand keeps its full sign: the others shrink to a small tag, so a building
+// that backs onto this road from the next row does not compete with the one being visited.
+const NEAR = 12;
+const stops = Object.fromEntries(Object.keys(labels).map(id => { const a = road.stationAt[id]; return [id, road[a.track].pointAt(a.s)]; }));
+function focusLabels(p) {
+  for (const id in labels) labels[id].element.toggleAttribute('data-far', Math.hypot(p.x - stops[id].x, p.z - stops[id].z) > NEAR);
+}
 const stations = placeStations(road, kit, reducedMotion);
 for (const [id, h] of Object.entries(stations)) {
   viewport.scene.add(h.group);
@@ -62,8 +69,17 @@ function playDemo(id, mode) {
 const labelBoxes = () => Object.values(labels).map(l => ({
   anchor: l.anchor, align: l.align, w: l.element.offsetWidth || 170, h: l.element.offsetHeight || 60,
 }));
-// overview labels are compact (number + name; number only on phones); follow mode shows the full callout
-const setLabelMode = mode => { viewport.labelRenderer.domElement.dataset.mode = mode; };
+// overview labels are compact (number + name; number only on phones); follow mode shows the full callout.
+// Seen from the overview, a sign over a second-row building lands on the first road behind it, so there those
+// stations hang their signs under their own road instead, below the ring.
+const roadside = Object.fromEntries(STATIONS.filter(s => LAYOUT[s.id].side === 'right').map(s => {
+  const a = road.stationAt[s.id], p = road[a.track].pointAt(a.s), out = outward('right', road[a.track].tangentAt(a.s));
+  return [s.id, { x: p.x - out.x * (ROAD_HALF + 1.1), z: p.z - out.z * (ROAD_HALF + 1.1) }];
+}));
+const setLabelMode = mode => {
+  viewport.labelRenderer.domElement.dataset.mode = mode;
+  for (const id in labels) labels[id].seatAt(mode === 'overview' ? roadside[id] ?? null : null);
+};
 
 const person = createPerson();
 viewport.scene.add(person.group);
@@ -264,6 +280,7 @@ viewport.renderer.setAnimationLoop(() => {
   // (real time down to 10 fps) because its collision check moves in straight hops
   const raw = Math.min(clock.getDelta(), 1) * speed, dt = Math.min(raw, 0.1 * speed);
   controls.update(dt);
+  focusLabels(controls.state.pos);
   for (const h of Object.values(stations)) h.update(raw);
   for (const fn of updaters) fn(raw);
   lanes.update(raw);

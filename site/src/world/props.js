@@ -1,11 +1,12 @@
 // What makes the board a small town: trees on the free ground, lamp posts along the road, and little carts
 // carrying wafers up and down it.
-import { THREE, P, mat, box, canvasTex, rng } from './kit.js';
+import { THREE, P, mat, box, at, canvasTex, rng } from './kit.js';
 import { ROAD_HALF, offsetPoint } from '../lib/path.js';
-import { footprintRect } from '../lib/layout.js';
+import { footprintRect, LAYOUT } from '../lib/layout.js';
 import { STATIONS, SPUR } from '../../data.js';
 
 const CROWNS = [0x3e9c6c, 0x55ad6e, 0x2f8f73, 0x6dbb63, 0xf6a5b6];   // greens darker than the board, and one in blossom
+const BLOCK = 0xf1e3c6, HEDGE = 0x3f8f62;   // the second row's paving, and the hedge behind it
 const CART_STRIPES = [0x4c7dd9, 0xd98a1c, 0x2f9e6b, 0xd0623a];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
 
@@ -46,6 +47,20 @@ export function createProps(road, die, reducedMotion = false) {
     cone.setMatrixAt(i * 2, m4.compose(pos.set(t.x, 0.4 + w * 0.9, t.z), q.identity(), scl.set(w, w * 1.8, w))); cone.setColorAt(i * 2, c);
     cone.setMatrixAt(i * 2 + 1, m4.compose(pos.set(t.x, 0.4 + w * 1.9, t.z), q.identity(), scl.set(w * 0.7, w * 1.4, w * 0.7))); cone.setColorAt(i * 2 + 1, c.offsetHSL(0, 0, 0.04));
   });
+
+  // ---- the second row is its own block: its buildings stand on paving that runs up from their road, and a hedge
+  // closes the block off from the first road behind it, so from up there it reads as "the next street", not "this one"
+  const row2 = STATIONS.filter(s => LAYOUT[s.id].side === 'right').map(s => footprintRect(road, s.id));
+  if (row2.length) {
+    const bx0 = Math.min(...row2.map(r => r.x0)) - 2.2, bx1 = Math.max(...row2.map(r => r.x1)) + 2.2;
+    const back = Math.min(...row2.map(r => r.z0)) - 0.7, front = Math.max(...row2.map(r => r.z1)) + 0.3;
+    const paving = at(box(bx1 - bx0, 0.07, front - back, BLOCK, 0.03), (bx0 + bx1) / 2, 0.035, (back + front) / 2);
+    paving.castShadow = false; g.add(paving);
+    const spots = [];
+    for (let x = bx0 + 0.75; x < bx1; x += 1.5) if (road.main.nearest(x, back - 0.75).d > 6.1) spots.push(x);
+    const hedge = inst(box(1.42, 0.62, 0.66, HEDGE, 0.2).geometry, mat(HEDGE, { roughness: 0.95 }), spots.length);
+    spots.forEach((x, i) => hedge.setMatrixAt(i, m4.compose(pos.set(x, 0.31, back - 0.75), q.identity(), scl.set(1, 1 + ((i * 7) % 3) * 0.06, 1))));
+  }
 
   // ---- lamp posts: on the left of travel (the side without the pavement), leaning over the road, skipping the stations
   const stops = [...STATIONS, SPUR].map(s => { const a = road.stationAt[s.id]; return road[a.track].pointAt(a.s); });
