@@ -66,7 +66,7 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
   }
 
   addEventListener('keydown', e => {
-    if (!KEYS[e.code] || e.target.closest?.('input, textarea, button, a')) return;
+    if (!KEYS[e.code] || e.target.closest?.('input, textarea, button, a, #card')) return;
     held.add(e.code); e.preventDefault();
   });
   addEventListener('keyup', e => held.delete(e.code));

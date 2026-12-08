@@ -85,13 +85,15 @@ export function createCard(el, { go, openProject, follow, nav }) {
     else if (b.dataset.open) openProject(b.dataset.open);
     else if (b.dataset.follow) follow(b.closest('[data-project]').dataset.project, b.dataset.follow);
     else if (b.dataset.nav) nav?.(b.dataset.nav);
+    // the pressed button was replaced by the new card: a keyboard user continues from its heading
+    if (e.detail === 0 && !el.contains(document.activeElement)) el.querySelector('h2')?.focus({ preventScroll: true });
   });
   return {
     show(route) {
       const render = RENDER[route.view];
       if (!render) return this.hide();
       const key = `${route.view}:${route.id ?? ''}`;
-      if (key !== shown) { el.innerHTML = render(route); el.scrollTop = 0; shown = key; }
+      if (key !== shown) { el.innerHTML = render(route); el.scrollTop = 0; el.querySelector('h2')?.setAttribute('tabindex', '-1'); shown = key; }
       el.dataset.view = route.view;
       el.hidden = false;
     },

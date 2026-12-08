@@ -7,7 +7,8 @@ export function parseHash(hash) {
   const h = (hash || '').replace(/^#/, '');
   if (h === 'projects' || h === 'about') return { view: h };
   if (h.startsWith('p=')) {
-    const id = decodeURIComponent(h.slice(2));
+    let id;
+    try { id = decodeURIComponent(h.slice(2)); } catch { return { view: 'overview' }; } // e.g. '#p=%'
     return Object.hasOwn(PROJECTS, id) ? { view: 'project', id } : { view: 'overview' };
   }
   return STAGES.has(h) ? { view: 'stage', id: h } : { view: 'overview' };

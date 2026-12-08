@@ -31,3 +31,36 @@ test('back button returns to the previous stage card', async ({ page }) => {   /
 test('stepper is keyboard reachable', async ({ page }) => {
   await open(page); await page.focus('[data-step="verif"]'); await page.keyboard.press('Enter');
   await expect(page.locator('#card h2')).toHaveText('Verification'); });
+
+// ---- Task 10 review fixes ----
+test('a malformed deep link still starts the site', async ({ page }) => {   // review I2
+  const errors = []; page.on('pageerror', e => errors.push(e));
+  await open(page, '#p=%'); expect(await page.evaluate(() => __chipflow.state().view)).toBe('overview');
+  expect(errors).toEqual([]); });
+test('leaving for the overview during a tape-out trip does not start the finale', async ({ page }) => {   // review I1
+  await open(page); await page.click('[data-step="tapeout"]'); await page.click('nav.top >> text=Overview');
+  await page.waitForFunction(() => !__chipflow.state().travelling); await page.waitForTimeout(1500);
+  const s = await page.evaluate(() => __chipflow.state()); expect(s.view).toBe('overview'); expect(s.finaleCount).toBe(0); });
+test('the stepper fits its row and stays clear of the card', async ({ page }) => {   // review I3
+  for (const [w, h] of [[768, 1024], [812, 375], [1112, 834], [740, 900], [320, 640]]) {
+    await page.setViewportSize({ width: w, height: h }); await open(page, '#syn');
+    const r = await page.evaluate(() => { const s = document.getElementById('stepper'), c = document.getElementById('card').getBoundingClientRect(), b = s.getBoundingClientRect();
+      const overlap = innerWidth > 720 && b.right > c.left && b.bottom > c.top && b.top < c.bottom;
+      return { fits: s.scrollWidth <= s.clientWidth + 1, inView: b.left >= 0 && b.right <= innerWidth, overlap }; });
+    expect(r, `${w}x${h}`).toEqual({ fits: true, inView: true, overlap: false });
+  } });
+test('keyboard navigation inside the card keeps focus in the card, and arrows do not walk', async ({ page }) => {   // review I4
+  await open(page, '#syn'); await page.waitForFunction(() => !__chipflow.state().travelling);
+  await page.focus('#card [data-go="pnr"]'); await page.keyboard.press('Enter');
+  await expect(page.locator('#card h2')).toHaveText('Place & Route');
+  await page.waitForFunction(() => !__chipflow.state().travelling);
+  expect(await page.evaluate(() => !!document.activeElement.closest('#card'))).toBe(true);
+  const before = await page.evaluate(() => __chipflow.state().pos);
+  await page.keyboard.down('ArrowDown'); await page.waitForTimeout(400); await page.keyboard.up('ArrowDown');
+  expect(await page.evaluate(() => __chipflow.state().pos)).toEqual(before); });
+test('WASD still walks after a mouse click on the stepper', async ({ page }) => {   // review M3
+  test.skip(test.info().project.name === 'mobile', 'no keyboard walking on phones');
+  await open(page); await page.click('[data-step="rtl"]'); await page.waitForFunction(() => !__chipflow.state().travelling);
+  const before = await page.evaluate(() => __chipflow.state().pos);
+  await page.keyboard.down('KeyS'); await page.waitForTimeout(400); await page.keyboard.up('KeyS');
+  expect((await page.evaluate(() => __chipflow.state().pos)).z).toBeGreaterThan(before.z); });
