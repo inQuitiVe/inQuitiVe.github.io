@@ -7,7 +7,7 @@ import { FLOW } from '../lib/content.js';
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const WALK = 6;
 
-export function createControls({ road, person, rects, viewport, reducedMotion }, { onArrive, onPass, onMove } = {}) {
+export function createControls({ road, person, rects, viewport, reducedMotion }, { onArrive, onPass, onMove, onPick } = {}) {
   const start = road.main.pointAt(3);
   const state = { pos: { x: start.x, z: start.z }, at: { track: 'main', s: 3 }, stageId: null, artifact: null, travelling: false, heading: Math.PI / 2 };
   let trip = null;
@@ -76,6 +76,7 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
   viewport.renderer.domElement.addEventListener('click', e => {
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, viewport.camera);
+    if (onPick?.(ray)) return; // a building was clicked: the router takes it from here
     if (!ray.ray.intersectPlane(plane, hit)) return;
     const b = road.bounds;
     if (hit.x < b.x0 || hit.x > b.x1 || hit.z < b.z0 || hit.z > b.z1) return;

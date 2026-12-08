@@ -14,6 +14,11 @@ import * as kit from './world/kit.js';
 import { placeStations } from './world/stations/index.js';
 import { playFinale, clearFinale } from './world/finale.js';
 import { createLaneMeshes } from './world/lanes.js';
+import { parseHash, formatRoute } from './lib/route.js';
+import { stageLabel } from './lib/content.js';
+import { createCard } from './ui/card.js';
+import { createStepper } from './ui/stepper.js';
+import { toast } from './ui/toast.js';
 
 const TEST = new URLSearchParams(location.search).has('test');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,6 +64,8 @@ const rig = createCameraRig(viewport, road, labelBoxes);
 
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
   onMove: () => { leaveFinale(); follow(); },
+  onPass: id => toast(`Passing ${stageLabel(id)}`),
+  onPick: ray => pickStation(ray),
   onArrive: id => {
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
@@ -102,6 +109,66 @@ rig.cut(controls.state.pos);
 // a resize snaps to the new framing at once rather than easing there
 viewport.onResize(() => { if (rig.mode === 'overview') { rig.refit(); rig.cut(controls.state.pos); viewport.render(); } });
 
+// ---------- routing: location.hash is the single source of truth ----------
+const CARD_W = 352 + 24;
+let route = { view: 'overview' };
+const card = createCard(document.getElementById('card'), {
+  go: id => navigate({ view: 'stage', id }),
+  openProject: id => navigate({ view: 'project', id }),
+  // walk on to the chip's next stop with its lane lit (the lit lane is a passing decoration, not part of the address)
+  follow: (projectId, id) => navigate({ view: 'stage', id }, { lane: projectId }),
+  nav: view => navigate({ view }),
+});
+const stepper = createStepper(document.getElementById('stepper'), { onSelect: id => navigate({ view: 'stage', id }) });
+
+function setCardOpen(open) {
+  document.body.classList.toggle('card-open', open);
+  if (viewport.inset === (open ? CARD_W : 0)) return;
+  viewport.setInset(open ? CARD_W : 0);
+  if (rig.mode === 'overview') { rig.refit(); if (reducedMotion) rig.cut(controls.state.pos); }
+}
+
+function apply(r, { lane = null } = {}) {
+  route = r;
+  stepper.setCurrent(r.view === 'stage' ? r.id : null);
+  if (r.view === 'overview') {
+    card.hide(); setCardOpen(false); lanes.highlight(null); leaveFinale(); overview();
+    return;
+  }
+  card.show(r); setCardOpen(true);
+  if (r.view === 'stage') { lanes.highlight(lane); travel(r.id); return; }
+  lanes.highlight(r.view === 'project' ? r.id : null);
+  // a project is read against the whole die, so its lane can be seen end to end; About and the index leave the camera be
+  if (r.view === 'project') { leaveFinale(); overview(); }
+}
+
+function navigate(r, opts) {
+  const hash = formatRoute(r);
+  if (hash !== location.hash) history.pushState(null, '', hash || location.pathname + location.search);
+  apply(r, opts);
+}
+addEventListener('popstate', () => apply(parseHash(location.hash)));
+
+document.querySelector('nav.top').addEventListener('click', e => {
+  const a = e.target.closest('[data-nav]');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  navigate({ view: a.dataset.nav });
+});
+for (const [id, l] of Object.entries(labels)) l.element.addEventListener('click', () => navigate({ view: 'stage', id }));
+
+// clicking a building goes to its stage, like its label
+const pickables = Object.values(stations).map(h => h.group);
+function pickStation(ray) {
+  let o = ray.intersectObjects(pickables, true)[0]?.object;
+  while (o && !o.userData.stageId) o = o.parent;
+  if (!o) return false;
+  navigate({ view: 'stage', id: o.userData.stageId });
+  return true;
+}
+
+apply(parseHash(location.hash));
+
 let speed = 1;
 const clock = new THREE.Clock();
 let resolveReady;
@@ -125,7 +192,7 @@ if (TEST) {
     ready,
     state: () => {
       const s = controls.state;
-      return { view: finaleView ?? rig.mode, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount };
+      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount };
     },
     travelTo: travel,
     setSpeed: k => { speed = k; },

@@ -15,6 +15,15 @@
 </head>
 <body>
   <div id="app"></div>
+  <nav class="top" aria-label="Site">
+    <button type="button" class="ov" data-nav="overview">Overview</button>
+    <a href="#projects" data-nav="projects">Projects</a>
+    <a href="#about" data-nav="about">About</a>
+    <a class="cta" href="assets/resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
+  </nav>
+  <aside id="card" class="card" aria-label="Details" hidden></aside>
+  <nav id="stepper" class="stepper mono" aria-label="Design flow"></nav>
+  <div id="toast" class="toast mono" role="status" aria-live="polite"></div>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
