@@ -31,11 +31,12 @@ export function createPerson() {
   model.traverse(m => { if (m.isMesh) m.castShadow = true; });
   body.scale.setScalar(1.3);
 
-  // the projected artifact floats above, always upright and facing the camera
+  // the projected artifact floats just above the head, always upright and facing the camera; kept small and low
+  // so it never covers the station's demo behind the walker
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: artifactTexture('arch'), transparent: true, opacity: 0 }));
-  sprite.scale.set(3.4, 2.2, 1); sprite.center.set(0.5, 0); sprite.position.set(0, 4.1, 0);
+  sprite.scale.set(2.4, 1.56, 1); sprite.center.set(0.5, 0); sprite.position.set(0, 3.65, 0);
   root.add(sprite);
-  const tether = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(0, 4.1, 0)]),
+  const tether = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 3.4, 0), new THREE.Vector3(0, 3.65, 0)]),
     new THREE.LineDashedMaterial({ color: P.dark, dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0 }));
   tether.computeLineDistances();
   root.add(tether);

@@ -10,6 +10,8 @@ import { createRoadMesh } from './world/roadMesh.js';
 import { createStationLabel } from './world/labels.js';
 import { createPerson } from './world/person.js';
 import { createControls } from './world/controls.js';
+import * as kit from './world/kit.js';
+import { placeStations } from './world/stations/index.js';
 
 const TEST = new URLSearchParams(location.search).has('test');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +29,21 @@ for (const st of [...STATIONS, SPUR]) {
   labels[st.id] = createStationLabel(st.id, { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }, 6);
   viewport.scene.add(labels[st.id].group);
 }
+const stations = placeStations(road, kit, reducedMotion);
+for (const [id, h] of Object.entries(stations)) {
+  viewport.scene.add(h.group);
+  labels[id].setHeight(Math.max(6, h.height + 1.6));
+}
+// first arrival plays the full demo, later ones the short one; only one demo plays at a time
+const demoSeen = new Set();
+let demoNow = null;
+function playDemo(id, mode) {
+  const h = stations[id];
+  if (!h) return Promise.resolve();
+  if (demoNow && demoNow !== h) demoNow.reset();
+  demoNow = h;
+  return h.playDemo(mode);
+}
 const labelBoxes = () => Object.values(labels).map(l => ({
   anchor: l.anchor, align: l.align, w: l.element.offsetWidth || 170, h: l.element.offsetHeight || 60,
 }));
@@ -39,6 +56,7 @@ const rig = createCameraRig(viewport, road, labelBoxes);
 
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
   onMove: () => follow(),
+  onArrive: id => { playDemo(id, demoSeen.has(id) ? 'short' : 'full'); demoSeen.add(id); },
 });
 
 function overview() { setLabelMode('overview'); viewport.render(); rig.overview(); if (reducedMotion) rig.cut(controls.state.pos); }
@@ -48,7 +66,8 @@ setLabelMode('overview');
 viewport.render(); // puts the labels into the DOM so they can be measured
 rig.overview();
 rig.cut(controls.state.pos);
-viewport.onResize(() => { if (rig.mode === 'overview') rig.refit(); });
+// a resize snaps to the new framing at once rather than easing there
+viewport.onResize(() => { if (rig.mode === 'overview') { rig.refit(); rig.cut(controls.state.pos); viewport.render(); } });
 
 let speed = 1;
 const clock = new THREE.Clock();
@@ -56,8 +75,9 @@ let resolveReady;
 const ready = new Promise(r => { resolveReady = r; });
 let frames = 0;
 viewport.renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05) * speed;
+  const dt = Math.min(clock.getDelta(), 0.1) * speed; // real time holds down to 10 fps
   controls.update(dt);
+  for (const h of Object.values(stations)) h.update(dt);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   viewport.render();
   if (++frames === 2) resolveReady();
@@ -72,6 +92,7 @@ if (TEST) {
     },
     travelTo: id => { follow(); return controls.travelTo(id); },
     setSpeed: k => { speed = k; },
+    demo: (id, mode) => playDemo(id, mode),
     renderer: viewport.renderer,
   };
 }

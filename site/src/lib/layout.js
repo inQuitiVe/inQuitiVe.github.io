@@ -36,3 +36,21 @@ export function footprintRect(road, id) {
   return { x0: c.x - hx, x1: c.x + hx, z0: c.z - hz, z1: c.z + hz };
 }
 
+
+// Local frame for a station's model: origin at the near edge of the footprint, local -z away from the road,
+// local +x the right hand of someone on the road facing the building. rotY is a three.js rotation about +y.
+export function stationFrame(road, id) {
+  const { side } = LAYOUT[id];
+  const at = road.stationAt[id], track = road[at.track];
+  const p = track.pointAt(at.s), out = outward(side, track.tangentAt(at.s));
+  return {
+    x: p.x + out.x * GAP[side], z: p.z + out.z * GAP[side],
+    rotY: Math.atan2(-out.x, -out.z), roadZ: GAP[side],
+  };
+}
+
+// Same mapping as group.position = (x, 0, z), group.rotation.y = rotY.
+export function toWorld(f, lx, lz) {
+  const c = Math.cos(f.rotY), s = Math.sin(f.rotY);
+  return { x: f.x + lx * c + lz * s, z: f.z - lx * s + lz * c };
+}
