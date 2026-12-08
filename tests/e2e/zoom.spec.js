@@ -59,6 +59,7 @@ test('the wheel zooms the follow view and the level is kept at the next station'
 });
 
 test('zoom is clamped', async ({ page }) => {
+  test.slow(); // two page loads and sixty wheel steps: 40 to 50 s on a software renderer, past the limit on a busy machine
   // follow view: 0.6x to 2.6x
   await open(page, '#syn');
   await wheel(page, -600, 10); await expect.poll(() => zoom(page)).toBeCloseTo(2.6, 5);
@@ -68,7 +69,7 @@ test('zoom is clamped', async ({ page }) => {
   await wheel(page, 600, 3); await frames(page, 2); expect(await zoom(page)).toBe(1);
   await wheel(page, -600, 10); await expect.poll(() => zoom(page)).toBeCloseTo(3.5, 5);
   await wheel(page, 600, 20); await expect.poll(() => zoom(page)).toBe(1);
-  await settled(page); await expectLabelsInViewport(page, 8);
+  await settled(page); await expectLabelsInViewport(page, 10);
 });
 
 test('a trackpad pinch (a wheel with ctrl) zooms, and the browser is not left to zoom the page', async ({ page }) => {
@@ -104,7 +105,7 @@ test('overview zoom goes towards the pointer and Overview resets it', async ({ p
   expect(gap(q, await toScreen(page, near))).toBeGreaterThan(span * 1.8);   // and its surroundings spread out
   await page.click('nav.top >> text=Overview');
   expect(await zoom(page)).toBe(1);
-  await settled(page); await expectLabelsInViewport(page, 8);
+  await settled(page); await expectLabelsInViewport(page, 10);
 });
 
 test('a two-finger pinch zooms', async ({ page }) => {
