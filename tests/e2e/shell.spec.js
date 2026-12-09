@@ -106,3 +106,32 @@ test('an error while the 3D view starts up points to the text version', async ({
   await page.goto('/');
   await expect(page.locator('#lost')).toBeVisible();
 });
+
+// ten seconds on the first screen: what he works on, and three chips with their figures, each one press from its card
+test('the first screen names what he works on and three chips, clear of the bar above and the flow below', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#intro .keys li')).toHaveText(['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications']);
+  const rows = page.locator('#intro .feat a');
+  await expect(rows.locator('b')).toHaveText(['EEG / BCI biochip', 'Sparse GCN accelerator', 'Dual-core attention accelerator']);
+  await expect(rows.nth(0)).toContainText('TSMC 90 nm silicon · 4.15 mW · 95.83% accuracy · IEEE BioCAS 2026');
+  const intro = await page.locator('#intro').evaluate(e => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, sw: e.scrollWidth, cw: e.clientWidth }; });
+  const nav = await page.locator('nav.top').evaluate(e => e.getBoundingClientRect().bottom);
+  const flow = await page.locator('#stepper').evaluate(e => e.getBoundingClientRect().top);
+  expect(intro.t).toBeGreaterThanOrEqual(nav); expect(intro.b).toBeLessThanOrEqual(flow);
+  expect(intro.l).toBeGreaterThanOrEqual(0); expect(intro.r).toBeLessThanOrEqual(page.viewportSize().width);
+  expect(intro.sw).toBeLessThanOrEqual(intro.cw);                       // nothing to scroll sideways
+  // each row is big enough to press with a thumb
+  for (const h of await rows.evaluateAll(els => els.map(e => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(40);
+});
+test('a featured chip on the first screen opens its card', async ({ page }) => {
+  await open(page); await page.click('#intro .feat a[data-id="gcn"]');
+  await expect(page.locator('#card h2')).toHaveText('Sparse GCN accelerator');
+  await expect(page.locator('#intro')).toBeHidden();
+  expect(new URL(page.url()).hash).toBe('#p=gcn');
+});
+test('a featured chip on the first screen is a link to its card before the 3D view has loaded', async ({ page }) => {
+  await page.route('**/src/main.js', r => r.abort());
+  await page.goto('/');
+  await page.click('#intro .feat a[data-id="bci"]');
+  expect(new URL(page.url()).hash).toBe('#p=bci');
+});

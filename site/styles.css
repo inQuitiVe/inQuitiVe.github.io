@@ -127,6 +127,12 @@ ul.chips .bar { align-self: stretch; border-radius: 2px; background: var(--c); }
 .card button.nm:hover { text-decoration: underline; }
 .card .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
 .card .sp { font-size: 10.5px; letter-spacing: 0.04em; }
+/* the project list's featured chips: a picture beside the name and one line of figures; pressing either opens the card */
+.card ul.feat > li { display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.card ul.feat .pic { display: block; padding: 0; overflow: hidden; cursor: pointer; background: #fff; border: 1px solid var(--line); border-bottom: 3px solid var(--c); border-radius: var(--radius-s); }
+.card ul.feat .pic img { display: block; width: 100%; height: 84px; object-fit: cover; }
+.card ul.feat .note { font-weight: 500; }
+@media (max-width: 720px) { .card ul.feat > li { grid-template-columns: 92px 1fr; gap: 12px; } .card ul.feat .pic img { height: 68px; } }
 .card .note { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
 /* a picture in a card: as wide as its text, never taller than the picture is; pressing it opens the full picture */
 .card .fig { margin: 9px 0 2px; }
@@ -210,7 +216,17 @@ body.card-open .toast { left: calc((100% - var(--card-w) - 24px) / 2); }
          padding: 30px 30px 26px; background: var(--panel); border: 0; border-radius: 20px; box-shadow: var(--shadow); }
 .welcome[hidden], .deep #intro { display: none; }
 .welcome h1 { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.015em; }
-.welcome .role { margin: 4px 0 22px; font-size: 15.5px; color: var(--muted); }
+.welcome .role { margin: 4px 0 12px; font-size: 15.5px; color: var(--muted); }
+/* what he works on, as small tags (they wrap without leaving a separator at the start of a line); then three chips,
+   each a link to its card */
+.welcome .keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 11px; letter-spacing: 0.02em; color: var(--ink); }
+.welcome .keys li { padding: 3px 8px; border-radius: 999px; background: var(--chip-bg); }
+.welcome .feat { margin: 0 0 20px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.welcome .feat a { display: block; padding: 9px 22px 9px 12px; position: relative; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); border-left: 4px solid var(--c); }
+.welcome .feat a::after { content: '→'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.welcome .feat a:hover { background: var(--chip-bg); }
+.welcome .feat b { display: block; font-size: 14px; font-weight: 600; }
+.welcome .feat span { display: block; margin-top: 1px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .welcome .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .welcome .actions > * { font: 500 14px var(--sans); color: var(--ink); text-decoration: none; padding: 10px 14px; cursor: pointer;
                       background: var(--panel); border: 1.5px solid var(--ink); border-radius: 999px; }
@@ -229,6 +245,8 @@ body.card-open .endcard { left: calc((100% - var(--card-w) - 24px) / 2); width: 
 .noscript a { color: var(--ink); }
 @media (max-width: 720px) {
   .welcome h1 { font-size: 28px; }
+  .welcome { padding: 22px 20px 20px; }
+  .welcome .feat { margin-bottom: 16px; }
   .endcard, body.card-open .endcard { left: 50%; top: auto; bottom: calc(max(var(--drawer-h, 0px), 64px) + 8px); width: calc(100% - 24px); }
 }
 @media (prefers-reduced-motion: reduce) { #app { transition: none; } }

@@ -5,7 +5,7 @@ import { projectsAt, laneProjects, stagesOfProject, spanLabel, noteFor, nextStag
 
 test('projectsAt syn lists the five chips that reached synthesis', () =>
   assert.deepEqual(projectsAt('syn').map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'croc']));
-test('projectsAt fpga', () => assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'genesys', 'fpga-game']));
+test('projectsAt fpga', () => assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'fpga-game']));
 test('laneProjects are the seven multi-stage chips, then the three tools that stop at a branch', () =>
   assert.deepEqual(laneProjects().map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'triopt', 'trails', 'mbist']));
 // Eric, 2026-12-08: these three did not include architecture work
@@ -19,7 +19,7 @@ test('a project can stop at branches: the memory tool goes AUTO, RTL, BIST', () 
   assert.equal(spanLabel('mbist'), 'AUTO → RTL → BIST');   // a path that begins on a branch names every stop
   assert.deepEqual(projectsAt('auto').map(p => p.id), ['triopt', 'trails', 'mbist']); assert.deepEqual(projectsAt('bist').map(p => p.id), ['mbist']);
   assert.ok(projectsAt('rtl').some(p => p.id === 'mbist'));
-  assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'genesys', 'fpga-game']);
+  assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'fpga-game']);
 });
 // Eric, 2026-12-08: TriOpt and Trails are projects of their own, each from the Architecture stage up the automation branch
 test('TriOpt and Trails each go from ARCH to the AUTO branch', () => {
@@ -30,12 +30,12 @@ test('stagesOfProject puts fpga after verif', () =>
   assert.deepEqual(stagesOfProject('bci'), ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']));
 test('spanLabel', () => {
   assert.equal(spanLabel('gcn'), 'ARCH → T/O'); assert.equal(spanLabel('bci'), 'ARCH → T/O + FPGA');
-  assert.equal(spanLabel('attn'), 'RTL → PnR'); assert.equal(spanLabel('genesys'), 'ARCH → VERIF + FPGA');
+  assert.equal(spanLabel('attn'), 'RTL → PnR'); assert.equal(spanLabel('genesys'), 'ARCH → VERIF');
   assert.equal(spanLabel('mips'), 'RTL'); assert.equal(spanLabel('fpga-game'), 'FPGA');
 });
 test('noteFor falls back to summary', () => {
-  assert.equal(noteFor('demod', 'pnr'), PROJECTS.demod.notes.pnr);
-  assert.equal(noteFor('demod', 'syn'), PROJECTS.demod.summary);
+  assert.equal(noteFor('gcn', 'tapeout'), PROJECTS.gcn.notes.tapeout);
+  assert.equal(noteFor('gcn', 'syn'), PROJECTS.gcn.summary);
 });
 test('next/prev walk the main road; a branch hangs off its stage', () => {
   assert.equal(nextStage('verif'), 'syn'); assert.equal(prevStage('arch'), 'start'); assert.equal(prevStage('start'), null); assert.equal(nextStage('start'), 'arch'); assert.equal(stageLabel('start'), 'About me'); assert.equal(nextStage('tapeout'), null);

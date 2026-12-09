@@ -273,6 +273,7 @@ function pickStation(ray) {
 const intro = createIntro(document.getElementById('intro'), {
   onStart: () => navigate({ view: 'stage', id: 'arch' }),
   onBrowse: () => navigate({ view: 'projects' }),
+  onOpen: id => navigate({ view: 'project', id }),
 });
 const endCard = createEndCard(document.getElementById('endcard'), {
   onWalkAgain: () => navigate({ view: 'stage', id: 'arch' }),

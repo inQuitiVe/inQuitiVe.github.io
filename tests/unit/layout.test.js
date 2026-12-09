@@ -27,17 +27,16 @@ test('no footprint overlaps another, the road or a lane, and all stay on the die
 test('laneRanges', () => {
   const d = laneRanges(road, 'attn'); near(d.main[0], 60.137); near(d.main[1], road.stationAt.pnr.s); assert.equal(d.spur, null);
   assert.equal(laneRanges(road, 'dpsa').main, null);   // one stage: no lane
-  const g = laneRanges(road, 'genesys'); near(g.main[1], 140.905); assert.deepEqual(g.spur, [0, 8.5]);
+  const g = laneRanges(road, 'genesys'); near(g.main[1], road.stationAt.verif.s); assert.equal(g.spur, null);   // ends at Verification, no FPGA stop
+  const b = laneRanges(road, 'bci'); near(b.main[1], road.stationAt.tapeout.s); assert.deepEqual(b.spur, [0, 8.5]);
   assert.equal(laneRanges(road, 'mips').main, null);
 });
 
 test('the FPGA branch leaves on the side the lanes run on, so a lane turns up it where the two meet', () => {
-  const off = laneOffset(2), g = laneRanges(road, 'genesys', off);   // its last stage is Verification, before the branch
-  near(g.main[1], road.join.fpga - off); near(g.spur[0], off); near(g.spur[1], 8.5);
-  const a = offsetPoint(road.main, g.main[1], off), b = offsetPoint(road.fpga, g.spur[0], off);
+  const off = laneOffset(2), all = laneRanges(road, 'bci', off);   // a lane that goes on to Synthesis keeps going, and branches at the corner
+  near(all.main[1], road.stationAt.tapeout.s); near(all.spur[0], off); near(all.spur[1], 8.5);
+  const a = offsetPoint(road.main, road.join.fpga - off, off), b = offsetPoint(road.fpga, all.spur[0], off);
   near(a.x, b.x); near(a.z, b.z);   // the corner is one point
-  const all = laneRanges(road, 'bci', off);   // a lane that goes on to Synthesis keeps going, and still branches at the same corner
-  near(all.main[1], road.stationAt.tapeout.s); near(all.spur[0], off);
 });
 
 test('every building stands on the far side of its road, so it never hides the walker from the camera', () => {

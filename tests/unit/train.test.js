@@ -23,10 +23,10 @@ test('a line through the FPGA branch goes up the branch and comes back down to c
   for (const s of r.stops.filter(x => x.id !== 'fpga')) { const p = routeAt(road, r, s.d), q = road.main.pointAt(road.stationAt[s.id].s); near(Math.hypot(p.x - q.x, p.z - q.z), laneOffset(0)); }
 });
 
-test('a line that ends at the FPGA branch stops there; one with no branch is a single stretch', () => {
-  const g = lineRoute(road, 'genesys', laneOffset(4));
-  assert.deepEqual(g.stops.map(s => s.id), ['arch', 'rtl', 'verif', 'fpga']);
-  assert.deepEqual(g.pieces.map(p => p.track), ['main', 'fpga']); continuous(g); near(g.stops.at(-1).d, g.length);
+test('a line with no branch is a single stretch that ends at its last stop', () => {
+  const g = lineRoute(road, 'genesys', laneOffset(4));   // Eric, 2026-12-09: GeneSys ends at Verification, with no FPGA stop
+  assert.deepEqual(g.stops.map(s => s.id), ['arch', 'rtl', 'verif']);
+  assert.deepEqual(g.pieces.map(p => p.track), ['main']); continuous(g); near(g.stops.at(-1).d, g.length);
   const a = lineRoute(road, 'attn', laneOffset(2));
   assert.deepEqual(a.stops.map(s => s.id), ['rtl', 'verif', 'syn', 'pnr']); assert.equal(a.pieces.length, 1);
   assert.equal(lineRoute(road, 'mips', 0), null);
