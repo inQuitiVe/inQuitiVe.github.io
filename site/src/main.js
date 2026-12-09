@@ -6,6 +6,7 @@ import { footprintRect } from './lib/layout.js';
 import { createViewport } from './world/viewport.js';
 import { createCameraRig } from './world/camera.js';
 import { createZoom } from './world/zoom.js';
+import { createPan } from './world/pan.js';
 import { createDie } from './world/die.js';
 import { createRoadMesh } from './world/roadMesh.js';
 import { createStationLabel } from './world/labels.js';
@@ -89,14 +90,20 @@ const person = createPerson();
 viewport.scene.add(person.group);
 const rig = createCameraRig(viewport, road, labelBoxes);
 createZoom(document.getElementById('app'), (factor, x, y) => rig.zoomBy(factor, x, y));
+createPan(document.getElementById('app'), (x0, y0, x1, y1) => rig.panBy(x0, y0, x1, y1));
+// shown while the follow view has been dragged off the walker
+const recentre = document.getElementById('recentre');
+recentre.addEventListener('click', () => rig.recentre());
 
 let tapeoutVisit = 0; // arrivals at tape-out so far: only the latest one may go on to the finale
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
-  onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); },
+  // setting off brings the camera back to the walker, wherever the view was dragged to
+  onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); rig.recentre(); },
   onPass: id => toast(`Passing ${stageLabel(id)}`),
   onPick: ray => pickStation(ray),
   // walked: the walker stepped into the ring on their own (WASD, click-to-walk) rather than at the end of a road trip
   onArrive: (id, { walked }) => {
+    rig.recentre(); // and so does arriving: the station is what there is to see now
     // walking into a ring makes that stage the address, without adding to the history
     if (walked) { route = { view: 'stage', id }; history.replaceState(null, '', formatRoute(route)); stepper.setCurrent(id); lanes.highlight(null); }
     // the stage card opens now, if this is still the stage being asked for (a trip can outlast a change of mind)
@@ -210,6 +217,8 @@ function apply(r, { lane = null, stay = false } = {}) {
   if (r.view === 'overview') {
     card.hide(); setCardOpen(false); lanes.highlight(null);
     if (!stay) { leaveFinale(); overview(); }
+    // a card closed over the finished finale: the wafer is still the picture, so the card that says what next stays with it
+    else if (finaleView === 'finale-done') endCard.show();
     return;
   }
   if (r.view === 'stage') {
@@ -291,6 +300,7 @@ viewport.renderer.setAnimationLoop(() => {
   props.update(raw);
   viewport.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
+  if (recentre.hidden === rig.detached) recentre.hidden = !rig.detached;
   viewport.render();
   if (++frames === 2) { resolveReady(); document.documentElement.classList.add('ready'); }
 });
@@ -300,7 +310,7 @@ if (TEST) {
     ready,
     state: () => {
       const s = controls.state;
-      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount, cardOpen: card.open, zoom: rig.zoom };
+      return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount, cardOpen: card.open, zoom: rig.zoom, detached: rig.detached };
     },
     travelTo: travel,
     setSpeed: k => { speed = k; },

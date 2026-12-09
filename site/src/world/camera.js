@@ -1,4 +1,5 @@
-// Camera rig: a framed overview of the whole die, or a smooth follow of the person; either can be zoomed.
+// Camera rig: a framed overview of the whole die, or a smooth follow of the person; either can be zoomed, and slid
+// about by dragging.
 import * as THREE from 'three';
 
 // steeper on portrait screens so the die fills more of the height
@@ -20,6 +21,9 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
   // the follow zoom is kept from station to station; the overview's zoom and pan last until the overview is asked for again
   let followZoom = 1, overviewZoom = 1;
   const pan = new THREE.Vector3();
+  // the follow view dragged off the walker: the ground point it looks at instead, until it is sent back to them
+  let free = null;
+  const hit2 = new THREE.Vector3();
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
 
   // the camera's view offset already centres the picture in the space left of the card; this keeps the framing inside it too
@@ -61,7 +65,8 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
     // far enough back to see the station's building, aimed a little past the walker towards it;
     // zooming in closes on the walker rather than on that point
     const k = innerWidth <= 720 ? 1.4 : 1;
-    goalLook.set(target.x, 1.5, target.z - 3 / Math.max(followZoom, 1));
+    if (free) goalLook.set(free.x, 1.5, free.z);
+    else goalLook.set(target.x, 1.5, target.z - 3 / Math.max(followZoom, 1));
     goalPos.set(0, 31 * k - 1.5, 30 * k).divideScalar(followZoom).add(goalLook);
   }
 
@@ -85,10 +90,41 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
     const f = overviewZoom / z;
     pan.set(g.x + (goalLook.x - g.x) * f - overviewLook.x, 0, g.z + (goalLook.z - g.z) * f - overviewLook.z);
     overviewZoom = z;
-    // the pan has no room left at 1x, so zooming all the way out always ends on the fitted overview
-    const { x0, x1, z0, z1 } = road.bounds, room = (1 - 1 / z) / 2;
+    clampPan();
+  }
+
+  // the pan has no room left at 1x, so zooming all the way out always ends on the fitted overview
+  function clampPan() {
+    const { x0, x1, z0, z1 } = road.bounds, room = (1 - 1 / overviewZoom) / 2;
     pan.x = clamp(pan.x, (x0 - x1) * room, (x1 - x0) * room);
     pan.z = clamp(pan.z, (z0 - z1) * room, (z1 - z0) * room);
+  }
+
+  function groundAt(px, py, out) {
+    ray.setFromCamera(ndc.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1), camera);
+    return ray.ray.intersectPlane(ground, out);
+  }
+
+  // Slides the view so that the ground under (x0, y0) on screen comes under (x1, y1). The camera only ever translates,
+  // so it moves by the distance between those two spots, at once rather than easing: the picture stays under the finger.
+  function panBy(x0, y0, x1, y1) {
+    if (mode === 'hold') return;
+    camera.updateMatrixWorld();
+    if (!groundAt(x0, y0, hit) || !groundAt(x1, y1, hit2)) return;
+    const { x0: bx0, x1: bx1, z0: bz0, z1: bz1 } = road.bounds;
+    let dx = hit.x - hit2.x, dz = hit.z - hit2.z;
+    if (mode === 'overview') {
+      const px = pan.x, pz = pan.z;
+      pan.x += dx; pan.z += dz; clampPan();
+      dx = pan.x - px; dz = pan.z - pz;
+    } else {
+      // the view lets go of the walker where it is now, and may look anywhere on the die
+      free ??= new THREE.Vector3(look.x, 0, look.z);
+      const fx = free.x, fz = free.z;
+      free.x = clamp(fx + dx, bx0, bx1); free.z = clamp(fz + dz, bz0, bz1);
+      dx = free.x - fx; dz = free.z - fz;
+    }
+    camera.position.x += dx; camera.position.z += dz; look.x += dx; look.z += dz;
   }
 
   return {
@@ -101,8 +137,12 @@ export function createCameraRig(viewport, road, getLabelBoxes) {
       if (mode === 'follow') followZoom = clamp(followZoom * factor, ...FOLLOW_ZOOM);
       else zoomOverview(factor, px, py);
     },
+    panBy,
+    // true while the follow view has been dragged off the walker
+    get detached() { return mode === 'follow' && !!free; },
+    recentre() { free = null; },
     overview() { mode = 'overview'; overviewZoom = 1; pan.set(0, 0, 0); computeOverview(); },
-    follow() { mode = 'follow'; },
+    follow() { mode = 'follow'; free = null; },
     // 'hold': someone else (the finale) drives the camera through setPose, keeping the look target in step
     hold() { mode = 'hold'; },
     setPose(pos, at) { camera.position.copy(pos); look.copy(at); camera.lookAt(look); },

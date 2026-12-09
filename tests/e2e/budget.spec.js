@@ -17,8 +17,16 @@ test('a still of the overview stands in until the 3D view is ready, then goes', 
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => {
     const el = document.elementFromPoint(40, 150);                    // clear of the nav, the name card and the stepper
-    return el?.className + ' ' + getComputedStyle(el).backgroundImage.includes('assets/poster.webp');
+    return el?.className + ' ' + /assets\/poster(-portrait)?\.webp/.test(getComputedStyle(el).backgroundImage);
   })).toBe('poster true');
+  // The still is framed like the overview it stands in for: it fills the screen nearly whole. (A wide still on a
+  // phone would be cropped to its middle, and the die would jump in size as the 3D view took over.)
+  const shown = await page.evaluate(async () => {
+    const img = new Image(); img.src = getComputedStyle(document.querySelector('.poster')).backgroundImage.slice(5, -2); await img.decode();
+    const k = Math.max(innerWidth / img.naturalWidth, innerHeight / img.naturalHeight); // background-size: cover
+    return (innerWidth / k / img.naturalWidth) * (innerHeight / k / img.naturalHeight);
+  });
+  expect(shown).toBeGreaterThan(0.9);
   await page.unroute('**/src/main.js');
   await open(page);
   await expect(page.locator('.poster')).toBeHidden();
