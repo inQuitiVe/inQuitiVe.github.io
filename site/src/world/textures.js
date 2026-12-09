@@ -2,130 +2,204 @@
 import { P, canvasTex, css } from './kit.js';
 import { stageById } from '../lib/content.js';
 import { BUBBLE, LOBES, TRAIL, BOLD, boldFont } from '../lib/bubble.js';
+import { RTL_LINES, wave, NETLIST, SCHEMATIC, LAYOUT, CHECKS, GEN, FONT_MIN, MARCH, march, dies } from '../lib/thought.js';
 
 const W = 420, H = 270;
 const cache = new Map();
+const FONT = `600 ${FONT_MIN}px "IBM Plex Mono", monospace`;   // one size of lettering throughout: the smallest that reads
+const M1 = '#5f8fc9', M2 = '#e08a52', GOOD = '#4f9a6b', BAD = css(P.bad);
+const KEYWORDS = new Set(['always_ff', 'posedge', 'if', 'else']);
+const NAME = { XOR2: 'XOR', AND2: 'AND', OR2: 'OR', DFF: 'DFF' };
 
+function say(g, s, x, y, { align = 'left', color = P.ink, alpha = 1 } = {}) {
+  g.font = FONT; g.textAlign = align; g.fillStyle = color; g.globalAlpha = alpha;
+  g.fillText(s, x, y);
+  g.globalAlpha = 1; g.textAlign = 'left';
+}
 function frame(g, title, accent) {
   g.fillStyle = P.paper; g.fillRect(0, 0, W, H);
-  g.fillStyle = accent; g.fillRect(16, 18, 12, 12);
-  g.fillStyle = P.ink; g.font = '600 17px "IBM Plex Mono"'; g.fillText(title, 36, 30);
-  g.strokeStyle = P.ink; g.fillStyle = P.ink; g.lineWidth = 2.4;
+  g.fillStyle = accent; g.fillRect(14, 15, 16, 16);
+  say(g, title, 40, 32);
+  g.strokeStyle = P.ink; g.fillStyle = P.ink; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
+}
+const line = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+function arrow(g, pts, color = P.ink, head = 10) {
+  g.strokeStyle = color; line(g, pts);
+  const [x1, y1] = pts.at(-1), [x0, y0] = pts.at(-2), t = Math.atan2(y1 - y0, x1 - x0);
+  g.fillStyle = color; g.beginPath(); g.moveTo(x1, y1);
+  for (const d of [-0.45, 0.45]) g.lineTo(x1 - head * Math.cos(t + d), y1 - head * Math.sin(t + d));
+  g.closePath(); g.fill();
+}
+function tick(g, x, y, s, color) { g.strokeStyle = color; g.lineWidth = 3; line(g, [[x, y + s * 0.5], [x + s * 0.36, y + s * 0.86], [x + s, y + s * 0.08]]); }
+
+// the gates, drawn the usual way; `c` is a cell of the drawing: its box and its pins
+const SYMBOL = {
+  AND2(g, { x, y, w, h }) { const r = h / 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w - r, y); g.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); g.lineTo(x, y + h); g.closePath(); },
+  OR2(g, { x, y, w, h }) {
+    g.beginPath(); g.moveTo(x - 2, y); g.quadraticCurveTo(x + w * 0.62, y, x + w, y + h / 2);
+    g.quadraticCurveTo(x + w * 0.62, y + h, x - 2, y + h); g.quadraticCurveTo(x + 9, y + h / 2, x - 2, y); g.closePath();
+  },
+  XOR2(g, c) { SYMBOL.OR2(g, c); },
+  DFF(g, { x, y, w, h }) { g.beginPath(); g.rect(x, y, w, h); },
+};
+function symbol(g, c, accent) {
+  SYMBOL[c.type](g, c);
+  g.fillStyle = P.paper; g.fill(); g.globalAlpha = 0.22; g.fillStyle = accent; g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = P.ink; g.stroke();
+  if (c.type === 'XOR2') { g.beginPath(); g.moveTo(c.x - 10, c.y); g.quadraticCurveTo(c.x + 1, c.y + c.h / 2, c.x - 10, c.y + c.h); g.stroke(); }
+  if (c.type === 'DFF') { const [x, y] = c.pins.CK; line(g, [[x, y - 8], [x + 11, y], [x, y + 8]]); }   // the clock input's wedge
+}
+
+// The six cells in their two rows and the wiring between them, from lib/thought.js. `k` dims it; `labels` names the cells.
+function layout(g, { k = 1, labels = true } = {}) {
+  const L = LAYOUT, alpha = v => { g.globalAlpha = v * k; };
+  g.lineCap = 'butt';
+  for (const r of L.rows) { alpha(0.5); g.fillStyle = M1; g.fillRect(14, r.y, 392, L.rail); g.fillRect(14, r.y + r.h - L.rail, 392, L.rail); }
+  for (const c of L.cells) {
+    const r = L.rows[c.row], top = r.y + L.rail, h = r.h - 2 * L.rail, low = r.pin > r.y + r.h / 2;   // low: its pins are at the bottom
+    alpha(0.08); g.fillStyle = P.ink; g.fillRect(c.x, top, c.w, h);
+    alpha(1); g.strokeStyle = P.ink; g.lineWidth = 1.2; g.strokeRect(c.x, top, c.w, h);
+    g.fillStyle = M1; for (const x of Object.values(c.pins)) g.fillRect(x - 6, r.pin - 6, 12, 12);
+    if (labels) say(g, NAME[NETLIST.cells.find(n => n.id === c.id).type], c.x + c.w / 2, low ? top + 24 : top + h - 6, { align: 'center', alpha: 0.8 * k });
+  }
+  alpha(1); g.lineWidth = 3.4;
+  for (const layer of ['M1', 'M2']) {
+    g.strokeStyle = layer === 'M1' ? M1 : M2;
+    for (const r of L.routes) for (const s of r.segs) if (s.layer === layer) line(g, [[s.x0, s.y0], [s.x1, s.y1]]);
+  }
+  g.fillStyle = P.ink; for (const r of L.routes) for (const v of r.vias) g.fillRect(v.x - 3.5, v.y - 3.5, 7, 7);
+  g.globalAlpha = 1; g.lineCap = 'round';
 }
 
 const DRAW = {
+  // a, b into a multiplier, the product into an adder, the sum into a register that feeds the adder again
   arch(g, a) {
     frame(g, 'BLOCK DIAGRAM', a);
-    const blk = (x, y, w, h, t, hot) => {
-      g.lineWidth = hot ? 3.2 : 2.2; g.strokeStyle = hot ? a : P.ink; g.strokeRect(x, y, w, h);
-      g.fillStyle = P.ink; g.font = '500 15px "IBM Plex Mono"'; g.fillText(t, x + 10, y + h / 2 + 5);
-    };
-    blk(24, 60, 120, 70, 'DMA'); blk(24, 160, 120, 70, 'NoC');
-    blk(186, 60, 210, 70, 'BUFFER', true); blk(186, 160, 210, 70, 'PE ARRAY', true);
-    const arrow = (x0, y0, x1, y1, hot) => {
-      g.strokeStyle = hot ? a : P.ink; g.lineWidth = hot ? 3.2 : 2;
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-      const ang = Math.atan2(y1 - y0, x1 - x0);
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 10 * Math.cos(ang - 0.4), y1 - 10 * Math.sin(ang - 0.4));
-      g.lineTo(x1 - 10 * Math.cos(ang + 0.4), y1 - 10 * Math.sin(ang + 0.4)); g.closePath(); g.fillStyle = hot ? a : P.ink; g.fill();
-    };
-    arrow(144, 95, 184, 95, true); arrow(291, 130, 291, 158, true); arrow(84, 130, 84, 158); arrow(144, 195, 184, 195);
+    say(g, 'a', 14, 118); say(g, 'b', 14, 154);
+    arrow(g, [[36, 110], [70, 110]]); arrow(g, [[36, 146], [70, 146]]);
+    g.strokeStyle = P.ink; g.strokeRect(72, 92, 60, 72); line(g, [[90, 116], [114, 140]]); line(g, [[114, 116], [90, 140]]);
+    arrow(g, [[132, 128], [170, 128]]);
+    g.strokeStyle = P.ink; g.beginPath(); g.arc(202, 128, 30, 0, Math.PI * 2); g.stroke(); line(g, [[188, 128], [216, 128]]); line(g, [[202, 114], [202, 142]]);
+    arrow(g, [[232, 128], [268, 128]]);
+    g.lineWidth = 2.6; g.strokeStyle = a; g.strokeRect(270, 92, 80, 72); line(g, [[280, 164], [289, 152], [298, 164]]);
+    say(g, 'acc', 310, 136, { align: 'center' });
+    g.lineWidth = 2; arrow(g, [[350, 128], [408, 128]]);
+    g.lineWidth = 2.6; arrow(g, [[378, 128], [378, 64], [202, 64], [202, 96]], a); dot(g, 378, 128, 5);
+    g.lineWidth = 2; say(g, 'en', 310, 226, { align: 'center' }); arrow(g, [[310, 200], [310, 166]]);
   },
+  // the block that does the work, as it is written
   rtl(g, a) {
     frame(g, 'RTL', a);
-    const lines = [[['always', a], [' @(posedge clk)', P.ink]], [['  if', a], [' (valid)', P.ink]], [['    acc <= acc + a*b;', P.ink]],
-      [['  else', a], [" acc <= '0;", P.ink]], [['assign', a], [' y = acc[15:0];', P.ink]]];
-    g.font = '500 18px "IBM Plex Mono"';
-    lines.forEach((ln, i) => {
-      let x = 50; g.globalAlpha = 0.45; g.fillStyle = P.ink; g.fillText(String(i + 1), 20, 76 + i * 38); g.globalAlpha = 1;
-      ln.forEach(([t, col]) => { g.fillStyle = col; g.fillText(t, x, 76 + i * 38); x += g.measureText(t).width; });
+    RTL_LINES.forEach((ln, i) => {
+      let x = 24;
+      for (const part of ln.split(/\b(always_ff|posedge|if|else)\b/)) {
+        if (!part) continue;
+        say(g, part, x, 96 + i * 48, { color: KEYWORDS.has(part) ? a : P.ink });
+        x += g.measureText(part).width;
+      }
     });
   },
+  // four cycles: the inputs change after one rising edge and are taken at the next, where acc takes its new value
   verif(g, a) {
     frame(g, 'WAVEFORM', a);
-    g.font = '500 14px "IBM Plex Mono"'; ['clk', 'valid', 'out', 'expect'].forEach((s, i) => g.fillText(s, 16, 78 + i * 46));
-    const sq = (y, pat) => { g.beginPath(); let x = 86; pat.forEach(b => { g.lineTo(x, b ? y - 12 : y + 12); x += 26; g.lineTo(x, b ? y - 12 : y + 12); }); g.stroke(); };
-    g.lineWidth = 2; g.strokeStyle = P.ink;
-    sq(72, Array.from({ length: 12 }, (_, i) => i % 2)); sq(118, [0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1]);
-    const bus = (y, vals, bad) => vals.forEach((v, i) => {
-      const x = 86 + i * 52; g.strokeStyle = i === bad ? css(P.bad) : P.ink;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y - 12); g.lineTo(x + 46, y - 12); g.lineTo(x + 52, y); g.lineTo(x + 46, y + 12); g.lineTo(x + 6, y + 12); g.closePath(); g.stroke();
-      g.fillStyle = i === bad ? css(P.bad) : P.ink; g.fillText(v, x + 14, y + 5);
-    });
-    bus(164, ['3A', '7F', 'C2', 'A0', '6D', '2C'], 3); bus(210, ['3A', '7F', 'C2', 'A1', '6D', '2C']);
-    g.fillStyle = css(P.bad); g.font = '600 14px "IBM Plex Mono"'; g.fillText('✕ mismatch', 250, 252);
+    const w = wave(), X0 = 72, C = 72, XE = 408, edge = i => X0 + C * (i + 1), Y = { clk: 78, en: 126, ab: 174, acc: 222 }, A = 13;
+    [['clk', Y.clk], ['en', Y.en], ['a·b', Y.ab], ['acc', Y.acc]].forEach(([s, y]) => say(g, s, 12, y + 8));
+    g.strokeStyle = P.ink; g.globalAlpha = 0.28; g.lineWidth = 1; w.forEach((_, i) => line(g, [[edge(i), 58], [edge(i), 244]])); g.globalAlpha = 1;
+    g.lineWidth = 2; g.lineJoin = 'miter';
+    const clk = [];
+    for (let x = X0; x < XE; x += C) clk.push([x, Y.clk + A], [x, Y.clk - A], [Math.min(x + C / 2, XE), Y.clk - A], ...(x + C / 2 < XE ? [[x + C / 2, Y.clk + A], [Math.min(x + C, XE), Y.clk + A]] : []));
+    line(g, clk);
+    const en = [], level = v => Y.en + (v ? -A : A);
+    w.forEach((c, i) => en.push([X0 + C * i, level(c.en)], [edge(i), level(c.en)]));
+    line(g, [...en, [edge(w.length - 1), level(0)], [XE, level(0)]]);
+    const bus = (y, x0, x1, s, color, alpha = 1) => {
+      g.strokeStyle = color; g.globalAlpha = alpha;
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 6, y - A); g.lineTo(x1 - 6, y - A); g.lineTo(x1, y); g.lineTo(x1 - 6, y + A); g.lineTo(x0 + 6, y + A); g.closePath(); g.stroke();
+      say(g, s, (x0 + x1) / 2, y + 8, { align: 'center', alpha });
+    };
+    w.forEach((c, i) => bus(Y.ab, X0 + C * i, edge(i), `${c.a}·${c.b}`, P.ink, c.en ? 1 : 0.4));   // a product that is not taken is drawn faint
+    g.strokeStyle = P.ink; line(g, [[edge(w.length - 1), Y.ab], [XE, Y.ab]]);
+    const held = [{ x0: X0, x1: edge(0), v: 0 }];                                                // acc: one span for as long as it holds a value
+    w.forEach((c, i) => { const x1 = i + 1 < w.length ? edge(i + 1) : XE, last = held.at(-1); if (last.v === c.acc) last.x1 = x1; else held.push({ x0: edge(i), x1, v: c.acc }); });
+    for (const h of held) bus(Y.acc, h.x0, h.x1, String(h.v), a);
+    g.lineJoin = 'round'; tick(g, 374, 10, 26, GOOD);
   },
+  // the netlist of lib/thought.js as gates: a full adder and the flip-flop that holds its sum
   syn(g, a) {
-    frame(g, 'NETLIST', a);
-    const gate = (x, y) => { g.beginPath(); g.moveTo(x, y - 16); g.lineTo(x + 18, y - 16); g.arc(x + 18, y, 16, -Math.PI / 2, Math.PI / 2); g.lineTo(x, y + 16); g.closePath(); g.stroke(); };
-    const cols = [70, 190, 310], rows = [[90, 150, 210], [120, 190], [155]];
-    cols.forEach((x, ci) => rows[ci].forEach(y => {
-      gate(x, y);
-      g.beginPath(); g.moveTo(x - 30, y - 8); g.lineTo(x, y - 8); g.moveTo(x - 30, y + 8); g.lineTo(x, y + 8); g.stroke();
-      if (ci < 2) { const ny = rows[ci + 1][Math.min(rows[ci].indexOf(y), rows[ci + 1].length - 1)]; g.beginPath(); g.moveTo(x + 34, y); g.lineTo(x + 60, y); g.lineTo(x + 60, ny - 8); g.lineTo(cols[ci + 1] - 30, ny - 8); g.stroke(); }
-    }));
-    g.beginPath(); g.moveTo(344, 155); g.lineTo(400, 155); g.stroke();
+    frame(g, 'ONE BIT OF THE ADDER', a);
+    const { cells, ports, wires } = SCHEMATIC;
+    for (const w of wires) { g.strokeStyle = P.ink; w.lines.forEach(l => line(g, l)); g.fillStyle = P.ink; w.dots.forEach(([x, y]) => dot(g, x, y, 4.5)); }
+    for (const c of Object.values(cells)) symbol(g, c, a);
+    for (const n of NETLIST.inputs) say(g, n, ports[n][0] - 6, ports[n][1] + 8, { align: 'right' });
+    say(g, 'q', ports.q[0] - 12, ports.q[1] - 8); say(g, 'cout', 416, ports.cout[1] - 10, { align: 'right' });
   },
-  pnr(g, a) { layout(g, a, 'LAYOUT'); },
+  pnr(g, a) {
+    frame(g, 'LAYOUT', a);
+    g.fillStyle = M1; g.fillRect(236, 19, 24, 9); say(g, 'M1', 266, 32);
+    g.fillStyle = M2; g.fillRect(318, 19, 24, 9); say(g, 'M2', 348, 32);
+    layout(g);
+  },
+  // the same layout, checked: the four things sign-off looks at, each ticked. No figures: none have been computed
   signoff(g, a) {
-    layout(g, a, 'SIGNED OFF');
-    g.save(); g.translate(318, 176); g.rotate(-0.2);
-    g.strokeStyle = a; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 50, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(-22, 2); g.lineTo(-6, 18); g.lineTo(24, -16); g.stroke();
-    g.restore();
+    frame(g, 'SIGN-OFF', a);
+    layout(g, { k: 0.4, labels: false });
+    g.fillStyle = P.paper; g.fillRect(204, 52, 204, 212); g.strokeStyle = P.ink; g.lineWidth = 1.6; g.strokeRect(204, 52, 204, 212);
+    CHECKS.forEach((s, i) => { const y = 84 + i * 50; tick(g, 222, y - 13, 26, GOOD); say(g, s, 264, y + 8); });
   },
+  // a wafer of whole dies, its notch at the bottom, one die picked out
   tapeout(g, a) {
     frame(g, 'WAFER', a);
-    const cx = W / 2, cy = 152, r = 100;
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
-    g.save(); g.beginPath(); g.arc(cx, cy, r - 4, 0, Math.PI * 2); g.clip();
-    g.lineWidth = 1; g.strokeStyle = 'rgba(42,46,51,0.35)';
-    for (let x = cx - r; x < cx + r; x += 22) for (let y = cy - r; y < cy + r; y += 22) g.strokeRect(x + 1, y + 1, 20, 20);
-    g.fillStyle = a; g.fillRect(cx + 1, cy - 21, 20, 20);
-    g.restore();
-  },
-  auto(g, a) {
-    frame(g, 'SPEC IN, DESIGN OUT', a);
-    g.lineWidth = 2.4; g.strokeStyle = P.ink; g.strokeRect(34, 84, 84, 112);
-    g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(46, 104 + i * 18); g.lineTo(i === 4 ? 84 : 106, 104 + i * 18); g.stroke(); }
-    const arrow = x => { g.strokeStyle = P.ink; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, 140); g.lineTo(x + 34, 140); g.stroke();
-      g.fillStyle = P.ink; g.beginPath(); g.moveTo(x + 42, 140); g.lineTo(x + 30, 133); g.lineTo(x + 30, 147); g.closePath(); g.fill(); };
-    arrow(130); arrow(262);
-    g.save(); g.translate(216, 140); g.fillStyle = a;
-    for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.fillRect(-8, -44, 16, 18); }
-    g.beginPath(); g.arc(0, 0, 32, 0, Math.PI * 2); g.fill();
-    g.fillStyle = P.paper; g.beginPath(); g.arc(0, 0, 12, 0, Math.PI * 2); g.fill(); g.restore();
-    g.fillStyle = a; [[318, 152, 44], [366, 152, 44], [342, 104, 44]].forEach(([x, y, s]) => g.fillRect(x, y, s, s));
-    g.strokeStyle = P.paper; g.lineWidth = 2; [[318, 152, 44], [366, 152, 44], [342, 104, 44]].forEach(([x, y, s]) => g.strokeRect(x, y, s, s));
-  },
-  bist(g, a) {
-    frame(g, 'MEMORY SELF-TEST', a);
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
-      const x = 34 + c * 45, y = 62 + r * 46, bad = r === 2 && c === 3, todo = r === 3 && c < 5;
-      g.fillStyle = bad ? '#c9605c' : todo ? 'rgba(42,46,51,0.12)' : a; g.fillRect(x, y, 36, 36);
-      if (bad || todo) continue;
-      g.strokeStyle = P.paper; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 9, y + 19); g.lineTo(x + 16, y + 26); g.lineTo(x + 28, y + 11); g.stroke();
+    const cx = 210, cy = 154, R = 104, pitch = 22;
+    g.fillStyle = '#e2e6eb'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.strokeStyle = P.ink; g.stroke();
+    g.fillStyle = P.paper; g.beginPath(); g.moveTo(cx - 8, cy + R + 3); g.lineTo(cx, cy + R - 8); g.lineTo(cx + 8, cy + R + 3); g.closePath(); g.fill();
+    line(g, [[cx - 7, cy + R], [cx, cy + R - 8], [cx + 7, cy + R]]);
+    g.lineWidth = 1;
+    for (const d of dies(100, pitch)) {
+      const x = cx + d.x - pitch / 2 + 1, y = cy + d.y - pitch / 2 + 1, hot = d.x === pitch * 1.5 && d.y === -pitch / 2;
+      if (hot) { g.fillStyle = a; g.fillRect(x, y, pitch - 2, pitch - 2); }
+      g.globalAlpha = hot ? 1 : 0.5; g.strokeStyle = hot ? a : P.ink; g.strokeRect(x, y, pitch - 2, pitch - 2); g.globalAlpha = 1;
     }
   },
+  // the same unit, generated at three widths: each twice the size of the one before
+  auto(g, a) {
+    frame(g, 'GENERATOR', a);
+    say(g, 'mac #(W)', 18, 166); arrow(g, [[144, 158], [180, 158]]);
+    let x = 192;
+    for (const n of GEN) {
+      const s = 44 * Math.sqrt(n / GEN[0]), y = 212 - s;
+      g.globalAlpha = 0.25; g.fillStyle = a; g.fillRect(x, y, s, s); g.globalAlpha = 1; g.strokeStyle = a; g.lineWidth = 2.6; g.strokeRect(x, y, s, s);
+      say(g, String(n), x + s / 2, y + s / 2 + 8, { align: 'center' });
+      x += s + 14;
+    }
+  },
+  // a memory part way through a march test's ascending pass, "read 0, write 1": 1 behind the pointer, 0 ahead, one bad cell
+  bist(g, a) {
+    frame(g, 'MARCH TEST', a);
+    g.lineWidth = 1.8; line(g, [[202, 33], [202, 19]]); line(g, [[210, 33], [210, 19]]); line(g, [[195, 21], [206, 10], [217, 21]]);
+    say(g, '(r0,w1)', 226, 32);
+    const S = 40, PITCH = 46;
+    march(MARCH.cells, MARCH.ptr, MARCH.bad).forEach((c, i) => {
+      const x = 29 + (i % 8) * PITCH, y = 56 + Math.floor(i / 8) * PITCH;
+      g.fillStyle = c === 'bad' ? BAD : c === '1' ? a : 'rgba(42,46,51,0.1)'; g.fillRect(x, y, S, S);
+      if (c === 'bad') { g.strokeStyle = P.paper; g.lineWidth = 3; line(g, [[x + 11, y + 11], [x + 29, y + 29]]); line(g, [[x + 29, y + 11], [x + 11, y + 29]]); }
+      else say(g, c, x + S / 2, y + 28, { align: 'center', color: c === '1' ? P.paper : P.ink, alpha: c === '1' ? 1 : 0.55 });
+      if (i === MARCH.ptr) { g.strokeStyle = P.ink; g.lineWidth = 2.6; g.strokeRect(x - 3, y - 3, S + 6, S + 6); }
+    });
+  },
+  // a board running it: the last value of acc on its lamps, in binary
   fpga(g, a) {
-    frame(g, 'FPGA BOARD', a);
-    g.fillStyle = '#2e6b4a'; g.fillRect(40, 56, 340, 186);
-    g.fillStyle = '#1d2226'; g.fillRect(170, 104, 90, 90);
-    g.fillStyle = '#c9cfd4'; for (let i = 0; i < 8; i++) g.fillRect(70 + i * 34, 214, 20, 10);
-    ['#f5c84b', '#f5c84b', '#5fd38d', '#5fd38d'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(300 + i * 18, 80, 5, 0, Math.PI * 2); g.fill(); });
+    frame(g, 'FPGA', a);
+    const acc = wave().at(-1).acc, bits = acc.toString(2).padStart(5, '0');
+    g.fillStyle = '#2e6b4a'; g.fillRect(28, 50, 364, 208);
+    g.fillStyle = '#c9cfd4'; for (let i = 0; i < 6; i++) { g.fillRect(56, 112 + i * 15, 104, 6); g.fillRect(74 + i * 15, 94, 6, 104); }
+    g.fillStyle = '#1d2226'; g.fillRect(64, 102, 88, 88);
+    [...bits].forEach((b, i) => { g.fillStyle = b === '1' ? '#f7d154' : '#1c4631'; dot(g, 216 + i * 38, 112, 13); g.strokeStyle = '#143424'; g.lineWidth = 1.6; g.stroke(); });
+    say(g, `acc = ${acc}`, 200, 182, { color: '#eef3ee' });
+    g.fillStyle = '#c9cfd4'; for (let i = 0; i < 9; i++) g.fillRect(204 + i * 19, 218, 10, 20);
   },
 };
-
-function layout(g, a, title) {
-  frame(g, title, a);
-  g.lineWidth = 1; g.strokeStyle = 'rgba(42,46,51,0.2)';
-  for (let x = 20; x < W - 10; x += 20) { g.beginPath(); g.moveTo(x, 50); g.lineTo(x, H - 14); g.stroke(); }
-  g.fillStyle = 'rgba(42,46,51,0.12)'; g.strokeStyle = P.ink; g.lineWidth = 2;
-  [[40, 64, 120, 70], [190, 70, 90, 56], [60, 160, 90, 80], [300, 150, 90, 90]].forEach(([x, y, w, h]) => { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); });
-  g.lineWidth = 4;
-  g.strokeStyle = '#7398c6'; [[160, 100, 190], [150, 200, 300], [280, 98, 380]].forEach(([x0, y, x1]) => { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); });
-  g.strokeStyle = '#e19c6f'; [[240, 126, 200], [345, 110, 150]].forEach(([x, y0, y1]) => { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); });
-}
+export function drawThought(stageId, g) { DRAW[stageId](g, stageById(stageId).color); }
 
 // The stage's picture inside a thought bubble (lib/bubble.js has its shape): a cloud with an outline, the picture
 // masked to the cloud, and three small bubbles under it. Everything else is left clear. Drawn at twice the size, so
@@ -144,7 +218,7 @@ export function thoughtTexture(stageId) {
     g.fillStyle = OUTLINE; circles([...LOBES, ...TRAIL], BUBBLE.edge); g.fill();
     g.fillStyle = P.paper; circles([...LOBES, ...TRAIL]); g.rect(pic.x, pic.y, pic.w, pic.h); g.fill();
     g.save(); circles(LOBES); g.rect(pic.x, pic.y, pic.w, pic.h); g.clip();
-    g.translate(pic.x, pic.y); DRAW[stageId](bolder(g), stageById(stageId).color);
+    g.translate(pic.x, pic.y); drawThought(stageId, bolder(g));
     g.restore();
   }));
   return cache.get(stageId);
