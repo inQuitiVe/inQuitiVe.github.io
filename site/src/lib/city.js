@@ -7,7 +7,7 @@ import { ROAD_HALF, laneOffset, LANE_HALF } from './path.js';
 export const VIEW_SLOPE = 0.8;   // ground hidden behind a block, per unit of its height (the steepest camera is 52° up)
 export const PACKAGE = 6.5;      // how far the package reaches out past the die's edge
 const FINGER = 3.6;              // a bond wire lands this far outside the die
-const LANES = laneOffset(5) + LANE_HALF;
+const LANES = laneOffset(6) + LANE_HALF;
 const EDGE = 4.4, GAP = 0.7, PLOT = 1.5, WALK = 0.6;
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

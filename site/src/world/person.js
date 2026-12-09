@@ -1,9 +1,10 @@
 // The protagonist: a cartoon sea lion modelled on a soft toy: a dark slate plush coat all over, an upright
 // egg-shaped body with no neck to speak of, big round white eyes with large black pupils set wide on the head,
 // small round ears, a wide snout with a shiny black nose, and a pale tongue hanging out at one side.
-// The design's current form floats above the head as a card.
+// The design’s current form floats above the head in a thought bubble.
 import { THREE, P, mat, fuse } from './kit.js';
-import { artifactTexture } from './textures.js';
+import { thoughtTexture } from './textures.js';
+import { BUBBLE } from '../lib/bubble.js';
 
 const C = { coat: 0x4b5561, belly: 0x596571, flipper: 0x424b56, nose: 0x15171a, tongue: 0xdcc6e8, mouth: 0x2f363e };
 const GLOW = 0.3;                    // a little of its own light keeps the coat readable on the shaded side
@@ -94,23 +95,25 @@ export function createPerson() {
   // the design's current form floats just above the head, always upright and facing the camera; kept small and
   // low so it never covers the station's demo behind the walker
   const top = (HEAD_Y + HEAD_R) * SCALE + 0.12;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: artifactTexture('arch'), transparent: true, opacity: 0 }));
-  sprite.scale.set(2.4, 1.56, 1); sprite.center.set(0.5, 0); sprite.position.set(0, top + 0.3, 0);
+  // it is a thought bubble: the cloud and its small bubbles are in the picture, the rest of the picture is clear. The
+  // clear part is cut away rather than blended, so the bubble is drawn with the solid things and never sorts against
+  // the see-through lanes
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: thoughtTexture('arch'), transparent: false, alphaTest: 0.5, alphaToCoverage: true }));
+  sprite.scale.set(BUBBLE.w * BUBBLE.unit, BUBBLE.h * BUBBLE.unit, 1); sprite.center.set(0.5, 0); sprite.position.set(0, top, 0);
   root.add(sprite);
-  const tether = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, top, 0), new THREE.Vector3(0, top + 0.3, 0)]),
-    new THREE.LineDashedMaterial({ color: P.dark, dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0 }));
-  tether.computeLineDistances();
-  root.add(tether);
+  // nothing is carried yet: no thought, so no bubble is drawn at all
+  sprite.visible = false;
 
   let phase = 0, artifact = null, heading = 0, yaw = null, still = 0, clock = 0;
   const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k; // the short way round
   return {
     group: root,
     get artifact() { return artifact; },
+    get sign() { return sprite; },   // what floats over the head (for the tests)
     setArtifact(stageId) {
       artifact = stageId;
-      sprite.material.map = artifactTexture(stageId);
-      sprite.material.opacity = 1; tether.material.opacity = 0.7;
+      sprite.material.map = thoughtTexture(stageId);
+      sprite.visible = true;
       sprite.material.needsUpdate = true;
     },
     setHeading(h) { heading = h; if (yaw === null) { yaw = h; body.rotation.y = h; } },

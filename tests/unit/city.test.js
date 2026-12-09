@@ -9,7 +9,7 @@ const road = createRoad(), plots = STOPS.map(s => footprintRect(road, s.id)), bl
 const rect = b => ({ x0: b.x - b.w / 2, x1: b.x + b.w / 2, z0: b.z - b.d / 2, z1: b.z + b.d / 2 });
 const overlap = (a, b, m = 0) => a.x0 < b.x1 + m && b.x0 < a.x1 + m && a.z0 < b.z1 + m && b.z0 < a.z1 + m;
 // the strip beside a road that nothing may stand on or hide: the road itself, and on its right the lanes
-const LANES = laneOffset(5) + LANE_HALF, kept = (x, z) => road.tracks.some(t => { const n = roadSide(road[t], x, z); return n.d < (n.right ? LANES + 0.3 : ROAD_HALF + 0.4); });
+const LANES = laneOffset(6) + LANE_HALF, kept = (x, z) => road.tracks.some(t => { const n = roadSide(road[t], x, z); return n.d < (n.right ? LANES + 0.3 : ROAD_HALF + 0.4); });
 
 test('the die is built up like a city: many blocks of three kinds, the same every time', () => {
   assert.ok(blocks.length >= 45, `${blocks.length} blocks`);

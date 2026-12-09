@@ -85,11 +85,16 @@ test('each branch can be walked to: its card says which stage it leaves and what
   await open(page, '#auto');
   await expect(page.locator('#card h2')).toHaveText('Automation tools');
   await expect(page.locator('#card .kick')).toContainText('BRANCH OFF 01');
-  await expect(page.locator('#card [data-tool] .nm')).toHaveText(['Memory-selection tool', 'Architecture design-space exploration & visualizer']);
+  await expect(page.locator('#card [data-tool] .nm')).toHaveText(['Architecture design-space exploration & visualizer']);
+  // the memory tool is a project of its own here, with the way on to its next stop
+  await expect(page.locator('#card [data-project="mbist"] .nm')).toHaveText('Memory selection & MBIST generator');
+  await expect(page.locator('#card [data-project="mbist"]')).toContainText('AUTO → RTL → BIST');
+  await expect(page.locator('#card [data-project="mbist"]')).toContainText('Follow this tool → 02 RTL / HLS');
   await page.click('[data-step="bist"]');
   await expect(page.locator('#card h2')).toHaveText('Built-in self-test', { timeout: 20000 });
   await expect(page.locator('#card .kick')).toContainText('BRANCH OFF 02');
-  await expect(page.locator('#card [data-tool] .nm')).toHaveText(['BIST generator', 'TCAM BIST wrapper']);
+  await expect(page.locator('#card [data-tool] .nm')).toHaveText(['TCAM BIST wrapper']);
+  await expect(page.locator('#card [data-project="mbist"] .note')).toContainText('BIST groups');
   expect((await page.evaluate(() => __chipflow.state())).stageId).toBe('bist');
   await expect(page.locator('#card .pn button')).toHaveText(['← 02 RTL / HLS', '03 Verification →']);
 });

@@ -34,7 +34,7 @@ const viewport = (() => {
   try { return createViewport(document.getElementById('app')); } catch (e) { location.replace(`portfolio.html${location.hash}`); throw e; }
 })();
 const road = createRoad();
-const lanes = createLaneMeshes(road);
+const lanes = createLaneMeshes(road, { reducedMotion });
 const die = createDie(road), props = createProps(road, die, reducedMotion);
 viewport.scene.add(die, createRoadMesh(road), lanes.group, props.group);
 
@@ -181,6 +181,7 @@ viewport.onResize(() => {
 // ---------- routing: location.hash is the single source of truth ----------
 const CARD_W = 352 + 24, MIN_ROOM = 300;
 let route = { view: 'overview' };
+let calling;   // the stop the lit line's train was last seen at, so the card is told only when it changes
 let booting = true; // first load: a stage deep link starts at its station, and nothing eases in
 // a click with detail 0 came from the keyboard: the card that opens when that walk arrives takes the focus
 let byKeyboard = false, focusOnArrive = false;
@@ -202,7 +203,8 @@ function setCardOpen(open, now = reducedMotion || booting) {
   // on phones the card is a drawer over the bottom of the screen, so the picture moves up by half its height,
   // unless that would leave too little room above it to frame anything (landscape phones): then the drawer just overlays
   const drawer = open && innerWidth <= 720 ? cardEl.offsetHeight : 0;
-  const right = open ? CARD_W : 0, bottom = innerHeight - drawer >= MIN_ROOM ? drawer : 0;
+  // beside the card on a wide screen: the card's own width (it grows with the window) and its margin
+  const right = !open ? 0 : innerWidth > 720 ? cardEl.offsetWidth + 24 : CARD_W, bottom = innerHeight - drawer >= MIN_ROOM ? drawer : 0;
   document.documentElement.style.setProperty('--drawer-h', `${drawer}px`);
   if (viewport.inset === right && viewport.insetBottom === bottom) return;
   viewport.setInset(right, bottom, now); // the picture slides aside for the card, unless told to be there at once
@@ -210,7 +212,9 @@ function setCardOpen(open, now = reducedMotion || booting) {
 }
 
 function apply(r, { lane = null, stay = false } = {}) {
-  route = r;
+  // where a followed line's train sets off from: the stage this step leaves
+  const leaving = route.view === 'stage' ? route.id : controls.state.stageId;
+  route = r; calling = undefined;
   intro.hide(); endCard.hide();
   stepper.setCurrent(r.view === 'stage' ? r.id : null);
   focusOnArrive = r.view === 'stage' && byKeyboard;
@@ -222,7 +226,8 @@ function apply(r, { lane = null, stay = false } = {}) {
     return;
   }
   if (r.view === 'stage') {
-    lanes.highlight(lane);
+    // following a line to its next stop: its train makes that one leg, and waits there for the walker
+    lanes.highlight(lane, lane ? { from: leaving, to: r.id } : null);
     // the stage card waits for the walker: it opens on arrival at the station's ring, or at once if they already stand in it
     if (controls.state.stageId === r.id) { card.show(r); setCardOpen(true); } else { card.hide(); setCardOpen(false); }
     if (booting) { follow(); controls.placeAt(r.id); rig.cut(controls.state.pos); } else travel(r.id);
@@ -296,7 +301,9 @@ viewport.renderer.setAnimationLoop(() => {
   focusLabels(controls.state.pos);
   for (const h of Object.values(stations)) h.update(raw);
   for (const fn of updaters) fn(raw);
-  lanes.update(raw);
+  lanes.update(raw, rig.mode === 'overview');
+  // the project card marks the stop its train is calling at
+  if (lanes.calling !== calling) { calling = lanes.calling; card.mark(calling); }
   props.update(raw);
   viewport.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
@@ -313,10 +320,21 @@ if (TEST) {
       return { view: finaleView ?? route.view, stageId: s.stageId, artifact: s.artifact, travelling: s.travelling, pos: { ...s.pos }, finaleCount, cardOpen: card.open, zoom: rig.zoom, detached: rig.detached };
     },
     travelTo: travel,
+    walkTo: (x, z) => controls.walkTo(x, z),
     setSpeed: k => { speed = k; },
     demo: (id, mode) => (stations[id] ? playDemo(id, mode) : Promise.reject(new Error(`no station model for ${id}`))),
     lanes: () => lanes.list(),
-    highlight: id => lanes.highlight(id),
+    highlight: (id, leg) => lanes.highlight(id, leg),
+    // where on the screen the picture over the walker's head is drawn: the box of its sprite
+    sign: () => {
+      const s = person.sign, c = viewport.camera;
+      if (!s.visible) return null;
+      const at = s.getWorldPosition(new THREE.Vector3()), right = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
+      const px = v => { v.project(c); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
+      const a = px(at.clone().addScaledVector(right, -s.scale.x / 2).addScaledVector(up, s.scale.y)), b = px(at.clone().addScaledVector(right, s.scale.x / 2));
+      return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+    },
+    showSign: on => { person.sign.visible = on; },
     renderer: viewport.renderer,
     loseContext: () => viewport.renderer.forceContextLoss(),
     toScreen: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(viewport.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },

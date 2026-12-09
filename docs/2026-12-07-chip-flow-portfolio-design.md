@@ -104,13 +104,15 @@ Eric 已確認表中所有格子都是他本人做的。
 | `attn` | Dual-core attention accelerator（TSMC 65 nm） | ● | ● | ● | ● | ● | | | | arch、rtl、verif；GitHub |
 | `demod` | ML demodulator | ● | ● | ● | ● | ● | | | | pnr |
 | `genesys` | GeneSys NPU（systolic–vector） | ● | ● | ● | | | | | ● | arch、rtl、verif |
+| `croc` | RISC-V core arithmetic（Croc SoC，ECE 260C MP2，兩人一組） | | ● | ● | ● | ● | | | | rtl、verif、syn、pnr（只寫報告記在 Eric 名下的 optimizer 3）；報告 PDF |
+| `viterbi` | Viterbi decoder（ECE 260B） | | ● | ● | | | | | | rtl、verif；GitHub |
 | `dpsa` | Dual-precision systolic array | ● | ● | | | | | | | arch、rtl；GitHub |
 | `cnn` | Multiplier-less CNN accelerator（NTU） | ● | | | | | | | | arch |
 | `packet` | Packet traffic admission module（Airoha） | | ● | | | | | | | rtl |
 | `mips` | Single-cycle MIPS CPU | | ● | | | | | | | rtl |
 | `fpga-game` | Voice-controlled FPGA game | | | | | | | | ● | fpga |
 
-- 兩站以上的才畫車道（bci、gcn、attn、demod、genesys、dpsa）；單站的只出現在該站卡片。
+- 兩站以上的才畫車道（bci、gcn、attn、demod、genesys、dpsa、croc、viterbi）；單站的只出現在該站卡片。
 - 車道從第一個 ● 畫到最後一個 ●，FPGA 支線的部分畫在支線上。
 - attention accelerator **沒有**下線，車道停在 PnR。
 
@@ -123,7 +125,7 @@ Eric 已確認表中所有格子都是他本人做的。
 | Architecture | Trails — mapping-agnostic CIM 評估，最多 208× 更緊的界 | UCSD SEELAB |
 | RTL / HLS | Fast-FIR RTL generator — 開發時間 −90%、面積 −25%、功耗 −35% | Airoha 2022 |
 | RTL / HLS | Memory-selection & BIST generator — 記憶體面積 −20%、工時 −90% | Airoha 2024–25 |
-| Place & Route | MBFF optimization — CTS buffer −37.9%、TNS +80.5% | OpenROAD |
+| Place & Route | MBFF optimization — CTS buffer −37.9%、TNS 七個設計都改善（最多 84%） | OpenROAD |
 | Place & Route | Macro placement — 力導向擺置，通過全部 CAD Contest 基準 | CAD Contest |
 | Sign-off | IR-drop predictors — 靜態比傳統 EDA 快 400× 以上；動態跨設計泛化 | NTU |
 
@@ -139,11 +141,33 @@ Eric 已確認表中所有格子都是他本人做的。
 | Macro placement（工具） | github.com/inQuitiVe/111-2_EDAFinal | README：DMP 程式讀 .v/.lef/.def/.mlist | 高 |
 | `fpga-game` | github.com/inQuitiVe/DCLAB-Final | README：音高控制跳躍、音量控制前進 | 高 |
 | 動態 IR-drop predictor（工具） | github.com/inQuitiVe/MAML-PowerNet | 只靠名稱（MAML + PowerNet）；README 只有標題 | 中 |
+| `viterbi` | github.com/inQuitiVe/Viterbi_Decoder | Eric 提供（2026-12-08）；README：ECE 260B 的 Viterbi decoder | 確定 |
 | `cnn` | github.com/inQuitiVe/YOLOv5_SD4Quant | YOLOv5 量化訓練程式，對到履歷的「YOLO 量化」 | 中 |
 | Trails（工具） | 不連 | repo 只有 cimloop/notes/ref，沒有 README；Eric 決定先不連 | — |
-| 其他（bci、gcn、demod、genesys、packet、mips、TriOpt、BIST、Fast-FIR、MBFF、靜態 IR-drop） | 不連 | 找不到公開 repo（公司或實驗室專案）；論文連結等 Eric 給 DOI | — |
+| 其他（demod、genesys、packet、mips、TriOpt、BIST、Fast-FIR、靜態 IR-drop） | 不連 | 找不到公開 repo（公司或實驗室專案）；論文連結等 Eric 給 DOI | — |
 
-不在履歷上、所以不放的 repo：`Viterbi_Decoder`（ECE 260B）、`ICDLAB`（ALU 作業）、`ECE228_PINN`、網頁與軟體作業。
+**網站內的 PDF（2026-12-08，Eric 提供，放在 `assets/docs/`）**
+
+NTU 的報告與投影片都已刪除學號與 NTU email，姓名與指導教授保留。
+
+| 內容 | 檔案 | 來源 |
+|---|---|---|
+| `bci`，以及 About › Publications 第一篇 | `eegdeep-biocas2026.pdf` | BioCAS 2026 論文，2026-09-22 的修訂版；連結標示「accepted version · © 2026 IEEE」，DOI 上線後補進 PDF 首頁與連結 |
+| `gcn` | 不連（2026-12-08 盤點後撤下） | 手上的 TSRI 設計報告是未完成的草稿（標題留著待定字樣、§7 是別的專題的內容）；檔案移到 git 忽略的 `.claude/dev/held/`，等定稿版再掛回 |
+| `croc` | `croc-riscv-report.pdf` | ECE 260C MP2 報告 |
+| MBFF optimization（工具） | `mbff-report.pdf` | ECE 260C MP1 報告（圖片壓到 150 dpi，8.1 MB → 1.4 MB） |
+| Fast-FIR RTL generator（工具） | `fir-architecture-slides.pdf` | NTU 投影片〈FIR hardware Architecture Analysis〉（與楊翔淳），連結名稱註明 NTU |
+| Macro placement（工具） | `macro-placement-report.pdf` | NTU EE3012 期末報告，2022 CAD Contest Problem D |
+| IR-drop predictors（工具；連結名稱「Time-related IR-drop study」，報告談的是 vectored、time-related IR drop，不是靜態預測器） | `ir-drop-static-report.pdf` | NTU EE 4049 專題報告〈ML-Based Time-Related IR Drop Prediction〉 |
+| About › Research › MicroSystem Research Lab，以及 `cnn` 卡片 | `floatsd4-pe-report.pdf`、`floatsd4-yolo-report.pdf` | NTU EE 4049 專題報告（FloatSD4 MAC/PE；FloatSD4 on YOLOv5/YOLOR） |
+
+About › Publications 另有一個外部連結：Advanced Science 2020 那篇連到 `https://doi.org/10.1002/advs.202001497`（Crossref 驗證過）。
+
+**2026-12-08 盤點後改掉的敘述**（卡片文字要經得起讀者點開旁邊的論文或報告）：EEG 刪掉「60 → 2 channels」「30× / 10×」「motion-detection system adopted by multiple labs」（論文寫 without channel reduction、四類 ERP 分類）；GCN 刪掉「20×」；MBFF 的 TNS 改成「七個設計都改善，最多 84%」（80.5% 是 ibex_v1 一個設計）；Macro placement 改成「三個 contest case 中兩個 wirelength 下降」。
+
+CSE 237C 的四份報告（FIR、CORDIC、DFT、BNN）先不放：課程進行中，封面有組員學號。
+
+不在履歷上、所以不放的 repo：`ICDLAB`（ALU 作業）、`ECE228_PINN`、網頁與軟體作業。
 
 ### 5.5 內容規則
 - **分站說明缺的時候**：卡片改顯示該設計的一句摘要，不出現佔位字。Eric 之後補寫，補了就自動顯示。
@@ -268,6 +292,8 @@ Architecture `#4C7DD9` · RTL `#2F9FA8` · Verification `#2F9E6B` · Synthesis `
 - Résumé 按鈕：**連到 `Resume_v6.pdf`**（1 頁硬體版，複製成 `assets/resume.pdf`）；PDF 裡的電話照原樣保留（Eric 同意）
 - 公開的聯絡方式：**Email、LinkedIn、GitHub**；網頁本身不顯示電話
 - GitHub 連結：照 §5.4；Trails 先不連
+- 2026-12-08：加上論文與報告 PDF、`croc` 與 `viterbi` 兩條車道（§5.2、§5.4）；這兩條的數字取自報告與 repo，不在履歷上。路邊改成七條車道：外緣不動，間距從 0.55 縮成 2.75/6
+- 2026-12-08：`cnn` 的說明依兩份 NTU 專題報告改寫（FloatSD4、MAC/PE、YOLOv5/YOLOR）；CSR 與 70% 那句照履歷保留，報告裡沒有。`gcn` 的 Architecture 說明加上 GCoD（HPCA 2022）
 - 待 Eric 提供（不影響開工，缺的先隱藏）：論文 DOI（BioCAS；TVLSI 刊出後）；Drive 連結（若有）；想補的分站說明
 
 ## 13. 驗收標準

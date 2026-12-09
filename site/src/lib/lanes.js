@@ -2,14 +2,15 @@
 // The lanes run on the right of travel. Where the spur leaves on that same side, a lane at offset `off` meets its
 // own lane on the spur `off` short of the junction, and turns up it there.
 import { PROJECTS } from '../../data.js';
-import { laneProjects } from './content.js';
+import { laneProjects, stagesOfProject } from './content.js';
+import { ROAD_HALF, offsetPoint } from './path.js';
 
 const cross = (a, b) => a.x * b.z - a.z * b.x;
 // does the spur leave the main road on its right, the side the lanes run on?
 export const spurOnLaneSide = (road, id) => cross(road.main.tangentAt(road.join[id]), road[id].tangentAt(0)) > 0;
 
 export function laneRanges(road, projectId, off = 0) {
-  if (!laneProjects().some(p => p.id === projectId)) return { main: null, spur: null };
+  if (!laneProjects().some(p => p.id === projectId) || PROJECTS[projectId].side === 'left') return { main: null, spur: null };
   const { lane, fpga } = PROJECTS[projectId];
   const turn = spurOnLaneSide(road, 'fpga') ? off : 0;
   let main = null;
@@ -20,4 +21,76 @@ export function laneRanges(road, projectId, off = 0) {
     main = [s0, s1];
   }
   return { main, spur: fpga ? [turn, road.fpga.length] : null };
+}
+
+// How far from the road's centre a lane on its left runs: in the strip between the road's edge and the buildings.
+export const LEFT = ROAD_HALF + 0.3;
+
+// The lane of a project that keeps to the left of the road (`side: 'left'`): the pieces in the order they are
+// travelled, each { track, s0, s1, off } (s runs from s0 to s1; off is the signed offset from that track, right
+// positive), and the point of the stop marker at each of its stops. Its first and last stop may be branches that
+// leave the road on the left: the lane comes down the first and goes up the last, turning where the two lanes meet.
+export function leftLane(road, projectId) {
+  if (PROJECTS[projectId]?.side !== 'left') return { pieces: [], stops: [] };
+  const ids = stagesOfProject(projectId), first = ids[0], last = ids[ids.length - 1];
+  const onSpur = id => road.stationAt[id].track !== 'main';
+  const pieces = [], stops = [];
+  if (onSpur(first)) { pieces.push({ track: first, s0: road[first].length, s1: LEFT, off: LEFT }); stops.push(offsetPoint(road[first], road[first].length, LEFT)); }
+  pieces.push({
+    track: 'main', off: -LEFT,
+    s0: onSpur(first) ? road.join[first] + LEFT : road.stationAt[first].s,
+    s1: onSpur(last) ? road.join[last] - LEFT : road.stationAt[last].s,
+  });
+  for (const id of ids) if (!onSpur(id)) stops.push(offsetPoint(road.main, road.stationAt[id].s, -LEFT));
+  if (onSpur(last)) { pieces.push({ track: last, s0: LEFT, s1: road[last].length, off: -LEFT }); stops.push(offsetPoint(road[last], road[last].length, -LEFT)); }
+  return { pieces, stops };
+}
+
+// A line as one route: every stop of the project in flow order on one unbroken path, the way its train runs.
+// pieces: { track, s0, s1, off } in the order travelled (s runs from s0 to s1, so a piece can run against its track);
+// stops: { id, d } with d the distance along the route; length: the whole route. null for a project with no lane.
+// A line through the FPGA branch goes up the branch, and comes back down it to carry on along the road.
+export function lineRoute(road, projectId, off = 0) {
+  if (!laneProjects().some(p => p.id === projectId)) return null;
+  let pieces = leftLane(road, projectId).pieces;
+  if (!pieces.length) {
+    const { main, spur } = laneRanges(road, projectId, off);
+    const up = spur && { track: 'fpga', s0: spur[0], s1: spur[1], off };
+    const foot = road.join.fpga - (spurOnLaneSide(road, 'fpga') ? off : 0);
+    if (!main) pieces = [up];
+    else if (!spur) pieces = [{ track: 'main', s0: main[0], s1: main[1], off }];
+    else {
+      pieces = [{ track: 'main', s0: main[0], s1: foot, off }, up];
+      if (main[1] > foot + 1e-6) pieces.push({ track: 'fpga', s0: spur[1], s1: spur[0], off }, { track: 'main', s0: foot, s1: main[1], off });
+    }
+  }
+  let length = 0;
+  const starts = pieces.map(q => { const d = length; length += Math.abs(q.s1 - q.s0); return d; });
+  const stops = [];
+  let from = 0;   // a stop is looked for from the piece of the stop before it: the route never turns back
+  for (const id of stagesOfProject(projectId)) {
+    const { track, s } = road.stationAt[id];
+    for (let k = from; k < pieces.length; k++) {
+      const q = pieces[k];
+      if (q.track !== track || s < Math.min(q.s0, q.s1) - 1e-6 || s > Math.max(q.s0, q.s1) + 1e-6) continue;
+      stops.push({ id, d: starts[k] + Math.abs(s - q.s0) }); from = k;
+      break;
+    }
+  }
+  return { pieces, stops, length };
+}
+
+// The point of a route at distance d along it, and the way a train faces there (a rotation about the vertical:
+// 0 faces +z, a quarter turn faces +x).
+export function routeAt(road, route, d) {
+  let left = Math.min(route.length, Math.max(0, d)), q;
+  for (const [k, piece] of route.pieces.entries()) {
+    q = piece;
+    const l = Math.abs(q.s1 - q.s0);
+    if (left <= l || k === route.pieces.length - 1) break;   // the last piece takes whatever rounding left over
+    left -= l;
+  }
+  const dir = Math.sign(q.s1 - q.s0) || 1, s = q.s0 + dir * Math.min(left, Math.abs(q.s1 - q.s0));
+  const p = offsetPoint(road[q.track], s, q.off), t = road[q.track].tangentAt(s);
+  return { x: p.x, z: p.z, heading: Math.atan2(t.x * dir, t.z * dir) };
 }

@@ -1,13 +1,13 @@
-// What the laptop projects: the design's current form at each stage of the flow.
+// What the walker is thinking of: the design's current form at each stage of the flow, in a thought bubble.
 import { P, canvasTex, css } from './kit.js';
 import { stageById } from '../lib/content.js';
+import { BUBBLE, LOBES, TRAIL, BOLD, boldFont } from '../lib/bubble.js';
 
 const W = 420, H = 270;
 const cache = new Map();
 
 function frame(g, title, accent) {
   g.fillStyle = P.paper; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(42,46,51,0.18)'; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2);
   g.fillStyle = accent; g.fillRect(16, 18, 12, 12);
   g.fillStyle = P.ink; g.font = '600 17px "IBM Plex Mono"'; g.fillText(title, 36, 30);
   g.strokeStyle = P.ink; g.fillStyle = P.ink; g.lineWidth = 2.4;
@@ -127,7 +127,25 @@ function layout(g, a, title) {
   g.strokeStyle = '#e19c6f'; [[240, 126, 200], [345, 110, 150]].forEach(([x, y0, y1]) => { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); });
 }
 
-export function artifactTexture(stageId) {
-  if (!cache.has(stageId)) cache.set(stageId, canvasTex(W, H, g => DRAW[stageId](g, stageById(stageId).color)));
+// The stage's picture inside a thought bubble (lib/bubble.js has its shape): a cloud with an outline, the picture
+// masked to the cloud, and three small bubbles under it. Everything else is left clear. Drawn at twice the size, so
+// the outline stays smooth.
+const RES = 2, OUTLINE = '#4a4744';
+// the same drawing surface, but whatever is drawn through it comes out bolder: thicker lines, bold lettering
+const bolder = g => new Proxy(g, {
+  get: (t, k) => (typeof t[k] === 'function' ? t[k].bind(t) : t[k]),
+  set: (t, k, v) => { t[k] = k === 'lineWidth' ? v * BOLD : k === 'font' ? boldFont(v) : v; return true; },
+});
+export function thoughtTexture(stageId) {
+  if (!cache.has(stageId)) cache.set(stageId, canvasTex(BUBBLE.w * RES, BUBBLE.h * RES, g => {
+    const circles = (list, grow = 0) => { g.beginPath(); for (const [x, y, r] of list) { g.moveTo(x + r + grow, y); g.arc(x, y, r + grow, 0, Math.PI * 2); } };
+    const { pic } = BUBBLE;
+    g.scale(RES, RES);
+    g.fillStyle = OUTLINE; circles([...LOBES, ...TRAIL], BUBBLE.edge); g.fill();
+    g.fillStyle = P.paper; circles([...LOBES, ...TRAIL]); g.rect(pic.x, pic.y, pic.w, pic.h); g.fill();
+    g.save(); circles(LOBES); g.rect(pic.x, pic.y, pic.w, pic.h); g.clip();
+    g.translate(pic.x, pic.y); DRAW[stageId](bolder(g), stageById(stageId).color);
+    g.restore();
+  }));
   return cache.get(stageId);
 }

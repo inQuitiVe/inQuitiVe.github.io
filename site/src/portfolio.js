@@ -38,7 +38,7 @@ function stageTitle(id) {
 
 // one fact row: a list of roles, each "role, organisation" with its dates under it
 const roles = (title, key, list) => (list?.length ? [h('dt', {}, title), h('dd', {}, h('ul', { 'data-list': key }, list.map(e =>
-  h('li', {}, `${e.role}, ${e.org}`, h('span', { class: 'years' }, e.years)))))] : null);
+  h('li', {}, `${e.role}, ${e.org}`, h('span', { class: 'years' }, e.years), linkList(e.links)))))] : null);
 
 function masthead() {
   const p = PERSON;
@@ -61,7 +61,7 @@ function masthead() {
         h('li', {}, `${e.degree}, ${e.school}`, h('span', { class: 'years' }, [e.years, e.detail].filter(Boolean).join(' · '))))))] : null,
       roles('Experience', 'experience', p.experience), roles('Research', 'research', p.research),
       p.publications?.length ? [h('dt', {}, 'Publications'), h('dd', {}, h('ol', { 'data-list': 'publications' }, p.publications.map(x =>
-        h('li', {}, x.title, h('span', { class: 'years' }, x.venue), h('span', { class: 'years' }, x.authors)))))] : null),
+        h('li', {}, x.title, h('span', { class: 'years' }, x.venue), h('span', { class: 'years' }, x.authors), linkList(x.links)))))] : null),
     h('nav', { class: 'jump', 'aria-label': 'On this page' },
       h('a', { href: '#stages' }, 'By stage ↓'), h('a', { href: '#projects' }, 'By project ↓')));
 }
@@ -84,7 +84,7 @@ function stageSection(id) {
     h('p', { class: 'question' }, s.question),
     h('p', { class: 'lay' }, s.lay),
     chips.length ? [
-      h('h4', {}, 'Chips through this stage'),
+      h('h4', {}, chips.some(p => p.kind === 'tool') ? 'Projects through this stage' : 'Chips through this stage'),
       h('ul', { class: 'items' }, chips.map(p => h('li', { class: 'item', style: { '--c': p.color } },
         h('p', { class: 'item-head' }, h('a', { href: `#p=${p.id}`, class: 'name' }, p.name), h('span', { class: 'span' }, spanLabel(p.id))),
         h('p', { class: 'where' }, p.where),

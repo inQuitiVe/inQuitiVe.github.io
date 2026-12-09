@@ -83,7 +83,15 @@ nav.top a:hover, nav.top button:hover { text-decoration: underline; text-underli
 nav.top .cta { padding: 7px 14px; border-radius: 999px; font-weight: 600; background: var(--sun); }
 nav.top .cta:hover { text-decoration: none; filter: brightness(1.05); }
 
-.card { position: fixed; right: 24px; top: 76px; z-index: 5; width: 352px; max-height: calc(100% - 76px - 80px); overflow: auto; overscroll-behavior: contain;
+/* the card grows with the window, so a long project needs less scrolling: 352 px in a narrow window, up to 480 px
+   in a wider one, and on a wide screen (1360 px and up) it is wide enough to set its lists in two columns */
+:root { --card-w: clamp(352px, 34vw, 480px); }
+@media (min-width: 1360px) {
+  :root { --card-w: clamp(600px, 44vw, 660px); }
+  .card ol.stops, .card ul.chips, .card ul.tools { columns: 2; column-gap: 28px; }
+  .card ol.stops > li, .card ul.chips > li, .card ul.tools > li { break-inside: avoid; }
+}
+.card { position: fixed; right: 24px; top: 76px; z-index: 5; width: var(--card-w); max-height: calc(100% - 76px - 80px); overflow: auto; overscroll-behavior: contain;
         padding: 22px 22px 18px; background: var(--panel); border: 0; border-radius: var(--radius); box-shadow: var(--shadow); }
 .card[hidden] { display: none; }
 /* the card fades in and settles the last few pixels into place (upwards on phones, where it is a drawer). It does not
@@ -115,6 +123,16 @@ ul.chips .bar { align-self: stretch; border-radius: 2px; background: var(--c); }
 .card .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
 .card .sp { font-size: 10.5px; letter-spacing: 0.04em; }
 .card .note { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+/* a picture in a card: as wide as its text, never taller than the picture is; pressing it opens the full picture */
+.card .fig { margin: 9px 0 2px; }
+.card .fig a { display: block; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-s); }
+/* never taller than 240 px: an upright picture is shown narrower rather than filling a screen of the card */
+.card .fig img { display: block; width: auto; height: auto; max-width: 100%; max-height: 240px; margin: 0 auto; }
+.card .fig figcaption { margin-top: 5px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+ol.stops .fig { margin-left: 16px; }
+/* Eric's photo on About: beside the name, the text running round it */
+.card .me { float: right; width: 42%; max-width: 168px; height: auto; margin: 10px 0 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--line); }
+.card .me ~ .sec { clear: both; }
 .card .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; }
 .card .links a, .card .textonly, .card .contact a { color: var(--ink); }
 .card .follow { margin-top: 9px; padding: 6px 12px; font-size: 12.5px; font-weight: 500; background: var(--chip-bg); border: 1px solid var(--line); border-radius: 999px; }
@@ -124,6 +142,9 @@ ol.stops li { padding: 9px 0; border-bottom: 1px solid var(--line); }
 ol.stops button { display: flex; gap: 8px; align-items: center; padding: 0; border: 0; background: none; font-size: 13.5px; font-weight: 600; }
 ol.stops button i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: block; }
 ol.stops .note { margin-left: 16px; }
+/* the stop the line's train is calling at: a ring round its dot */
+ol.stops button i { transition: box-shadow 0.25s; }
+ol.stops li.here button i { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 38%, transparent); }
 .card .contact li { display: grid; grid-template-columns: 76px 1fr; padding: 7px 0; font-size: 13.5px; border-bottom: 1px solid var(--line); }
 .card .contact .mono { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); align-self: center; }
 .pn { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
@@ -149,7 +170,7 @@ ol.stops .note { margin-left: 16px; }
 .toast { position: fixed; top: 70px; left: 50%; z-index: 7; transform: translate(-50%, -6px); padding: 7px 14px; border-radius: 999px;
          background: var(--ink); color: var(--panel); font-size: 12px; letter-spacing: 0.06em; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
-body.card-open .toast { left: calc((100% - 376px) / 2); }
+body.card-open .toast { left: calc((100% - var(--card-w) - 24px) / 2); }
 /* back to the walker, once the view has been dragged off them */
 .recentre { position: fixed; top: 16px; left: 24px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 11px; border: 0; border-radius: 999px;
             background: var(--panel); color: var(--ink); box-shadow: var(--shadow); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
@@ -163,7 +184,8 @@ body.card-open .toast { left: calc((100% - 376px) / 2); }
 @media (max-width: 720px) {
   nav.top { top: 10px; right: 10px; gap: 13px; font-size: 13px; padding-left: 14px; }
   nav.top .cta { padding: 6px 11px; }
-  .card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 55vh; padding: 18px 18px 84px; border-radius: 18px 18px 0 0;
+  /* the drawer takes what the picture can spare (it needs 300 px), up to about two thirds of the screen, and never less than 55% */
+  .card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: max(55vh, min(64vh, calc(100vh - 300px))); padding: 18px 18px 84px; border-radius: 18px 18px 0 0;
           box-shadow: 0 -10px 30px rgba(34, 38, 42, 0.12); }
   .card:not([hidden]) { animation-name: drawer-in; }
   .card h2 { font-size: 22px; }
@@ -192,7 +214,7 @@ body.card-open .toast { left: calc((100% - 376px) / 2); }
 .welcome .actions .primary:hover { background: var(--sun); filter: brightness(1.05); }
 .endcard { top: auto; bottom: 92px; transform: translateX(-50%); padding: 16px 18px; }
 .endcard .kick { margin: 0 0 12px; }
-body.card-open .endcard { left: calc((100% - 376px) / 2); width: min(480px, calc(100% - 376px - 32px)); }
+body.card-open .endcard { left: calc((100% - var(--card-w) - 24px) / 2); width: min(480px, calc(100% - var(--card-w) - 24px - 32px)); }
 .lost { position: fixed; left: 50%; top: 70px; z-index: 9; transform: translateX(-50%); padding: 10px 14px; font-size: 14px;
         background: var(--panel); border: 0; border-radius: var(--radius-s); box-shadow: var(--shadow); }
 .lost[hidden] { display: none; }

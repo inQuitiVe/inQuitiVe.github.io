@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { START, STATIONS, SPURS, STOPS, PROJECTS, TOOLS, PERSON } from '../../site/data.js';
+import { existsSync, statSync } from 'node:fs';
 import { deltaE76, chroma, lightness } from './color.js';
 
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const LANES = {
-  bci: ALL, gcn: ALL, attn: ALL.slice(0, 5), demod: ALL.slice(0, 5), genesys: ALL.slice(0, 3),
-  dpsa: ALL.slice(0, 2), cnn: ['arch'], packet: ['rtl'], mips: ['rtl'], 'fpga-game': [],
+  bci: ALL, gcn: ALL, attn: ALL.slice(1, 5), demod: ALL.slice(1, 5), genesys: ALL.slice(0, 3),
+  croc: ALL.slice(1, 5), viterbi: ALL.slice(1, 3),
+  dpsa: ['rtl'], cnn: ['arch'], packet: ['rtl'], mbist: ['rtl'], mips: ['rtl'], 'fpga-game': [],
 };
 const FPGA = ['bci', 'genesys', 'fpga-game'];
 
@@ -50,11 +52,13 @@ test('lanes match spec §5.2', () => {
   assert.deepEqual(Object.keys(PROJECTS), Object.keys(LANES));
   for (const [id, lane] of Object.entries(LANES)) assert.deepEqual(PROJECTS[id].lane, lane, id);
   for (const id in PROJECTS) assert.equal(PROJECTS[id].fpga, FPGA.includes(id), id);
+  // one project stops at the other two branches
+  for (const id in PROJECTS) for (const b of ['auto', 'bist']) assert.equal(PROJECTS[id][b] === true, id === 'mbist', `${id}.${b}`);
 });
 
 test('notes only on stages the project touched', () => {
   for (const [id, p] of Object.entries(PROJECTS))
-    for (const k of Object.keys(p.notes)) assert.ok(p.lane.includes(k) || (k === 'fpga' && p.fpga), `${id}.${k}`);
+    for (const k of Object.keys(p.notes)) assert.ok(p.lane.includes(k) || p[k] === true, `${id}.${k}`);
 });
 
 test('tools match spec §5.3', () => assert.deepEqual(
@@ -62,8 +66,8 @@ test('tools match spec §5.3', () => assert.deepEqual(
   {
     arch: ['TriOpt', 'CIM DSE framework', 'Trails'],
     rtl: ['Fast-FIR RTL generator'],
-    auto: ['Memory-selection tool', 'Architecture design-space exploration & visualizer'],
-    bist: ['BIST generator', 'TCAM BIST wrapper'],
+    auto: ['Architecture design-space exploration & visualizer'],
+    bist: ['TCAM BIST wrapper'],
     pnr: ['MBFF optimization', 'Macro placement'],
     signoff: ['IR-drop predictors'],
   }));
@@ -76,9 +80,56 @@ test('links match spec §5.4', () => {
   assert.deepEqual(got, {
     attn: ['https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator'],
     dpsa: [gh('ECE284-Final-VLSI-Scream')], 'fpga-game': [gh('DCLAB-Final')],
-    'CIM DSE framework': [gh('Full-Stack-Accelerator-Optimization')], 'Macro placement': [gh('111-2_EDAFinal')],
-    'IR-drop predictors': [gh('MAML-PowerNet')],
+    'CIM DSE framework': [gh('Full-Stack-Accelerator-Optimization')], 'Macro placement': [gh('111-2_EDAFinal'), 'assets/docs/macro-placement-report.pdf'],
+    'IR-drop predictors': ['assets/docs/ir-drop-static-report.pdf', gh('MAML-PowerNet')],
+    'Fast-FIR RTL generator': ['assets/docs/fir-architecture-slides.pdf'],
+    // Eric, 2026-12-08: his own paper and reports, kept in the site, and the Viterbi decoder's repository
+    // the GCN design report is an unfinished draft (another project's simulation section, placeholder title): not linked until a final copy exists
+    bci: ['assets/docs/eegdeep-biocas2026.pdf'],
+    croc: ['assets/docs/croc-riscv-report.pdf'], viterbi: [gh('Viterbi_Decoder')],
+    'MBFF optimization': ['assets/docs/mbff-report.pdf'],
+    // the two FloatSD4 reports are this project's own write-ups: at its card as well as under the lab in About
+    cnn: ['assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'],
   });
+});
+
+test('every link is a web address or a PDF that is in the site', () => {
+  const links = [...Object.values(PROJECTS), ...Object.values(TOOLS).flat(), ...PERSON.experience, ...PERSON.research, ...PERSON.publications].flatMap(p => p.links ?? []);
+  // Eric, 2026-12-08: his two NTU special-project reports, with student IDs and e-mails taken out, under the lab he did them in
+  assert.deepEqual(PERSON.research.map(r => (r.links ?? []).map(l => l.href)),
+    [[], ['assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'], []]);
+  // the two publications that can be read: the BioCAS paper kept in the site, and the Advanced Science article by its DOI (checked against Crossref)
+  assert.deepEqual(PERSON.publications.map(x => (x.links ?? []).map(l => l.href)),
+    [['assets/docs/eegdeep-biocas2026.pdf'], [], [], ['https://doi.org/10.1002/advs.202001497'], [], []]);
+  for (const { label, href } of links) {
+    assert.ok(label.length >= 4, href);
+    if (/^https:\/\//.test(href)) continue;
+    assert.match(href, /^assets\/docs\/[a-z0-9-]+\.pdf$/);
+    assert.ok(existsSync(`site/${href}`), href);
+  }
+});
+
+// 2026-12-08 audit: what the cards say has to survive a reader opening the paper or report linked beside it
+test('descriptions agree with the linked paper and reports', () => {
+  const tool = name => Object.values(TOOLS).flat().find(t => t.name === name);
+  // the paper: "without channel reduction", a 60-channel workload, four-class ERP classification
+  assert.doesNotMatch(PROJECTS.bci.notes.arch, /channels down to 2/);
+  assert.doesNotMatch(PROJECTS.bci.notes.tapeout, /30×|10×|motion-detection|adopted by/);
+  assert.match(PROJECTS.bci.notes.tapeout, /95\.83% accuracy\. First-author paper at IEEE BioCAS 2026\.$/);
+  // IEEE lets an author post the accepted version on a personal site, marked as such
+  assert.match(PROJECTS.bci.links[0].label, /accepted version/); assert.match(PROJECTS.bci.links[0].label, /© 2026 IEEE/);
+  assert.doesNotMatch(PROJECTS.gcn.notes.tapeout, /20×/);
+  // MBFF report: TNS is better on all seven designs, by 20.0% to 84.2%; 80.5% was one design
+  assert.doesNotMatch(tool('MBFF optimization').note, /80\.5%/);
+  assert.match(tool('MBFF optimization').note, /TNS better on all seven, by up to 84%/);
+  // macro placement report: three cases, wirelength down on two and up on one
+  assert.doesNotMatch(tool('Macro placement').note, /all contest benchmarks/);
+  assert.match(tool('Macro placement').note, /lower wirelength on two of the three contest cases/);
+  // the systolic array's README: Conv-BN fusion "reduce[s] computation by 4.3%" — a cut in computation, not an end-to-end efficiency gain (Eric, 2026-12-08: the figure is this project's own)
+  assert.doesNotMatch(PROJECTS.dpsa.notes.rtl, /end-to-end efficiency/);
+  assert.match(PROJECTS.dpsa.notes.rtl, /Conv-BN fusion cuts computation by 4\.3%/);
+  // the NTU report is on vector-based, time-related IR drop; it is not the static predictor
+  assert.deepEqual(tool('IR-drop predictors').links.map(l => l.label), ['Time-related IR-drop study · Report (PDF)', 'Dynamic predictor · GitHub']);
 });
 
 test('no placeholder text', () => {
@@ -96,7 +147,7 @@ test('no phone number, five public contacts', () => {
 });
 
 test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
-  const lanes = ['bci', 'gcn', 'attn', 'demod', 'genesys', 'dpsa'].map(id => PROJECTS[id].color);
+  const lanes = ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'mbist'].map(id => PROJECTS[id].color);
   const accents = STOPS.map(s => s.color);
   lanes.forEach((a, i) => {
     lanes.slice(i + 1).forEach(b => assert.ok(deltaE76(a, b) >= 18, `${a}/${b}`));
@@ -133,7 +184,8 @@ test('numbers the résumé dropped or changed are not on the site', () => {
   assert.match(tool('Trails'), /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
   assert.match(tool('Trails'), /within 9%/);
   assert.match(tool('TCAM BIST wrapper'), /80% less BIST logic area/);
-  assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%.*80\.5%/);
+  // 80.5% was the résumé's TNS figure; the report linked beside it shows that is one design (ibex_v1), so the card gives the range's top instead
+  assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
   assert.equal(PROJECTS.mips.name, '5-stage pipelined MIPS CPU');
 });
 
@@ -157,4 +209,44 @@ test('project notes carry the résumé\'s later details', () => {
   assert.match(PROJECTS.packet.notes.rtl, /buffer watermarks and headroom/);
   assert.match(PROJECTS.packet.notes.rtl, /lint, CDC and synthesis/);
   assert.match(tool('TCAM BIST wrapper'), /one pattern generator.*repipelining and logic sharing.*80% less BIST logic area/);
+});
+
+// Eric, 2026-12-08: memory selection and the MBIST generator are one project, with RTL of its own.
+test('memory selection and the MBIST generator are one project, told at the three stops it touches', () => {
+  const m = PROJECTS.mbist;
+  assert.equal(m.name, 'Memory selection & MBIST generator');
+  assert.deepEqual(Object.keys(m.notes), ['auto', 'rtl', 'bist']);
+  assert.match(m.summary, /−20% total memory area and −90% engineering effort across hundreds of production memories/);
+  assert.match(m.summary, /100\+ engineers/);
+  assert.match(m.notes.auto, /unified interface/); assert.match(m.notes.auto, /PPA cost function/);
+  assert.match(m.notes.auto, /single-port, dual-port, two-port, pseudo two-port/);
+  assert.match(m.notes.rtl, /data forwarding for simultaneous read and write/);
+  assert.match(m.notes.bist, /groups/);
+  const names = Object.values(TOOLS).flat().map(t => t.name);
+  assert.ok(!names.includes('Memory-selection tool') && !names.includes('BIST generator'));
+});
+
+// Eric, 2026-12-08: pictures from his own reports, repositories and papers, his photo of the GCN chips, and his photo on About.
+test('every picture is a file in the site, with its size and a description, at a stop its project touches', () => {
+  const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).map(([at, f]) => ({ ...f, id, at })));
+  for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.signoff', 'gcn.tapeout', 'attn.pnr', 'dpsa.rtl', 'fpga-game.fpga']);
+  const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
+  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework', 'Trails']);
+  for (const f of [...ofProjects, ...ofTools.map(t => t.fig), PERSON.photo]) {
+    assert.match(f.src, /^assets\/(fig\/[a-z-]+|eric)\.webp$/);
+    assert.ok(existsSync(`site/${f.src}`), f.src);
+    assert.ok(statSync(`site/${f.src}`).size <= 80_000, `${f.src} is ${statSync(`site/${f.src}`).size} bytes`);
+    assert.ok(f.w > 0 && f.h > 0 && f.alt.length >= 5, f.src);
+  }
+  // nothing from inside a company
+  for (const [id, p] of Object.entries(PROJECTS)) if (/Airoha|Qualcomm/.test(p.where)) assert.equal(p.figs, undefined, id);
+  for (const t of Object.values(TOOLS).flat()) if (/Airoha|Qualcomm/.test(t.where)) assert.equal(t.fig, undefined, t.name);
+});
+
+test('what the three projects said under Architecture is kept, at RTL', () => {
+  assert.match(PROJECTS.attn.notes.rtl, /Sparsity-aware Softmax engine that skips the division on 35% of rows/);
+  assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
+  assert.match(PROJECTS.dpsa.notes.rtl, /Output- and weight-stationary dataflows.*Conv-BN fusion cuts computation by 4\.3%/);
+  for (const id of ['attn', 'demod', 'dpsa']) assert.equal(PROJECTS[id].notes.arch, undefined, id);
 });

@@ -1,10 +1,119 @@
 import { test, expect } from '@playwright/test';
 import { open } from './helpers.js';
 
-test('six lanes, highlight dims the rest', async ({ page }) => {
+test('eight lanes, highlight dims the rest', async ({ page }) => {
   await open(page); let l = await page.evaluate(() => __chipflow.lanes());
-  expect(l.map(x => x.id)).toEqual(['bci', 'gcn', 'attn', 'demod', 'genesys', 'dpsa']);
+  expect(l.map(x => x.id)).toEqual(['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'mbist']);
   await page.evaluate(() => __chipflow.highlight('attn')); l = await page.evaluate(() => __chipflow.lanes());
   expect(l.filter(x => x.highlighted).map(x => x.id)).toEqual(['attn']);
   await page.screenshot({ path: 'test-results/lanes-attn.png' });
+});
+
+// the mean colour difference between two same-sized parts of the picture, read from a screenshot
+async function difference(page, a, b) {
+  const shots = [];
+  for (const clip of [a, b]) shots.push((await page.screenshot({ clip })).toString('base64'));
+  return page.evaluate(async pngs => {
+    const data = [];
+    for (const png of pngs) {
+      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      data.push(g.getImageData(0, 0, c.width, c.height).data);
+    }
+    let sum = 0; for (let i = 0; i < data[0].length; i++) sum += Math.abs(data[0][i] - data[1][i]);
+    return sum / data[0].length;
+  }, shots);
+}
+
+test('with nothing carried, the empty sign over the walker leaves the lanes behind it whole', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => __chipflow.renderer.setPixelRatio(1));
+  // stand in front of the lanes between RTL and the BIST branch, where every lane runs, so the lanes run behind the place the sign floats at
+  const stand = await page.evaluate(async () => {
+    const { createRoad, offsetPoint } = await import('/src/lib/path.js');
+    const lane = offsetPoint(createRoad().main, 66, 3.2);
+    return { x: lane.x, z: lane.z + 4.1 };
+  });
+  await page.evaluate(p => { __chipflow.walkTo(p.x, p.z); }, stand);
+  await page.waitForFunction(() => !__chipflow.state().travelling);
+  const s = await page.evaluate(() => __chipflow.state());
+  expect(s.artifact).toBe(null);
+  expect(Math.hypot(s.pos.x - stand.x, s.pos.z - stand.z)).toBeLessThan(0.1);
+  await page.waitForTimeout(400);
+  // the lanes run straight across the picture here: what is behind the sign must look like the same lanes one sign's width to the left
+  const { sign, w } = await page.evaluate(p => {
+    const at = __chipflow.toScreen(p.x, 4.06, p.z);
+    return { sign: at, w: at.x - __chipflow.toScreen(p.x - 2.4, 4.06, p.z).x };
+  }, s.pos);
+  const part = x => ({ x: Math.round(x - w * 0.25), y: Math.round(sign.y - w * 0.15), width: Math.round(w * 0.5), height: Math.round(w * 0.3) });
+  expect(await difference(page, part(sign.x), part(sign.x - w))).toBeLessThan(8);
+});
+
+// Eric, 2026-12-08: one train to a line. It runs from the line's first stop to its last, calls at each, and never turns back.
+// Watches the lit line's train frame by frame: the stops it calls at, in order, and how often it stepped backwards.
+const watch = page => page.evaluate(() => {
+  window.__watch = ms => new Promise(done => {
+    const calls = [], t0 = performance.now(); let last = -1, back = 0, train = null;
+    const tick = () => {
+      train = __chipflow.lanes().find(l => l.highlighted)?.train ?? train;
+      if (train) { if (train.d < last - 1e-6) back++; last = train.d; if (train.stop && calls.at(-1) !== train.stop) calls.push(train.stop); }
+      if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done({ calls, back, train });
+    };
+    tick();
+  });
+});
+
+test('a lit line runs one train from its first stop to its last, calling at each, then starts again', async ({ page }) => {
+  await open(page); await watch(page);
+  await page.evaluate(() => { __chipflow.setSpeed(2); __chipflow.highlight('attn'); });
+  const r = await page.evaluate(() => __watch(9000));
+  expect(r.calls.slice(0, 5)).toEqual(['rtl', 'verif', 'syn', 'pnr', 'rtl']);
+  expect(r.back).toBe(1);   // the only step back is the start of the next run
+  expect((await page.evaluate(() => __chipflow.lanes())).filter(l => l.train).map(l => l.id)).toEqual(['attn']);
+});
+
+test('the project card marks the stop the train is calling at', async ({ page }) => {
+  await open(page, '#p=attn');
+  await page.evaluate(() => __chipflow.setSpeed(1));
+  const here = page.locator('#card ol.stops li.here');
+  await expect(here).toHaveAttribute('data-stage-note', 'verif', { timeout: 25000 });
+  await expect(here).toHaveAttribute('data-stage-note', 'syn', { timeout: 15000 });
+  await expect(here).toHaveCount(1);
+});
+
+test('following a chip, its train leaves the stop the walker stands at and waits at the next', async ({ page }) => {
+  await open(page, '#verif'); await watch(page);
+  await page.evaluate(() => { __chipflow.setSpeed(2); window.__r = __watch(6000); });
+  await page.click('#card [data-project="attn"] [data-follow]');
+  const r = await page.evaluate(() => __r), s = await page.evaluate(() => __chipflow.state());
+  expect(r.calls).toEqual(['verif', 'syn']); expect(r.back).toBe(0);
+  expect(s.stageId).toBe('syn'); expect(r.train.stop).toBe('syn');
+  expect(Math.hypot(r.train.x - s.pos.x, r.train.z - s.pos.z)).toBeLessThan(6);   // it stands in the lane beside the walker
+});
+
+// Eric, 2026-12-08: the picture over the sea lion's head is a thought bubble: a cloud, with small bubbles leading down to the head.
+test('what the walker carries floats in a thought bubble: a cloud, not a rectangle', async ({ page }) => {
+  await open(page, '#rtl');
+  await page.evaluate(() => __chipflow.renderer.setPixelRatio(1));
+  await expect.poll(() => page.evaluate(() => __chipflow.state().artifact)).toBe('rtl');
+  await page.evaluate(() => __chipflow.setSpeed(0));   // nothing moves between the two pictures
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => __chipflow.sign());
+  const W = r.x1 - r.x0, H = r.y1 - r.y0;
+  expect(W).toBeGreaterThan(60);
+  const part = (fx, fy, fw, fh) => ({ x: Math.round(r.x0 + fx * W), y: Math.round(r.y0 + fy * H), width: Math.round(fw * W), height: Math.round(fh * H) });
+  const parts = { topLeft: part(0, 0, 0.06, 0.07), topRight: part(0.94, 0, 0.06, 0.07), bottomLeft: part(0, 0.86, 0.3, 0.14), bottomRight: part(0.7, 0.86, 0.3, 0.14), middle: part(0.3, 0.25, 0.4, 0.3) };
+  const shots = {};
+  for (const [k, clip] of Object.entries(parts)) shots[k] = (await page.screenshot({ clip })).toString('base64');
+  await page.evaluate(() => __chipflow.showSign(false));
+  await page.waitForTimeout(300);
+  const diff = {};
+  for (const [k, clip] of Object.entries(parts)) diff[k] = await page.evaluate(async ([a, b]) => {
+    const px = async png => { const i = new Image(); i.src = `data:image/png;base64,${png}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+    const [p, q] = [await px(a), await px(b)]; let s = 0; for (let k = 0; k < p.length; k++) s += Math.abs(p[k] - q[k]); return s / p.length;
+  }, [shots[k], (await page.screenshot({ clip })).toString('base64')]);
+  // with the bubble gone, its box's corners look the same: nothing was drawn there. Its middle does not.
+  for (const k of ['topLeft', 'topRight', 'bottomLeft', 'bottomRight']) expect(diff[k], k).toBeLessThan(1);
+  expect(diff.middle).toBeGreaterThan(8);
 });

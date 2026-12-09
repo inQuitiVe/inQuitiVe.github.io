@@ -3,16 +3,29 @@ import assert from 'node:assert/strict';
 import { PROJECTS } from '../../site/data.js';
 import { projectsAt, laneProjects, stagesOfProject, spanLabel, noteFor, nextStage, prevStage, stageLabel, toolsAt, stageById, FLOW } from '../../site/src/lib/content.js';
 
-test('projectsAt syn lists the four chips that reached synthesis', () =>
-  assert.deepEqual(projectsAt('syn').map(p => p.id), ['bci', 'gcn', 'attn', 'demod']));
+test('projectsAt syn lists the five chips that reached synthesis', () =>
+  assert.deepEqual(projectsAt('syn').map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'croc']));
 test('projectsAt fpga', () => assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'genesys', 'fpga-game']));
-test('laneProjects are the six multi-stage designs', () =>
-  assert.deepEqual(laneProjects().map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'genesys', 'dpsa']));
+test('laneProjects are the seven multi-stage chips, then the tool that runs branch to branch', () =>
+  assert.deepEqual(laneProjects().map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'mbist']));
+// Eric, 2026-12-08: these three did not include architecture work
+test('the attention accelerator, the demodulator and the systolic array begin at RTL', () => {
+  for (const id of ['attn', 'demod', 'dpsa']) assert.equal(stagesOfProject(id)[0], 'rtl', id);
+  assert.deepEqual(projectsAt('arch').map(p => p.id), ['bci', 'gcn', 'genesys', 'cnn']);
+  assert.equal(spanLabel('demod'), 'RTL → PnR'); assert.equal(spanLabel('dpsa'), 'RTL');
+});
+test('a project can stop at branches: the memory tool goes AUTO, RTL, BIST', () => {
+  assert.deepEqual(stagesOfProject('mbist'), ['auto', 'rtl', 'bist']);
+  assert.equal(spanLabel('mbist'), 'AUTO → RTL → BIST');   // a path that begins on a branch names every stop
+  assert.deepEqual(projectsAt('auto').map(p => p.id), ['mbist']); assert.deepEqual(projectsAt('bist').map(p => p.id), ['mbist']);
+  assert.ok(projectsAt('rtl').some(p => p.id === 'mbist'));
+  assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'genesys', 'fpga-game']);
+});
 test('stagesOfProject puts fpga after verif', () =>
   assert.deepEqual(stagesOfProject('bci'), ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']));
 test('spanLabel', () => {
   assert.equal(spanLabel('gcn'), 'ARCH → T/O'); assert.equal(spanLabel('bci'), 'ARCH → T/O + FPGA');
-  assert.equal(spanLabel('attn'), 'ARCH → PnR'); assert.equal(spanLabel('genesys'), 'ARCH → VERIF + FPGA');
+  assert.equal(spanLabel('attn'), 'RTL → PnR'); assert.equal(spanLabel('genesys'), 'ARCH → VERIF + FPGA');
   assert.equal(spanLabel('mips'), 'RTL'); assert.equal(spanLabel('fpga-game'), 'FPGA');
 });
 test('noteFor falls back to summary', () => {
@@ -30,7 +43,6 @@ test('toolsAt and stageById', () => {
   assert.deepEqual(toolsAt('syn'), []); assert.equal(toolsAt('arch').length, 3);
   assert.equal(stageById('fpga').name, 'FPGA prototype'); assert.equal(stageById('nope'), undefined);
   assert.deepEqual(FLOW, ['arch', 'auto', 'rtl', 'bist', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);
-  assert.deepEqual(toolsAt('auto').map(t => t.name), ['Memory-selection tool', 'Architecture design-space exploration & visualizer']);
-  assert.deepEqual(toolsAt('bist').map(t => t.name), ['BIST generator', 'TCAM BIST wrapper']);
-  assert.deepEqual(projectsAt('bist'), []); assert.deepEqual(projectsAt('auto'), []);
+  assert.deepEqual(toolsAt('auto').map(t => t.name), ['Architecture design-space exploration & visualizer']);
+  assert.deepEqual(toolsAt('bist').map(t => t.name), ['TCAM BIST wrapper']);
 });
