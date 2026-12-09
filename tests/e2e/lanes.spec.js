@@ -119,3 +119,20 @@ test('what the walker carries floats in a thought bubble: a cloud, not a rectang
   for (const k of ['topLeft', 'topRight', 'bottomLeft', 'bottomRight']) expect(diff[k], k).toBeLessThan(1);
   expect(diff.middle).toBeGreaterThan(8);
 });
+
+// 2026-12-09: the bubble's pictures are lettered at one size, and the widest line of code has to fit the picture at
+// that size: in the site's own font, and in whatever monospace stands in if the picture is drawn before the font is in.
+test('the code in the thought bubble fits its picture, in the site\'s font and in the one that stands in for it', async ({ page }) => {
+  await open(page);
+  const w = await page.evaluate(async () => {
+    const { RTL_LINES, FONT_MIN } = await import('./src/lib/thought.js');
+    await document.fonts.load(`700 ${FONT_MIN}px "IBM Plex Mono"`);
+    const g = document.createElement('canvas').getContext('2d');
+    const widest = font => { g.font = font; return Math.max(...RTL_LINES.map(l => g.measureText(l).width)); };
+    return { own: widest(`700 ${FONT_MIN}px "IBM Plex Mono", monospace`), standIn: widest(`700 ${FONT_MIN}px monospace`), loaded: document.fonts.check(`500 ${FONT_MIN}px "IBM Plex Mono"`) };
+  });
+  expect(w.loaded).toBe(true);
+  // the code starts 24 units in from the picture's left edge, and the picture is 420 wide
+  expect(w.own).toBeGreaterThan(200); expect(24 + w.own).toBeLessThanOrEqual(420);
+  expect(24 + w.standIn).toBeLessThanOrEqual(420);
+});

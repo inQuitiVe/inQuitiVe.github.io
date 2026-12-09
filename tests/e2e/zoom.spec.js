@@ -12,8 +12,9 @@ const scaleAtWalker = page => page.evaluate(() => {
   const { pos } = __chipflow.state(), a = __chipflow.toScreen(pos.x - 2, 0, pos.z), b = __chipflow.toScreen(pos.x + 2, 0, pos.z);
   return Math.hypot(a.x - b.x, a.y - b.y);
 });
-// a clear spot of the 3D view: left of the landing card and the stage card on desktop, above them on phones
-const spot = page => (page.viewportSize().width > 720 ? { x: 300, y: 300 } : { x: 187, y: 200 });
+// a clear spot of the 3D view: left of the landing card and the stage card on desktop, above them on phones (there
+// the landing card, with its keywords and featured chips, starts 134 px down, and the nav ends at 49)
+const spot = page => (page.viewportSize().width > 720 ? { x: 300, y: 300 } : { x: 187, y: 90 });
 async function wheel(page, dy, times = 1, at = spot(page)) {
   await page.mouse.move(at.x, at.y);
   for (let i = 0; i < times; i++) await page.mouse.wheel(0, dy);
