@@ -103,7 +103,7 @@ export const PROJECTS = {
     },
     // pictures, each at the stop it belongs to
     figs: {
-      signoff: { src: 'assets/fig/gcn-layout.webp', w: 600, h: 596, alt: 'Layout of the sparse GCN accelerator chip inside its pad ring', cap: 'Chip layout, from the tape-out design report.' },
+      pnr: { src: 'assets/fig/gcn-layout.webp', w: 600, h: 596, alt: 'Layout of the sparse GCN accelerator chip inside its pad ring', cap: 'Chip layout, from the tape-out design report.' },
       tapeout: { src: 'assets/fig/gcn-chips.webp', w: 720, h: 783, alt: 'Six packaged sparse GCN accelerator chips laid out in a foam-lined box', cap: 'Six of the taped-out chips, back from fabrication.' },
     },
     // the English report written from the team's design-report draft
