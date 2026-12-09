@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { STOPS, PROJECTS } from '../../site/data.js';
 import { createRoad, offsetPoint, laneOffset, LANE_HALF, ROAD_HALF } from '../../site/src/lib/path.js';
 import { footprintRect, stationFrame, toWorld, LAYOUT } from '../../site/src/lib/layout.js';
-import { laneRanges, leftLane, LEFT } from '../../site/src/lib/lanes.js';
+import { laneRanges, leftLane, LEFT, LEFT_IN } from '../../site/src/lib/lanes.js';
 
 const road = createRoad();
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
@@ -90,4 +90,28 @@ test('the memory tool\'s lane runs on the left of the road: down the AUTO branch
     rects.forEach(r => assert.ok(!inside(q, r), `${p.track}@${k}`));
   }
   assert.deepEqual(leftLane(road, 'bci'), { pieces: [], stops: [] });   // the chips keep to the right
+});
+
+// Eric, 2026-12-08: TriOpt and Trails each run from ARCH up the AUTO branch. The strip beside the road holds one lane,
+// so the second runs on the road itself, just inside its edge line.
+test('TriOpt and Trails run side by side on the left, from ARCH up the AUTO branch', () => {
+  const a = leftLane(road, 'triopt'), b = leftLane(road, 'trails');
+  for (const l of [a, b]) assert.deepEqual(l.pieces.map(p => p.track), ['main', 'auto']);
+  near(-a.pieces[0].off, LEFT); near(-b.pieces[0].off, LEFT_IN);
+  assert.ok(LEFT_IN + LANE_HALF <= ROAD_HALF - 0.1, 'inside the edge line');
+  assert.ok(LEFT - LEFT_IN >= 2 * LANE_HALF + 0.1, 'the two do not touch');
+  for (const [l, off] of [[a, LEFT], [b, LEFT_IN]]) {
+    const ends = l.pieces.map(p => [offsetPoint(road[p.track], p.s0, p.off), offsetPoint(road[p.track], p.s1, p.off)]);
+    near(ends[0][0].x, -17); near(ends[0][0].z, -20 - off);          // from the ARCH stop
+    near(ends[0][1].x, ends[1][0].x); near(ends[0][1].z, ends[1][0].z);   // one corner
+    near(ends[1][1].x, -4 - off); near(ends[1][1].z, -26);            // up the west side of the branch, to its stop
+    assert.equal(l.stops.length, 2);
+  }
+  const rects = STOPS.map(s => footprintRect(road, s.id));
+  for (const l of [a, b]) for (const p of l.pieces) for (let k = 0; k <= 40; k++) {
+    const q = offsetPoint(road[p.track], p.s0 + (p.s1 - p.s0) * k / 40, p.off);
+    rects.forEach(r => assert.ok(!inside(q, r), `${p.track}@${k}`));
+  }
+  // the memory tool shares the AUTO stop but not a stretch with them: it keeps the strip
+  near(leftLane(road, 'mbist').pieces[1].off, -LEFT);
 });

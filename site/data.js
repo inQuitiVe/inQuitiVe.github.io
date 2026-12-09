@@ -200,6 +200,30 @@ export const PROJECTS = {
     },
     links: [],
   },
+  // Tools that are projects of their own: each has a lane on the left of the road and stops at the automation branch.
+  triopt: {
+    name: 'TriOpt', where: 'Qualcomm · 2026', color: '#AE5430', kind: 'tool',
+    lane: ['arch'], fpga: false, auto: true, side: 'left',
+    summary: 'A hardware-aware lowering and scheduling framework for Qualcomm’s AI accelerator, with its own design-space explorer and visualizer. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.',
+    notes: {
+      arch: 'Hardware-aware lowering and scheduling for Qualcomm’s AI accelerator: operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together. Its O(1) analytical cost model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.',
+      auto: 'The design-space explorer for TriOpt’s three-layer optimization: hierarchical search and balanced-tile optimization with configurable design knobs and pluggable heuristics. Multi-fidelity optimization settles the trade-off between the fidelity of its several estimators and their evaluation time. A visualizer draws the input pattern and the knob choices made for it.',
+    },
+    links: [],
+  },
+  trails: {
+    name: 'Trails', where: 'UCSD SEELAB · 2025–', color: '#24A878', kind: 'tool',
+    lane: ['arch'], fpga: false, auto: true, side: 'left',
+    summary: 'Early-stage evaluation and design-space exploration for compute-in-memory chips (FastCIM): bounds on data movement find the performance and energy bottlenecks without a mapping search. Co-first author of the DATE 2027 submission.',
+    notes: {
+      arch: 'The performance estimator: it models how data moves on the chip to find performance and energy bottlenecks, 16× faster than exhaustive mapping search (22.6 s → 1.4 s per design), with a latency lower bound within 9% of the fastest simulated execution.',
+      auto: 'The exploration framework for compute-in-memory designs: it sweeps the system topology and the component parameters, and scores each candidate with these bounds instead of a mapping search.',
+    },
+    figs: {
+      arch: { src: 'assets/fig/trails.webp', w: 960, h: 467, alt: 'A ski-slope plot of data accesses against buffer capacity: the Snowcat access bound in blue, the CIM-constrained access bound in red, and the three gaps between them marked', cap: 'Data accesses against buffer capacity: the Snowcat bound (blue) and the bound under compute-in-memory constraints (red), with the gaps between them marked.' },
+    },
+    links: [],
+  },
   mbist: {
     name: 'Memory selection & MBIST generator', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
     lane: ['rtl'], fpga: false, auto: true, bist: true, side: 'left',
@@ -236,15 +260,10 @@ export const PROJECTS = {
 // Tools Eric built FOR a stage or a branch: exhibits that stand at that stop.
 export const TOOLS = {
   arch: [
-    { name: 'TriOpt', where: 'Qualcomm · 2026', note: 'Hardware-aware lowering and scheduling for Qualcomm’s AI accelerator: operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together. Its O(1) analytical cost model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.', links: [] },
     { name: 'CIM DSE framework', where: 'UCSD SEELAB', note: 'Full-stack compute-in-memory exploration including physical-design feasibility; 176.5 mW minimum power and 7.99 µs latency at 300 MHz.', links: [{ label: 'GitHub', href: gh('Full-Stack-Accelerator-Optimization') }], fig: { src: 'assets/fig/cim-dse.webp', w: 803, h: 472, alt: 'The optimization framework: a config generator feeding a fast software simulation path and two slow hardware simulation paths', cap: 'The exploration loop, from the project write-up.' } },
-    { name: 'Trails', where: 'UCSD SEELAB · 2025–', note: 'The performance estimator for FastCIM, a framework for exploring compute-in-memory chip designs. It models how data moves on the chip to find performance and energy bottlenecks: 16× faster than exhaustive mapping search (22.6 s → 1.4 s per design), with a latency lower bound within 9% of the fastest simulated execution. Co-first author of the DATE 2027 submission.', links: [], fig: { src: 'assets/fig/trails.webp', w: 960, h: 326, alt: 'A compute-in-memory system at three levels: the chip of tiles, one tile of macros, and one macro of subarrays', cap: 'How Trails sees a compute-in-memory chip: system, tile and macro. From the paper.' } },
   ],
   rtl: [
     { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: the tool picks the optimized Fast-FIR equations and derives synthesizable parameters and coefficients from the input–output spec. >90% less development time, −25% area, −35% power vs. the original IP.', links: [{ label: 'FIR architecture study, NTU (slides, PDF)', href: 'assets/docs/fir-architecture-slides.pdf' }] },
-  ],
-  auto: [
-    { name: 'Architecture design-space exploration & visualizer', where: 'Qualcomm · UCSD SEELAB', note: 'Sweeps the architecture choices automatically and shows the trade-offs, instead of sizing a design by hand. The engines behind TriOpt and the CIM DSE framework; their results are at 01 Architecture.', links: [] },
   ],
   bist: [
     { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A parameterized self-test wrapper for TCAMs, the lookup memories inside network chips. One design covers many memory sizes and parallelism settings: it shares one pattern generator across differently shaped macros and uses repipelining and logic sharing, for about 80% less BIST logic area.', links: [] },

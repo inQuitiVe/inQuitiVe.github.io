@@ -113,6 +113,10 @@ Eric 已確認表中所有格子都是他本人做的。
 | `fpga-game` | Voice-controlled FPGA game | | | | | | | | ● | fpga |
 
 - 兩站以上的才畫車道（bci、gcn、attn、demod、genesys、dpsa、croc、viterbi）；單站的只出現在該站卡片。
+- **2026-12-08（Eric）：TriOpt 與 Trails 各自是一個專案**，不再是站卡片裡的工具條目。兩者都是工具型專案（`kind: 'tool'`、`side: 'left'`），路線 ARCH → AUTO 支線：
+  - `triopt`（Qualcomm · 2026，`#AE5430`）：ARCH 寫聯合最佳化、O(1) 成本模型、−40% cycles／−30% energy；AUTO 寫三層最佳化的 design-space explorer（hierarchical search、design knobs）、multi-fidelity optimization（多個 estimator 的 fidelity 與 evaluate time 的取捨）、visualizer（input pattern 與 knob 的選擇）。不放圖。
+  - `trails`（UCSD SEELAB · 2025–，`#24A878`）：estimator 與 FastCIM 的 DSE framework 都算 Trails。ARCH 寫 estimator（16×、22.6 s → 1.4 s、9% 內）並附期刊稿的 gap 圖（ski-slope）；AUTO 寫 DSE（掃系統拓樸與元件參數，用 bound 評分、不做 mapping search）。
+  - 路左側的空地只放得下一條線：同一段上的第二條（Trails）畫在路面上、邊線內側（`LEFT_IN = ROAD_HALF − 0.3`）；先出現在資料裡的（TriOpt）走空地。`mbist` 在 AUTO 支線的另一側，不受影響。
 - 車道從第一個 ● 畫到最後一個 ●，FPGA 支線的部分畫在支線上。
 - attention accelerator **沒有**下線，車道停在 PnR。
 
@@ -120,9 +124,7 @@ Eric 已確認表中所有格子都是他本人做的。
 
 | 站 | 工具 | 出處 |
 |---|---|---|
-| Architecture | TriOpt — 硬體感知 DSE，production firmware 中 −40% cycles、−30% power | Qualcomm 2026 |
 | Architecture | CIM DSE framework — 含實體設計可行性，176.5 mW、7.99 µs @300 MHz | UCSD SEELAB |
-| Architecture | Trails — mapping-agnostic CIM 評估，最多 208× 更緊的界 | UCSD SEELAB |
 | RTL / HLS | Fast-FIR RTL generator — 開發時間 −90%、面積 −25%、功耗 −35% | Airoha 2022 |
 | RTL / HLS | Memory-selection & BIST generator — 記憶體面積 −20%、工時 −90% | Airoha 2024–25 |
 | Place & Route | MBFF optimization — CTS buffer −37.9%、TNS 七個設計都改善（最多 84%） | OpenROAD |

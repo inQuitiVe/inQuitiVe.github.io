@@ -6,20 +6,25 @@ import { projectsAt, laneProjects, stagesOfProject, spanLabel, noteFor, nextStag
 test('projectsAt syn lists the five chips that reached synthesis', () =>
   assert.deepEqual(projectsAt('syn').map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'croc']));
 test('projectsAt fpga', () => assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'genesys', 'fpga-game']));
-test('laneProjects are the seven multi-stage chips, then the tool that runs branch to branch', () =>
-  assert.deepEqual(laneProjects().map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'mbist']));
+test('laneProjects are the seven multi-stage chips, then the three tools that stop at a branch', () =>
+  assert.deepEqual(laneProjects().map(p => p.id), ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'triopt', 'trails', 'mbist']));
 // Eric, 2026-12-08: these three did not include architecture work
 test('the attention accelerator, the demodulator and the systolic array begin at RTL', () => {
   for (const id of ['attn', 'demod', 'dpsa']) assert.equal(stagesOfProject(id)[0], 'rtl', id);
-  assert.deepEqual(projectsAt('arch').map(p => p.id), ['bci', 'gcn', 'genesys', 'cnn']);
+  assert.deepEqual(projectsAt('arch').map(p => p.id), ['bci', 'gcn', 'genesys', 'cnn', 'triopt', 'trails']);
   assert.equal(spanLabel('demod'), 'RTL → PnR'); assert.equal(spanLabel('dpsa'), 'RTL');
 });
 test('a project can stop at branches: the memory tool goes AUTO, RTL, BIST', () => {
   assert.deepEqual(stagesOfProject('mbist'), ['auto', 'rtl', 'bist']);
   assert.equal(spanLabel('mbist'), 'AUTO → RTL → BIST');   // a path that begins on a branch names every stop
-  assert.deepEqual(projectsAt('auto').map(p => p.id), ['mbist']); assert.deepEqual(projectsAt('bist').map(p => p.id), ['mbist']);
+  assert.deepEqual(projectsAt('auto').map(p => p.id), ['triopt', 'trails', 'mbist']); assert.deepEqual(projectsAt('bist').map(p => p.id), ['mbist']);
   assert.ok(projectsAt('rtl').some(p => p.id === 'mbist'));
   assert.deepEqual(projectsAt('fpga').map(p => p.id), ['bci', 'genesys', 'fpga-game']);
+});
+// Eric, 2026-12-08: TriOpt and Trails are projects of their own, each from the Architecture stage up the automation branch
+test('TriOpt and Trails each go from ARCH to the AUTO branch', () => {
+  for (const id of ['triopt', 'trails']) { assert.deepEqual(stagesOfProject(id), ['arch', 'auto'], id); assert.equal(spanLabel(id), 'ARCH → AUTO', id); }
+  assert.equal(spanLabel('bci'), 'ARCH → T/O + FPGA'); assert.equal(spanLabel('cnn'), 'ARCH');
 });
 test('stagesOfProject puts fpga after verif', () =>
   assert.deepEqual(stagesOfProject('bci'), ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']));
@@ -40,9 +45,9 @@ test('next/prev walk the main road; a branch hangs off its stage', () => {
 });
 test('stageLabel', () => { assert.equal(stageLabel('verif'), '03 Verification'); assert.equal(stageLabel('fpga'), 'FPGA prototype'); assert.equal(stageLabel('bist'), 'Built-in self-test'); });
 test('toolsAt and stageById', () => {
-  assert.deepEqual(toolsAt('syn'), []); assert.equal(toolsAt('arch').length, 3);
+  assert.deepEqual(toolsAt('syn'), []); assert.deepEqual(toolsAt('arch').map(t => t.name), ['CIM DSE framework']);
   assert.equal(stageById('fpga').name, 'FPGA prototype'); assert.equal(stageById('nope'), undefined);
   assert.deepEqual(FLOW, ['arch', 'auto', 'rtl', 'bist', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);
-  assert.deepEqual(toolsAt('auto').map(t => t.name), ['Architecture design-space exploration & visualizer']);
+  assert.deepEqual(toolsAt('auto'), []);
   assert.deepEqual(toolsAt('bist').map(t => t.name), ['TCAM BIST wrapper']);
 });

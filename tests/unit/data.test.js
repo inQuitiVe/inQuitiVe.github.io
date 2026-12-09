@@ -8,7 +8,7 @@ const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const LANES = {
   bci: ALL, gcn: ALL, attn: ALL.slice(1, 5), demod: ALL.slice(1, 5), genesys: ALL.slice(0, 3),
   croc: ALL.slice(1, 5), viterbi: ALL.slice(1, 3),
-  dpsa: ['rtl'], cnn: ['arch'], packet: ['rtl'], mbist: ['rtl'], mips: ['rtl'], 'fpga-game': [],
+  dpsa: ['rtl'], cnn: ['arch'], packet: ['rtl'], triopt: ['arch'], trails: ['arch'], mbist: ['rtl'], mips: ['rtl'], 'fpga-game': [],
 };
 const FPGA = ['bci', 'genesys', 'fpga-game'];
 
@@ -52,8 +52,9 @@ test('lanes match spec §5.2', () => {
   assert.deepEqual(Object.keys(PROJECTS), Object.keys(LANES));
   for (const [id, lane] of Object.entries(LANES)) assert.deepEqual(PROJECTS[id].lane, lane, id);
   for (const id in PROJECTS) assert.equal(PROJECTS[id].fpga, FPGA.includes(id), id);
-  // one project stops at the other two branches
-  for (const id in PROJECTS) for (const b of ['auto', 'bist']) assert.equal(PROJECTS[id][b] === true, id === 'mbist', `${id}.${b}`);
+  // the three tools stop at the automation branch; the memory tool goes on to the self-test branch
+  for (const id in PROJECTS) assert.equal(PROJECTS[id].auto === true, ['triopt', 'trails', 'mbist'].includes(id), `${id}.auto`);
+  for (const id in PROJECTS) assert.equal(PROJECTS[id].bist === true, id === 'mbist', `${id}.bist`);
 });
 
 test('notes only on stages the project touched', () => {
@@ -64,13 +65,36 @@ test('notes only on stages the project touched', () => {
 test('tools match spec §5.3', () => assert.deepEqual(
   Object.fromEntries(Object.entries(TOOLS).map(([k, v]) => [k, v.map(t => t.name)])),
   {
-    arch: ['TriOpt', 'CIM DSE framework', 'Trails'],
+    arch: ['CIM DSE framework'],
     rtl: ['Fast-FIR RTL generator'],
-    auto: ['Architecture design-space exploration & visualizer'],
     bist: ['TCAM BIST wrapper'],
     pnr: ['MBFF optimization', 'Macro placement'],
     signoff: ['IR-drop predictors'],
   }));
+
+// Eric, 2026-12-08: the estimator and the exploration framework are both Trails, and the explorer and visualizer at
+// Qualcomm are both TriOpt, so each is one project with a space of its own: ARCH, then the automation branch. TriOpt
+// names the multi-fidelity optimization that trades the estimators' fidelity against their evaluation time.
+test('TriOpt and Trails are tool projects on the left of the road, each telling its two stops', () => {
+  const { triopt, trails } = PROJECTS;
+  for (const p of [triopt, trails]) { assert.equal(p.kind, 'tool'); assert.equal(p.side, 'left'); assert.deepEqual(Object.keys(p.notes), ['arch', 'auto']); assert.ok(p.summary.length > 40); }
+  assert.equal(triopt.name, 'TriOpt'); assert.equal(triopt.where, 'Qualcomm · 2026');
+  assert.match(triopt.notes.arch, /operator decomposition, DMA scheduling, memory residency and TCM mapping/);
+  assert.match(triopt.notes.arch, /−40% execution cycles and −30% energy/);
+  assert.match(triopt.notes.auto, /three-layer optimization/);
+  assert.match(triopt.notes.auto, /design knobs/);
+  assert.match(triopt.notes.auto, /[Mm]ulti-fidelity optimization.*fidelity.*evaluation time/);
+  assert.match(triopt.notes.auto, /visualizer.*input pattern.*knob/);
+  assert.equal(triopt.figs, undefined);   // nothing from inside a company
+  assert.equal(trails.name, 'Trails'); assert.equal(trails.where, 'UCSD SEELAB · 2025–');
+  assert.match(trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s per design\)/);
+  assert.match(trails.notes.arch, /within 9%/);
+  assert.match(trails.notes.auto, /compute-in-memory/);
+  assert.match(trails.notes.auto, /system topology and the component parameters/);
+  assert.match(trails.summary, /Co-first author of the DATE 2027 submission/);
+  for (const t of Object.values(TOOLS).flat()) assert.doesNotMatch(t.name, /TriOpt|Trails|FastCIM|Three-layer/);
+  assert.equal(TOOLS.auto, undefined);
+});
 
 test('links match spec §5.4', () => {
   const gh = r => `https://github.com/inQuitiVe/${r}`;
@@ -147,7 +171,7 @@ test('no phone number, five public contacts', () => {
 });
 
 test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
-  const lanes = ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'mbist'].map(id => PROJECTS[id].color);
+  const lanes = ['bci', 'gcn', 'attn', 'demod', 'genesys', 'croc', 'viterbi', 'triopt', 'trails', 'mbist'].map(id => PROJECTS[id].color);
   const accents = STOPS.map(s => s.color);
   lanes.forEach((a, i) => {
     lanes.slice(i + 1).forEach(b => assert.ok(deltaE76(a, b) >= 18, `${a}/${b}`));
@@ -180,9 +204,9 @@ test('numbers the résumé dropped or changed are not on the site', () => {
   const s = JSON.stringify({ PROJECTS, TOOLS, PERSON });
   assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area/);
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
-  assert.match(tool('TriOpt'), /−40% execution cycles and −30% energy/);
-  assert.match(tool('Trails'), /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
-  assert.match(tool('Trails'), /within 9%/);
+  assert.match(PROJECTS.triopt.notes.arch, /−40% execution cycles and −30% energy/);
+  assert.match(PROJECTS.trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
+  assert.match(PROJECTS.trails.notes.arch, /within 9%/);
   assert.match(tool('TCAM BIST wrapper'), /80% less BIST logic area/);
   // 80.5% was the résumé's TNS figure; the report linked beside it shows that is one design (ibex_v1), so the card gives the range's top instead
   assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
@@ -230,15 +254,22 @@ test('memory selection and the MBIST generator are one project, told at the thre
 test('every picture is a file in the site, with its size and a description, at a stop its project touches', () => {
   const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).map(([at, f]) => ({ ...f, id, at })));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
-  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.signoff', 'gcn.tapeout', 'attn.pnr', 'dpsa.rtl', 'fpga-game.fpga']);
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.signoff', 'gcn.tapeout', 'attn.pnr', 'dpsa.rtl', 'trails.arch', 'fpga-game.fpga']);
   const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
-  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework', 'Trails']);
+  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework']);
   for (const f of [...ofProjects, ...ofTools.map(t => t.fig), PERSON.photo]) {
     assert.match(f.src, /^assets\/(fig\/[a-z-]+|eric)\.webp$/);
     assert.ok(existsSync(`site/${f.src}`), f.src);
     assert.ok(statSync(`site/${f.src}`).size <= 80_000, `${f.src} is ${statSync(`site/${f.src}`).size} bytes`);
     assert.ok(f.w > 0 && f.h > 0 && f.alt.length >= 5, f.src);
   }
+  // Eric, 2026-12-08: the Trails picture is the ski-slope plot with the gaps marked, from the manuscript he co-wrote —
+  // not the hierarchy figure of an earlier version that does not carry his name
+  const trails = PROJECTS.trails.figs.arch;
+  assert.match(trails.alt, /ski-slope/);
+  assert.match(trails.cap, /Snowcat bound.*compute-in-memory/);
+  assert.doesNotMatch(trails.cap, /From the paper|tile/);
+  assert.ok(trails.h / trails.w > 0.45, 'the plot, not the wide hierarchy strip');
   // nothing from inside a company
   for (const [id, p] of Object.entries(PROJECTS)) if (/Airoha|Qualcomm/.test(p.where)) assert.equal(p.figs, undefined, id);
   for (const t of Object.values(TOOLS).flat()) if (/Airoha|Qualcomm/.test(t.where)) assert.equal(t.fig, undefined, t.name);

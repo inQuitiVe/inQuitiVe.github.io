@@ -23,9 +23,9 @@ export const stagesOfProject = id => FLOW.filter(s => touches(PROJECTS[id], s));
 export function spanLabel(id) {
   const { lane, fpga } = PROJECTS[id];
   const abbr = s => BY_ID[s].abbr;
-  // a path that begins on a branch is not a stretch of the main road: every stop is named
+  // a path that stops at a branch on the left of the road is not a stretch of the main road: every stop is named
   const stops = stagesOfProject(id);
-  if (stops.length > 1 && BRANCH[stops[0]]) return stops.map(abbr).join(' → ');
+  if (stops.length > 1 && stops.some(s => BRANCH[s] && s !== 'fpga')) return stops.map(abbr).join(' → ');
   const main = lane.length === 0 ? '' : lane.length === 1 ? abbr(lane[0]) : `${abbr(lane[0])} → ${abbr(lane[lane.length - 1])}`;
   if (!fpga) return main;
   return main ? `${main} + FPGA` : 'FPGA';
