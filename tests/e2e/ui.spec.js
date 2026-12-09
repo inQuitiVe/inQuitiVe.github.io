@@ -139,3 +139,30 @@ test('the card is as big as the screen allows, and the picture still makes room 
   c = await at(375, 667, '#p=bci'); expect(Math.round(c.height)).toBe(Math.round(0.55 * 667));
   c = await at(390, 1000, '#p=bci'); expect(Math.round(c.height)).toBe(640);
 });
+
+// the project list leads with the three featured chips: a picture and its figures each, then the rest
+test('the project list leads with three featured chips, each with a picture and its figures', async ({ page }) => {
+  await open(page, '#projects');
+  await expect(page.locator('#card .sec').first()).toContainText('FEATURED');
+  const feat = page.locator('#card ul.feat > li');
+  await expect(feat.locator('.nm')).toHaveText(['EEG / BCI biochip', 'Sparse GCN accelerator', 'Dual-core attention accelerator']);
+  await expect(feat.locator('img')).toHaveCount(3);
+  await expect(feat.nth(0).locator('img')).toHaveAttribute('src', 'assets/fig/eegdeep-board.webp');
+  await expect(feat.nth(1)).toContainText('TSMC 0.18 µm tape-out · 100 MHz · 23.9 mW post-layout');
+  await expect(feat.nth(2)).toContainText('RTL → PnR');
+  // every project is listed once: the three above, the other twelve below
+  await expect(page.locator('#card [data-project]')).toHaveCount(15);
+  await expect(page.locator('#card ul.chips [data-project]')).toHaveCount(12);
+  expect(await page.locator('#card [data-project]').evaluateAll(els => new Set(els.map(e => e.dataset.project)).size)).toBe(15);
+  await expect(page.locator('#card [data-tool]')).toHaveCount(6);
+  // the pictures are drawn (not a broken image), at a size that reads, and nothing runs off the side of the card
+  await feat.nth(2).scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('#card ul.feat img')].every(i => i.complete && i.naturalWidth > 0));
+  for (const b of await feat.locator('img').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }))) {
+    expect(b.w).toBeGreaterThanOrEqual(88); expect(b.h).toBeGreaterThanOrEqual(64); }
+  expect(await page.locator('#card').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  // the picture and the name both open the card, and the keyboard meets the project once
+  expect(await feat.nth(0).locator('button:not([tabindex="-1"])').count()).toBe(1);
+  await feat.nth(1).locator('img').click();
+  await expect(page.locator('#card h2')).toHaveText('Sparse GCN accelerator');
+});

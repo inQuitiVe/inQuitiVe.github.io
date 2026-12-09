@@ -126,23 +126,29 @@ export const PROJECTS = {
     links: [{ label: 'GitHub', href: 'https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator' }],
   },
   demod: {
-    name: 'Maximum-likelihood demodulator', where: 'Course project', color: '#6F4679',
+    name: 'Maximum-likelihood demodulator', where: 'Two-person course project · TSMC 0.13 µm', color: '#6F4679',
     lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
-    summary: 'A wireless-receiver block taken from software simulation all the way through place & route.',
+    summary: 'The demodulator of a 4 × 4 MIMO receiver for 5G: maximum-likelihood detection of QPSK symbols, taken from a Python fixed-point model all the way through place & route.',
     notes: {
-      pnr: 'Carried through place & route; 6th-highest performance in the class.',
+      rtl: 'A full search over all 256 QPSK candidates: four subprocessors score four a cycle, so each resource element takes the 64 cycles between inputs. In any one cycle the four differ only in s₄, so the terms in s₁–s₃ are computed once and shared. The operands of each square were cut from 9 bits to 3, few enough for a multiplexer to replace the multiplier, and 1/√2 is approximated by 0.75. Only hard bits are output, so the minimum search shares registers between bits.',
+      verif: 'A Python fixed-point model set the word lengths: 9-bit ŷ (S3.5) and 6-bit R (S1.4) from the 20-bit S3.16 inputs, confirmed against the course’s error-rate limits (< 0.12 at 10 dB SNR, < 0.01 at 15 dB).',
+      syn: 'Swept the synthesis clock period from 12 ns to 35 ns against area × time × power, the course’s performance score, and chose 30 ns.',
+      pnr: 'Carried through place & route; 6th-highest performance in the class, scored on area × time × power.',
     },
-    links: [],
+    links: [{ label: 'GitHub', href: 'https://github.com/jimmy312495/2023_CVSD_FINAL' }, { label: 'Report (PDF)', href: 'assets/docs/ml-demodulator-report.pdf' }],
   },
   genesys: {
-    name: 'GeneSys NPU (systolic–vector)', where: 'Project', color: '#5B6F28',
-    lane: ['arch', 'rtl', 'verif'], fpga: true,
-    summary: 'A neural-network processor that mixes a systolic array and vector (SIMD) units in one compute fabric.',
+    name: 'GeneSys NPU (systolic–vector)', where: 'Course project · UCSD CSE 240D', color: '#5B6F28',
+    lane: ['arch', 'rtl', 'verif'], fpga: false,
+    summary: 'A neural-network processor that mixes a systolic array and vector (SIMD) units in one compute fabric. In LLM inference, element-wise kernels such as vector add, RMSNorm and softmax leave a systolic array idle, and GEMM leaves the vector units idle; sharing the MACs lets each kind of work use both.',
     notes: {
-      arch: 'Co-designed a reconfigurable systolic–vector architecture: weight-stationary GEMM and SIMD sharing one fabric, with multiple precision modes.',
-      rtl: 'Extended the end-to-end GeneSys hardware–software stack: RTL and compiler integration.',
-      verif: 'Automated verification of untiled, batched and multi-tile workloads.',
-      fpga: 'Deployed on FPGA to validate untiled, batched and multi-tile workloads.',
+      arch: 'Co-designed a reconfigurable systolic–vector architecture: weight-stationary GEMM and SIMD sharing one fabric, with multiple precision modes. SIMD rows are stacked to form the systolic array, with partial sums forwarded from row to row. The mode follows the controller’s state instead of a new mode-switch instruction, so the instruction set and the compiler stay as they were.',
+      rtl: 'Extended the end-to-end GeneSys hardware–software stack: RTL and compiler integration. Split the systolic array into replaceable row backends, then rebuilt the rows from SIMD compute lanes: one 32 × 32 multiplier in each lane now serves both the 32-bit SIMD multiply and the 8-bit GEMM MAC, bit-exact to the two original paths. Weights can be read from each row’s own vector memory instead of the separate weight buffer.',
+      verif: 'Automated verification of untiled, batched and multi-tile workloads. Every RTL step had to match the golden logs of both a GEMM test and a SIMD test, and the shared multiplier passed both. A testbench probe compares the weights fed from vector memory with the original weight buffer’s, cycle by cycle.',
+    },
+    figs: {
+      arch: { src: 'assets/fig/genesys-arch.webp', w: 1200, h: 676, alt: 'Block diagram of the unified stacked-SIMD MAC array for GeneSys: the controller, IBUF, WBUF and two vector memories feed an operand-routing stage into an N × M array of PEs, whose outputs pass a row serializer into OBUF; new and changed blocks are drawn in red', cap: 'The architecture as planned at milestone 1 (red: new or changed). The design review that followed moved the vector memories inside each SIMD row.' },
+      rtl: { src: 'assets/fig/genesys-lane.webp', w: 1100, h: 734, alt: 'Datapath of one MAC lane: three input muxes choose the activation, weight and sum inputs of a MAC unit with a local accumulator, so the lane computes GEMM when simd_mode is 0 and A × 1 + B when simd_mode is 1', cap: 'One lane as planned at milestone 1: three input muxes let the same MAC compute GEMM or a vector add, A × 1 + B. The RTL went the other way, putting the GEMM MAC inside the SIMD lane.' },
     },
     links: [],
   },
@@ -156,6 +162,11 @@ export const PROJECTS = {
       verif: 'A formal equivalence proof of the adder in Yosys, and a software test of every RV32M instruction (MUL to REMU) with corner cases such as divide by zero and INT_MIN / −1.',
       syn: 'Measured each change on its own (IHP 130 nm, 10 ns clock): the generated adder alone raised worst slack from 3.60 ns to 3.81 ns, while the signed multiplier wrapper cost more timing than it saved.',
       pnr: 'Integrated the combined design through OpenROAD place & route: zero DRC violations and every path met, with +1.20 ns worst setup slack.',
+    },
+    figs: {
+      rtl: { src: 'assets/fig/croc-mult.webp', w: 1100, h: 524, alt: 'Bar chart of worst slack for six versions of the signed multiplier: Brent-Kung, Kogge-Stone and Han-Carlson final adders, each with a sequential or a carry-save Baugh-Wooley sign correction; Brent-Kung with the sequential correction is highest at 3.20 ns', cap: 'Six versions of the signed multiplier: three final adders inside it, each with the Baugh-Wooley sign correction done in sequence or as carry-save. None beat the first, Brent-Kung with the sequential correction (3.20 ns of worst slack).' },
+      syn: { src: 'assets/fig/croc-slack.webp', w: 1100, h: 441, alt: 'Bar chart of worst slack: fully inferred 3.60 ns, generated multiplier only 2.96 ns, generated adder only 3.81 ns, and both generated with a Kogge-Stone, Brent-Kung or Han-Carlson adder 3.09, 3.28 and 3.20 ns', cap: 'Worst slack (higher is faster) with each generated unit swapped in on its own, then both together with three prefix adders. The adder alone helps and the multiplier wrapper costs; the delivered design uses Han-Carlson, the smallest of the three.' },
+      pnr: { src: 'assets/fig/croc-layout.webp', w: 506, h: 506, alt: 'Layout of the final Croc chip: standard cells in green and yellow across the core, a ring of pads around the edge, and the SRAM macro labelled at the top', cap: 'The combined chip after OpenROAD place & route.' },
     },
     links: [{ label: 'Report (PDF)', href: 'assets/docs/croc-riscv-report.pdf' }],
   },
@@ -189,7 +200,7 @@ export const PROJECTS = {
     notes: {
       arch: 'Quantized YOLOv5 and YOLOR to FloatSD4 weights in PyTorch with quantization-aware training, post-training calibration and retraining: YOLOR’s mAP@0.5 went from 0.701 to 0.699. The 5-stage MAC takes nine FP8 activations and SD4 weights and sums them to FP16, in a weight-stationary PE array; checked against a Python model and tuned in Design Compiler. CSR sparsity encoding and quantization: 70% less memory bandwidth and parameters with <1% accuracy loss.',
     },
-    links: [{ label: 'MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }],
+    links: [{ label: 'Accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }],
   },
   packet: {
     name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE77B0',
@@ -277,9 +288,19 @@ export const TOOLS = {
   ],
 };
 
+// What a visitor with ten seconds sees: the first screen and the top of the project list lead with these three chips.
+// Each line repeats figures its own card states (a unit test holds it to that); fig is the stop whose picture stands for it.
+export const FEATURED = [
+  { id: 'bci', fact: 'TSMC 90 nm silicon · 4.15 mW · 95.83% accuracy · IEEE BioCAS 2026', fig: 'tapeout' },
+  { id: 'gcn', fact: 'TSMC 0.18 µm tape-out · 100 MHz · 23.9 mW post-layout', fig: 'tapeout' },
+  { id: 'attn', fact: 'TSMC 65 nm · two cores, 1.0 GHz and 833 MHz · 0.31 mm² post-route', fig: 'pnr' },
+];
+
 export const PERSON = {
   name: 'Eric Chiu',
   role: 'Hardware engineer · architecture → tape-out',
+  // the first screen's line of what he works on; the two counts are the summary's own
+  keywords: ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications'],
   summary: 'Hardware engineer with 1 year of full-time ASIC experience and multiple internships, including at MediaTek Group and Qualcomm, spanning AI accelerator architecture, performance modeling, HW/SW co-design, RTL design, verification, and physical design, with 2 ASIC tape-outs and 6 publications.',
   education: [
     { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Mar 2027 (expected)', detail: 'GPA 3.82/4.0 (Major 3.96/4.0)' },
@@ -295,7 +316,7 @@ export const PERSON = {
   research: [
     { org: 'System Energy Efficiency Lab (SEELAB), UC San Diego', role: 'Research Assistant, Prof. Tajana Rosing', years: 'Dec 2025 – present' },
     { org: 'MicroSystem Research Lab, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Jul 2021 – Aug 2023',
-      links: [{ label: 'FloatSD4 MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }] },
+      links: [{ label: 'FloatSD4 accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'FloatSD4 MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }] },
     { org: 'Laboratory of Dependable Systems, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Sep 2022 – Jun 2023' },
   ],
   publications: [

@@ -58,6 +58,15 @@
   <section id="intro" class="welcome" aria-labelledby="intro-name">
     <h1 id="intro-name">Eric Chiu</h1>
     <p class="role">Hardware engineer · architecture → tape-out</p>
+    <!-- what a visitor with ten seconds reads: the same lines as PERSON.keywords and FEATURED in data.js (a unit test holds them together) -->
+    <ul class="keys mono" aria-label="Focus">
+      <li>AI accelerators</li><li>RTL</li><li>Verification</li><li>Physical design</li><li>2 ASIC tape-outs</li><li>6 publications</li>
+    </ul>
+    <ul class="feat" aria-label="Selected chips">
+      <li style="--c:#BF4F7D"><a data-act="open" data-id="bci" href="#p=bci"><b>EEG / BCI biochip</b><span>TSMC 90 nm silicon · 4.15 mW · 95.83% accuracy · IEEE BioCAS 2026</span></a></li>
+      <li style="--c:#2D6D7C"><a data-act="open" data-id="gcn" href="#p=gcn"><b>Sparse GCN accelerator</b><span>TSMC 0.18 µm tape-out · 100 MHz · 23.9 mW post-layout</span></a></li>
+      <li style="--c:#9B83DA"><a data-act="open" data-id="attn" href="#p=attn"><b>Dual-core attention accelerator</b><span>TSMC 65 nm · two cores, 1.0 GHz and 833 MHz · 0.31 mm² post-route</span></a></li>
+    </ul>
     <div class="actions">
       <!-- links, not buttons: they work while the 3D view is still loading (the address is read when it starts) -->
       <a class="primary" data-act="start" href="#arch">Start the walk →</a>

@@ -10,7 +10,8 @@ const LANES = {
   croc: ALL.slice(1, 5), viterbi: ALL.slice(1, 3),
   dpsa: ['rtl'], cnn: ['arch'], packet: ['rtl'], triopt: ['arch'], trails: ['arch'], mbist: ['rtl'], mips: ['rtl'], 'fpga-game': [],
 };
-const FPGA = ['bci', 'genesys', 'fpga-game'];
+// Eric, 2026-12-09: GeneSys no longer claims an FPGA deployment
+const FPGA = ['bci', 'fpga-game'];
 
 test('seven stations in flow order', () => {
   assert.deepEqual(STATIONS.map(s => s.id), ALL);
@@ -103,6 +104,8 @@ test('links match spec §5.4', () => {
   for (const list of Object.values(TOOLS)) for (const t of list) if (t.links.length) got[t.name] = t.links.map(l => l.href);
   assert.deepEqual(got, {
     attn: ['https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator'],
+    // Eric, 2026-12-09: the team's repository, kept under his teammate's account, and the team's final report
+    demod: ['https://github.com/jimmy312495/2023_CVSD_FINAL', 'assets/docs/ml-demodulator-report.pdf'],
     dpsa: [gh('ECE284-Final-VLSI-Scream')], 'fpga-game': [gh('DCLAB-Final')],
     'CIM DSE framework': [gh('Full-Stack-Accelerator-Optimization')], 'Macro placement': [gh('111-2_EDAFinal'), 'assets/docs/macro-placement-report.pdf'],
     'IR-drop predictors': ['assets/docs/ir-drop-static-report.pdf', gh('MAML-PowerNet')],
@@ -113,15 +116,16 @@ test('links match spec §5.4', () => {
     croc: ['assets/docs/croc-riscv-report.pdf'], viterbi: [gh('Viterbi_Decoder')],
     'MBFF optimization': ['assets/docs/mbff-report.pdf'],
     // the two FloatSD4 reports are this project's own write-ups: at its card as well as under the lab in About
-    cnn: ['assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'],
+    cnn: ['assets/docs/floatsd4-accelerator-report.pdf', 'assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'],
   });
 });
 
 test('every link is a web address or a PDF that is in the site', () => {
   const links = [...Object.values(PROJECTS), ...Object.values(TOOLS).flat(), ...PERSON.experience, ...PERSON.research, ...PERSON.publications].flatMap(p => p.links ?? []);
-  // Eric, 2026-12-08: his two NTU special-project reports, with student IDs and e-mails taken out, under the lab he did them in
+  // Eric, 2026-12-08: his two NTU special-project reports, with student IDs and e-mails taken out, under the lab he did them in;
+  // 2026-12-09: the English rewrite that merges them goes first
   assert.deepEqual(PERSON.research.map(r => (r.links ?? []).map(l => l.href)),
-    [[], ['assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'], []]);
+    [[], ['assets/docs/floatsd4-accelerator-report.pdf', 'assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'], []]);
   // the two publications that can be read: the BioCAS paper kept in the site, and the Advanced Science article by its DOI (checked against Crossref)
   assert.deepEqual(PERSON.publications.map(x => (x.links ?? []).map(l => l.href)),
     [['assets/docs/eegdeep-biocas2026.pdf'], [], [], ['https://doi.org/10.1002/advs.202001497'], [], []]);
@@ -222,6 +226,19 @@ test('the taped-out chips carry their measured numbers at the stage that produce
   assert.match(attn.notes.pnr, /zero violations at 0\.31 mm² and 54 mW/);
 });
 
+// From the team's final report and the course's final-project slides (2026-12-09). The repository's report/design.spec
+// came in with the course's original files and still holds the template's values (10 ns, 2.66 mm², 87.1 mW): not the team's results.
+// Eric, 2026-12-09: a two-person project, split half and half with both working on every part, so no note credits one module to him.
+test('the demodulator carries what its final report states', () => {
+  const { demod } = PROJECTS;
+  assert.match(demod.where, /^Two-person course project/);
+  assert.match(demod.notes.rtl, /all 256 QPSK candidates.*64 cycles/);
+  assert.match(demod.notes.rtl, /from 9 bits to 3.*multiplexer.*0\.75/);
+  assert.match(demod.notes.verif, /9-bit ŷ \(S3\.5\) and 6-bit R \(S1\.4\).*< 0\.12 at 10 dB SNR, < 0\.01 at 15 dB/);
+  assert.match(demod.notes.syn, /12 ns to 35 ns.*chose 30 ns/);
+  for (const note of Object.values(demod.notes)) assert.doesNotMatch(note, /mm²|mW|MHz|DRC|LVS|Wrote/);
+});
+
 // Details the résumé gained on 2026-12-08 (ASIC-design version and the confirmed facts behind it).
 test('project notes carry the résumé\'s later details', () => {
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
@@ -254,7 +271,9 @@ test('memory selection and the MBIST generator are one project, told at the thre
 test('every picture is a file in the site, with its size and a description, at a stop its project touches', () => {
   const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).map(([at, f]) => ({ ...f, id, at })));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
-  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.signoff', 'gcn.tapeout', 'attn.pnr', 'dpsa.rtl', 'trails.arch', 'fpga-game.fpga']);
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.signoff', 'gcn.tapeout', 'attn.pnr', 'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'dpsa.rtl', 'trails.arch', 'fpga-game.fpga']);
+  // Eric, 2026-12-09: the two GeneSys diagrams are his milestone-1 plan, revised afterwards; the captions say so
+  for (const f of Object.values(PROJECTS.genesys.figs)) assert.match(f.cap, /as planned at milestone 1/);
   const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
   assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework']);
   for (const f of [...ofProjects, ...ofTools.map(t => t.fig), PERSON.photo]) {
@@ -280,4 +299,35 @@ test('what the three projects said under Architecture is kept, at RTL', () => {
   assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
   assert.match(PROJECTS.dpsa.notes.rtl, /Output- and weight-stationary dataflows.*Conv-BN fusion cuts computation by 4\.3%/);
   for (const id of ['attn', 'demod', 'dpsa']) assert.equal(PROJECTS[id].notes.arch, undefined, id);
+});
+
+// What a visitor with ten seconds sees: the first screen and the top of the project list lead with three chips.
+test('three chips are featured, each with facts its own card already states and a picture of its own', async () => {
+  const { FEATURED } = await import('../../site/data.js');
+  assert.deepEqual(FEATURED.map(f => f.id), ['bci', 'gcn', 'attn']);
+  for (const f of FEATURED) {
+    const p = PROJECTS[f.id];
+    assert.ok(p, f.id);
+    assert.doesNotMatch(p.where, /Airoha|Qualcomm/, `${f.id}: nothing from inside a company`);
+    assert.ok(p.figs?.[f.fig], `${f.id} has a picture at ${f.fig}`);
+    assert.ok(f.fact.length <= 80, `${f.id}: one line, ${f.fact.length} characters`);
+    assert.doesNotMatch(f.fact, /[&<>"]/, `${f.id}: plain text, the same in the page and in the card`);
+    // no number is new here: every figure in the line is in the project's own text
+    const said = JSON.stringify([p.where, p.summary, p.notes]);
+    for (const n of f.fact.match(/\d[\d.]*\s?(?:nm|µm|mW|MHz|GHz|mm²|%)?/g)) assert.ok(said.includes(n.trim()), `${f.id}: “${n.trim()}” is not on its card`);
+  }
+});
+
+test('the first screen says what he works on, and names the three featured chips, before any script runs', async () => {
+  const { FEATURED } = await import('../../site/data.js');
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync('site/index.html', 'utf8');
+  const intro = html.slice(html.indexOf('<section id="intro"'), html.indexOf('</section>', html.indexOf('<section id="intro"')));
+  assert.deepEqual(PERSON.keywords, ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications']);
+  assert.deepEqual([...intro.matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]), PERSON.keywords);
+  assert.match(PERSON.summary, /2 ASIC tape-outs and 6 publications/);   // the two counts are the summary's own
+  const rows = [...intro.matchAll(/<li style="--c:(#[0-9A-Fa-f]{6})"><a data-act="open" data-id="([a-z-]+)" href="#p=([a-z-]+)"><b>([^<]+)<\/b><span>([^<]+)<\/span><\/a><\/li>/g)];
+  assert.deepEqual(rows.map(m => [m[1], m[2], m[3], m[4], m[5]]), FEATURED.map(f => [PROJECTS[f.id].color, f.id, f.id, PROJECTS[f.id].name, f.fact]));
+  // they come before the buttons: what he built, then the ways in
+  assert.ok(intro.indexOf('class="feat"') < intro.indexOf('class="actions"'));
 });

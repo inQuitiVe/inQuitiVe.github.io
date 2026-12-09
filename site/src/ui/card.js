@@ -1,5 +1,5 @@
 // The right-hand card (a bottom drawer on phones): a stage, a project, the project list, or About.
-import { PROJECTS, TOOLS, PERSON, START } from '../../data.js';
+import { PROJECTS, TOOLS, PERSON, START, FEATURED } from '../../data.js';
 import { FLOW, stageById, projectsAt, stagesOfProject, spanLabel, noteFor, toolsAt, nextStage, prevStage, stageLabel } from '../lib/content.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -52,10 +52,21 @@ function projectsHtml() {
   const tool = t => `<li data-tool style="--c:${stageById(t.stage).color}"><span class="bar"></span><div>
       <button type="button" class="nm" data-go="${t.stage}">${esc(t.name)}</button>
       <div class="sub">${esc(t.where)} · <span class="mono sp">${esc(stageLabel(t.stage))}</span></div></div></li>`;
+  // the list leads with the featured chips: a picture and one line of figures each. The picture is the one its own card
+  // shows (and describes) at that stop, so here it is decoration: it opens the card, as the name does, and the keyboard
+  // meets the project once
+  const lead = f => { const p = PROJECTS[f.id], g = p.figs[f.fig]; return `<li data-project="${f.id}" style="--c:${p.color}">
+      <button type="button" class="pic" data-open="${f.id}" tabindex="-1" aria-hidden="true"><img src="${esc(g.src)}" alt="" width="${g.w}" height="${g.h}" decoding="async"></button><div>
+      <button type="button" class="nm" data-open="${f.id}">${esc(p.name)}</button>
+      <div class="sub">${esc(p.where)} · <span class="mono sp">${esc(spanLabel(f.id))}</span></div>
+      <p class="note">${esc(f.fact)}</p></div></li>`; };
+  const rest = Object.keys(PROJECTS).filter(id => !FEATURED.some(f => f.id === id));
   return `<div class="kick mono"><span>INDEX</span></div><h2>Projects</h2>
     <p class="q">Chips I designed, and tools I built for the people who design them.</p>
-    <div class="sec mono"><span>CHIPS &amp; DESIGNS</span><span>${Object.keys(PROJECTS).length}</span></div>
-    <ul class="chips">${Object.keys(PROJECTS).map(row).join('')}</ul>
+    <div class="sec mono"><span>FEATURED</span><span>${FEATURED.length}</span></div>
+    <ul class="feat">${FEATURED.map(lead).join('')}</ul>
+    <div class="sec mono"><span>MORE CHIPS &amp; DESIGNS</span><span>${rest.length}</span></div>
+    <ul class="chips">${rest.map(row).join('')}</ul>
     <div class="sec mono"><span>TOOLS</span><span>${tools.length}</span></div>
     <ul class="chips">${tools.map(tool).join('')}</ul>
     <a class="textonly" href="portfolio.html">Text-only version →</a>`;

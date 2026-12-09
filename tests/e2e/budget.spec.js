@@ -16,7 +16,7 @@ test('a still of the overview stands in until the 3D view is ready, then goes', 
   await page.route('**/src/main.js', r => r.abort());                 // the 3D view never arrives
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => {
-    const el = document.elementFromPoint(40, 150);                    // clear of the nav, the name card and the stepper
+    const el = document.elementFromPoint(40, 100);                    // clear of the nav, the name card (taller on a phone) and the stepper
     return el?.className + ' ' + /assets\/poster(-portrait)?\.webp/.test(getComputedStyle(el).backgroundImage);
   })).toBe('poster true');
   // The still is framed like the overview it stands in for: it fills the screen nearly whole. (A wide still on a
