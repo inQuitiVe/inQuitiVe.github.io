@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { STATIONS, STOPS } from '../data.js';
 import { createRoad } from './lib/path.js';
+import { BUBBLE, signGrow } from './lib/bubble.js';
 import { footprintRect } from './lib/layout.js';
 import { createViewport } from './world/viewport.js';
 import { createCameraRig } from './world/camera.js';
@@ -289,6 +290,18 @@ booting = false;
 if (route.view === 'overview' && !location.hash) intro.show();
 
 let speed = 1;
+// The thought bubble keeps its place over the head, and is grown on the screen until it can be read (lib/bubble.js).
+const signAt = new THREE.Vector3(), signEdge = new THREE.Vector3();
+function growSign() {
+  const s = person.sign, c = viewport.camera;
+  if (!s.visible) return;
+  const w = BUBBLE.w * BUBBLE.unit, h = BUBBLE.h * BUBBLE.unit;
+  s.getWorldPosition(signAt); signEdge.setFromMatrixColumn(c.matrixWorld, 0).multiplyScalar(w).add(signAt);
+  const px = Math.abs(signEdge.project(c).x - signAt.project(c).x) / 2 * innerWidth;   // as wide as it would be drawn at its own size
+  const k = signGrow(px, innerHeight - (innerWidth <= 720 ? viewport.insetBottom : 0));
+  s.scale.set(w * k, h * k, 1);
+}
+
 const clock = new THREE.Clock();
 let resolveReady;
 const ready = new Promise(r => { resolveReady = r; });
@@ -308,6 +321,7 @@ viewport.renderer.setAnimationLoop(() => {
   viewport.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   if (recentre.hidden === rig.detached) recentre.hidden = !rig.detached;
+  growSign();
   viewport.render();
   if (++frames === 2) { resolveReady(); document.documentElement.classList.add('ready'); }
 });

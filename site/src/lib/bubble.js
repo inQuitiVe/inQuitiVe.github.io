@@ -30,3 +30,10 @@ export const inCloud = (x, y) => (x >= X && x <= X + PIC.w && y >= Y && y <= Y +
 // line BOLD times as thick, and the lettering in bold.
 export const BOLD = 1.7;
 export const boldFont = font => font.replace(/^\s*(?:\d{3}\s+)?/, '700 ');
+
+// On the screen the bubble has to be read without zooming in. Its size in the world is small (it is a thought over a
+// small head), so it is grown by what it lacks: to `share` of the height the picture has to itself, `max` pixels at
+// most, and never by more than `most` (from over the whole die it would otherwise be the size of a building).
+export const SIGN = { share: 0.45, max: 260, most: 2.6 };
+// px: how wide the bubble would be drawn as it is; room: the height of the picture, clear of the drawer
+export const signGrow = (px, room) => (px > 0 ? Math.min(SIGN.most, Math.max(1, Math.min(SIGN.max, SIGN.share * room) / px)) : 1);

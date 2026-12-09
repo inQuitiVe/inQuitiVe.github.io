@@ -101,7 +101,9 @@ test('what the walker carries floats in a thought bubble: a cloud, not a rectang
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => __chipflow.sign());
   const W = r.x1 - r.x0, H = r.y1 - r.y0;
-  expect(W).toBeGreaterThan(60);
+  // Eric, 2026-12-09: big enough to read without zooming in — about a third of a phone's width, 250 px on a desktop
+  expect(W).toBeGreaterThanOrEqual(page.viewportSize().width <= 720 ? 125 : 250);
+  expect(r.y0).toBeGreaterThanOrEqual(page.viewportSize().width <= 720 ? 44 : 0);   // on a phone it stays under the nav
   const part = (fx, fy, fw, fh) => ({ x: Math.round(r.x0 + fx * W), y: Math.round(r.y0 + fy * H), width: Math.round(fw * W), height: Math.round(fh * H) });
   const parts = { topLeft: part(0, 0, 0.06, 0.07), topRight: part(0.94, 0, 0.06, 0.07), bottomLeft: part(0, 0.86, 0.3, 0.14), bottomRight: part(0.7, 0.86, 0.3, 0.14), middle: part(0.3, 0.25, 0.4, 0.3) };
   const shots = {};

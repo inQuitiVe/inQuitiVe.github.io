@@ -31,3 +31,23 @@ test('a still of the overview stands in until the 3D view is ready, then goes', 
   await open(page);
   await expect(page.locator('.poster')).toBeHidden();
 });
+
+// Eric, 2026-12-09: on a desktop the picture still jumped on a reload. The still was stretched to fill the window, which
+// matches the overview only in a window shaped like the one it was rendered in (1440 × 860): in a wider or a squarer
+// one the die in it was up to a fifth bigger than the die the 3D view then drew.
+test('the still stands where the 3D view will draw the die, whatever the shape of the window', async ({ page }) => {
+  test.skip(page.viewportSize().width <= 720, 'upright screens have a still of their own, framed for them');
+  test.setTimeout(180000);
+  const corners = () => page.evaluate(() => [[-40, -34], [40, -34], [-40, 35.5], [40, 35.5]].map(([x, z]) => __chipflow.toScreen(x, 0, z)));   // road.bounds
+  await page.setViewportSize({ width: 1440, height: 860 }); await open(page);
+  const held = await corners();   // what the still holds: the overview as it is drawn at 1440 × 860
+  for (const [width, height] of [[1512, 830], [1728, 990], [1920, 960], [1100, 900], [1280, 760]]) {
+    await page.setViewportSize({ width, height }); await open(page);
+    const drawn = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.poster')).backgroundSize; return s === 'cover' ? Math.max(innerWidth, innerHeight * 1440 / 860) : parseFloat(s); });
+    const k = drawn / 1440, live = await corners();
+    held.forEach((p, i) => {   // the still is centred in the window
+      expect(Math.abs(width / 2 + (p.x - 720) * k - live[i].x), `${width} × ${height}, corner ${i}, across`).toBeLessThan(16);
+      expect(Math.abs(height / 2 + (p.y - 430) * k - live[i].y), `${width} × ${height}, corner ${i}, down`).toBeLessThan(16);
+    });
+  }
+});

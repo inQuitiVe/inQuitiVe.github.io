@@ -25,11 +25,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 /* the 3D view fades in once its first frames are drawn; the page colour stands in until then */
 #app { opacity: 0; transition: opacity 0.6s ease; }
 /* a pre-rendered still of the overview holds the place until then; it stays under the view while that fades in */
-.poster { position: fixed; inset: 0; background: var(--bg) url(assets/poster.webp) center / cover no-repeat; }
+/* The still is the overview as it is drawn at 1440 × 860, and it is sized the way the camera frames the overview
+   (world/camera.js): about the middle of the window, as big as leaves the die's near edge 64 px clear of the bottom
+   and 12 px clear of the sides. In the still that edge is 366 px below the middle and 535 px either side of it, so
+   the still's width is 1440/366 times the room below the middle, or 1440/535 times the room beside it. Stretched to
+   fill the window instead, the die was the wrong size in every window not shaped like the still. */
+.poster { position: fixed; inset: 0; background: var(--bg) url(assets/poster.webp) center / min((50vh - 64px) * 3.9344, (50vw - 12px) * 2.6916) auto no-repeat; }
 .ready .poster { visibility: hidden; transition: visibility 0s 0.7s; }
 /* upright screens get a still framed for them (the camera's own test for upright): the wide one would be cropped to its
    middle, and the die would jump in size as the 3D view took over */
-@media (max-aspect-ratio: 4/5) { .poster { background-image: url(assets/poster-portrait.webp); } }
+@media (max-aspect-ratio: 4/5) { .poster { background-image: url(assets/poster-portrait.webp); background-size: cover; } }
 .ready #app { opacity: 1; }
 /* touches on the 3D view are ours: a pinch zooms it, not the page */
 #app { touch-action: none; }

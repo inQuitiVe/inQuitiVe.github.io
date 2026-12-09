@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUBBLE, LOBES, TRAIL, inCloud, BOLD, boldFont } from '../../site/src/lib/bubble.js';
+import { BUBBLE, LOBES, TRAIL, inCloud, BOLD, boldFont, SIGN, signGrow } from '../../site/src/lib/bubble.js';
 
 // Eric, 2026-12-08: what the sea lion carries is what it is thinking of — a thought bubble, not a sign on a string.
 const { w, h, pic, edge } = BUBBLE;
@@ -56,4 +56,17 @@ test('inside the bubble the picture is drawn bolder: thicker lines, and its lett
   assert.equal(boldFont('500 15px "IBM Plex Mono"'), '700 15px "IBM Plex Mono"');
   assert.equal(boldFont('600 17px "IBM Plex Mono"'), '700 17px "IBM Plex Mono"');
   assert.equal(boldFont('12px sans-serif'), '700 12px sans-serif');
+});
+
+// Eric, 2026-12-09: the bubble was still too small — it has to be seen without zooming in. Its size in the world stays;
+// on the screen it is grown to a share of the room the picture has, so it reads on a phone and on a desktop alike.
+test('on the screen the bubble is grown until it can be read without zooming in', () => {
+  // measured before the change: 84 px wide on a phone (300 px of picture above the drawer), 128 px on a desktop
+  const phone = 84 * signGrow(84, 300), desktop = 128 * signGrow(128, 860);
+  assert.ok(phone >= 130 && phone <= 0.45 * 300 + 1, `phone ${phone}`);      // and no taller than the room under the nav
+  assert.ok(desktop >= 250 && desktop <= SIGN.max, `desktop ${desktop}`);
+  assert.equal(signGrow(400, 860), 1);                       // zoomed in: it is big enough already, and never shrinks
+  assert.equal(signGrow(20, 860), SIGN.most);                // over the whole die it grows, but not to the size of a building
+  assert.ok(SIGN.most >= 2 && SIGN.most <= 3);
+  assert.equal(signGrow(0, 860), 1); assert.equal(signGrow(NaN, 860), 1);   // nothing to measure: left as it is
 });
