@@ -97,6 +97,7 @@ test('what the walker carries floats in a thought bubble: a cloud, not a rectang
   await open(page, '#rtl');
   await page.evaluate(() => __chipflow.renderer.setPixelRatio(1));
   await expect.poll(() => page.evaluate(() => __chipflow.state().artifact)).toBe('rtl');
+  await expect.poll(() => page.evaluate(() => !!__chipflow.sign())).toBe(true);   // on a phone it waits for the building's demonstration
   await page.evaluate(() => __chipflow.setSpeed(0));   // nothing moves between the two pictures
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => __chipflow.sign());
@@ -135,4 +136,29 @@ test('the code in the thought bubble fits its picture, in the site\'s font and i
   // the code starts 24 units in from the picture's left edge, and the picture is 420 wide
   expect(w.own).toBeGreaterThan(200); expect(24 + w.own).toBeLessThanOrEqual(420);
   expect(24 + w.standIn).toBeLessThanOrEqual(420);
+});
+
+// Eric, 2026-12-09: on a phone the bubble sits right over the building, so the building plays its demonstration first
+// and the bubble comes when that is done. On a desktop the two stand apart and nothing waits.
+test('on a phone the thought bubble waits for the building to finish its demonstration', async ({ page }) => {
+  await open(page);
+  const phone = page.viewportSize().width <= 720;
+  // arrive, and stop the clock before the next frame: the demonstration has begun and cannot go on
+  const atArrival = await page.evaluate(async () => { await __chipflow.travelTo('syn'); __chipflow.setSpeed(0); return !!__chipflow.sign(); });
+  expect(atArrival).toBe(!phone);
+  await page.waitForTimeout(400);   // it is the demonstration that is waited for, not a length of time
+  expect(await page.evaluate(() => !!__chipflow.sign())).toBe(!phone);
+  await page.evaluate(() => __chipflow.setSpeed(8));
+  await expect.poll(() => page.evaluate(() => !!__chipflow.sign())).toBe(true);
+  expect(await page.evaluate(() => __chipflow.state().artifact)).toBe('syn');
+});
+
+test('setting off before the demonstration is over brings the thought bubble straight back', async ({ page }) => {
+  await open(page);
+  const shown = await page.evaluate(async () => {
+    await __chipflow.travelTo('syn'); __chipflow.setSpeed(0);
+    __chipflow.travelTo('pnr');   // the clock is stopped: the demonstration never ends, the walker has only just set off
+    return !!__chipflow.sign();
+  });
+  expect(shown).toBe(true);
 });

@@ -97,6 +97,10 @@ const recentre = document.getElementById('recentre');
 recentre.addEventListener('click', () => rig.recentre());
 
 let tapeoutVisit = 0; // arrivals at tape-out so far: only the latest one may go on to the finale
+// On a phone the thought bubble sits right over the building (Eric, 2026-12-09), so there the building shows its
+// demonstration first and the bubble waits for it. Leaving the station brings the bubble straight back.
+let signHold = 0;
+const releaseSign = () => { signHold++; person.sign.visible = !!person.artifact; };
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
   // setting off brings the camera back to the walker, wherever the view was dragged to
   onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); rig.recentre(); },
@@ -115,6 +119,11 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
     }
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
+    if (innerWidth <= 720) {
+      const hold = ++signHold;
+      person.sign.visible = false;
+      shown.then(() => { if (hold === signHold) releaseSign(); });
+    }
     if (id !== 'tapeout') return;
     // After the tape-out demo the finale plays, once: as soon as the walker stands still in the ring with the camera
     // on them (someone walking in with the keys is still stepping when the demo starts). Leaving the ring, the
@@ -133,6 +142,7 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
   // the walker left the ring, or gave up the walk there: the card goes and the address is the plain one again.
   // The camera stays with them.
   onLeave: id => {
+    releaseSign();
     if (route.view !== 'stage' || route.id !== id) return;
     route = { view: 'overview' }; history.replaceState(null, '', location.pathname + location.search);
     focusOnArrive = false;
