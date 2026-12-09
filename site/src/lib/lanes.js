@@ -2,7 +2,7 @@
 // The lanes run on the right of travel. Where the spur leaves on that same side, a lane at offset `off` meets its
 // own lane on the spur `off` short of the junction, and turns up it there.
 import { PROJECTS } from '../../data.js';
-import { laneProjects, stagesOfProject } from './content.js';
+import { FLOW, laneProjects, stagesOfProject } from './content.js';
 import { ROAD_HALF, offsetPoint } from './path.js';
 
 const cross = (a, b) => a.x * b.z - a.z * b.x;
@@ -24,7 +24,15 @@ export function laneRanges(road, projectId, off = 0) {
 }
 
 // How far from the road's centre a lane on its left runs: in the strip between the road's edge and the buildings.
-export const LEFT = ROAD_HALF + 0.3;
+// The strip holds one lane. A second one over the same stretch runs on the road, just inside its edge line.
+export const LEFT = ROAD_HALF + 0.3, LEFT_IN = ROAD_HALF - 0.3;
+const leftSpan = id => { const ids = stagesOfProject(id); return [FLOW.indexOf(ids[0]), FLOW.indexOf(ids[ids.length - 1])]; };
+// the offset of a left lane: the strip, unless a left lane earlier in the data runs over some of the same stretch
+function leftOffset(projectId) {
+  const [a, b] = leftSpan(projectId), ids = laneProjects().map(p => p.id).filter(id => PROJECTS[id].side === 'left');
+  const before = ids.slice(0, ids.indexOf(projectId)).filter(id => { const [c, d] = leftSpan(id); return a < d && c < b; });
+  return before.length ? LEFT_IN : LEFT;
+}
 
 // The lane of a project that keeps to the left of the road (`side: 'left'`): the pieces in the order they are
 // travelled, each { track, s0, s1, off } (s runs from s0 to s1; off is the signed offset from that track, right
@@ -33,16 +41,16 @@ export const LEFT = ROAD_HALF + 0.3;
 export function leftLane(road, projectId) {
   if (PROJECTS[projectId]?.side !== 'left') return { pieces: [], stops: [] };
   const ids = stagesOfProject(projectId), first = ids[0], last = ids[ids.length - 1];
-  const onSpur = id => road.stationAt[id].track !== 'main';
+  const onSpur = id => road.stationAt[id].track !== 'main', L = leftOffset(projectId);
   const pieces = [], stops = [];
-  if (onSpur(first)) { pieces.push({ track: first, s0: road[first].length, s1: LEFT, off: LEFT }); stops.push(offsetPoint(road[first], road[first].length, LEFT)); }
+  if (onSpur(first)) { pieces.push({ track: first, s0: road[first].length, s1: L, off: L }); stops.push(offsetPoint(road[first], road[first].length, L)); }
   pieces.push({
-    track: 'main', off: -LEFT,
-    s0: onSpur(first) ? road.join[first] + LEFT : road.stationAt[first].s,
-    s1: onSpur(last) ? road.join[last] - LEFT : road.stationAt[last].s,
+    track: 'main', off: -L,
+    s0: onSpur(first) ? road.join[first] + L : road.stationAt[first].s,
+    s1: onSpur(last) ? road.join[last] - L : road.stationAt[last].s,
   });
-  for (const id of ids) if (!onSpur(id)) stops.push(offsetPoint(road.main, road.stationAt[id].s, -LEFT));
-  if (onSpur(last)) { pieces.push({ track: last, s0: LEFT, s1: road[last].length, off: -LEFT }); stops.push(offsetPoint(road[last], road[last].length, -LEFT)); }
+  for (const id of ids) if (!onSpur(id)) stops.push(offsetPoint(road.main, road.stationAt[id].s, -L));
+  if (onSpur(last)) { pieces.push({ track: last, s0: L, s1: road[last].length, off: -L }); stops.push(offsetPoint(road[last], road[last].length, -L)); }
   return { pieces, stops };
 }
 

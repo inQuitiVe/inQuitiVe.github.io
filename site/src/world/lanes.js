@@ -27,6 +27,22 @@ function strip(a, b) {
   return g;
 }
 
+// Several flat pieces as one geometry: one draw for the whole lane.
+function joined(parts) {
+  const pos = [], idx = [];
+  for (const g of parts) {
+    const base = pos.length / 3;
+    pos.push(...g.getAttribute('position').array);
+    for (const i of g.getIndex().array) idx.push(base + i);
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setIndex(idx);
+  out.computeVertexNormals();
+  return out;
+}
+
 export function createLaneMeshes(road, { reducedMotion = false } = {}) {
   const group = new THREE.Group();
   const markerGeo = new THREE.CircleGeometry(0.3, 24), ringGeo = new THREE.RingGeometry(0.3, 0.4, 24);
@@ -38,7 +54,7 @@ export function createLaneMeshes(road, { reducedMotion = false } = {}) {
     const off = left.pieces.length ? 0 : laneOffset(onRight++), r = laneRanges(road, p.id, off);
     const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.85, transparent: true });
     const white = new THREE.MeshBasicMaterial({ color: 0xfbfaf7, transparent: true });
-    const add = geo => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; group.add(m); };
+    const parts = [], add = geo => parts.push(geo);   // a lane is drawn as one mesh, however many pieces it has
     if (r.main) { add(ribbonGeometry(road.main, r.main[0], r.main[1], off - LANE_HALF, off + LANE_HALF, Y)); }
     if (r.spur) {
       // a spur on the lanes' side is met at a square corner; on the other side the lane crosses the road to it
@@ -50,6 +66,7 @@ export function createLaneMeshes(road, { reducedMotion = false } = {}) {
       const a = Math.min(q.s0, q.s1), b = Math.max(q.s0, q.s1);
       add(ribbonGeometry(road[q.track], q.track === 'main' ? a : Math.max(0, a - LANE_HALF), b, q.off - LANE_HALF, q.off + LANE_HALF, Y));
     }
+    if (parts.length) { const m = new THREE.Mesh(joined(parts), mat); m.receiveShadow = true; group.add(m); }
     // every stop of a lane in two draws: the white discs, and the rings in the lane's colour
     const route = lineRoute(road, p.id, off), stops = route.stops.map(s => routeAt(road, route, s.d));
     for (const [geo, m, dy] of [[markerGeo, white, 0.004], [ringGeo, mat, 0.006]]) {
