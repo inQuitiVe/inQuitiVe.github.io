@@ -1,0 +1,43 @@
+\section{Sparse PE Extension}\label{sec:sparse}
+At the end of the semester we studied the SparsePE paper~\cite{qureshi2021sparsepe}, given to us by Prof.\ Chiueh, to improve the PE, and we implemented a small part of the circuits it describes. SD4 simplifies multiplication into addition, which shortens computation. SparsePE removes in advance the sub-multiplications whose result would be zero, so fewer data enter the MAC; it uses no special multiplication method. The two ideas are complementary, and we propose a PE that combines them. Fig.~\ref{fig:sparsepe} shows the three blocks of SparsePE.
+
+\begin{figure}[t]
+\centering
+\input{figures/sparsepe}
+\caption{SparsePE data flow~\cite{qureshi2021sparsepe}: selection module (SM), computation module (CM) and accumulation module (AM).}
+\label{fig:sparsepe}
+\end{figure}
+
+\subsection{Selection Module (SM)}
+The SM preprocesses the data in three steps: ANDing $\rightarrow$ Selector $\rightarrow$ Selection.
+\begin{enumerate}
+\item \emph{ANDing.} A bit of a product is 1 only when both input bits are 1 (bit-level ANDing); ANDing applies this to the image and weight inputs.
+\item \emph{Selector.} The paper gives an algorithm, built from FIFOs, that selects the nonzero data to reduce the amount of computation. Fig.~\ref{fig:selector-example} shows a three-cycle example for three FIFOs; its columns (P, rd\_addr, tag, out) follow the original figure.
+\item \emph{Selection.} Selection chains the selectors together. It also tags data that has already been selected, so that it is not selected again; the next pass of the selector works on the data not yet selected.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\input{figures/selector-example}
+\caption{Three-cycle FIFO selector example from~\cite{qureshi2021sparsepe}; struck-through entries have already been selected. The columns P, rd\_addr, tag and out follow the original.}
+\label{fig:selector-example}
+\end{figure}
+
+\subsection{Computation Module (CM)}
+The CM uses the selection tags and the selection matrix produced by the SM to decide which inputs are kept and where each convolution's data are placed. The goal is to fill the multiplier matrix without gaps, so that area and cycle time fall when sparsity is high. Filling the matrix leaves many data misplaced, that is, a weight and an activation no longer have the pairing they had originally. The original selection matrix is therefore consulted to draw a truth table, from which an L1 adder computational mapping is built; it merges the results and converts them back to the original pairing. The multiplications are performed after the pairing is restored.
+
+\subsection{Accumulation Module (AM)}
+The AM is simpler: it accumulates the results of the CM separately for each column, similar to the partial-sum function described in Section~\ref{sec:pe}.
+
+\subsection{Proposed SD4 + SparsePE PE}
+Fig.~\ref{fig:sd4-sparsepe} shows the PE we propose; its block labels (SL, BM, L1 adder, L2 adding) are as drawn in the original figure, which our reports do not define, and the bus widths were read by hand from that figure. Its inputs are SD4 weights and FP8 activations. The preprocessing keeps the SparsePE structure unchanged. In the CM, we replace only the sub-multiplications of the multiplier matrix with the first two stages of the SD4 MAC, and the AM performs the L2 adding. The result of this computation does not follow the IEEE FP16 standard, so it is sent to stages 4 and 5 of the SD4 MAC for conversion.
+
+\begin{figure*}[t]
+\centering
+\input{figures/sd4-sparsepe}
+\caption{Proposed PE combining SD4 with SparsePE~\cite{qureshi2021sparsepe}: the selection logic (SL) is kept, the multiplier matrix of the CM is replaced by the first two stages of the SD4 MAC, and the accumulation module (AM) feeds MAC stages 4--5. Block labels and bus widths are as drawn in the original figure, which the reports do not define; widths were read by hand.}
+\label{fig:sd4-sparsepe}
+\end{figure*}
+
+\subsection{Limitations}
+The example in~\cite{qureshi2021sparsepe} improves greatly over the version without sparsity handling, but we found that what the paper describes is clearly effective only when sparsity is high enough. When sparsity is not kept at a certain height the structure needs large changes; for example, the number of selection cycles per data item varies between 3 and 6 with sparsity. We tried a parameterized version to cover a wider range of sparsity. It requires distributing the cycle counts of the different cases evenly to obtain an overall speedup, which makes the circuit very complicated, and for somewhat lower sparsity we expect both area and cycle time to be clearly higher than in the original design. The effect of SparsePE on our PE therefore still needs to be evaluated.

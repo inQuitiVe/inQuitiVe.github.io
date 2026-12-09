@@ -1,0 +1,42 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+% selection logic
+\node[lbl,anchor=east] (ibm) at (1.7,5.3) {Image BM};
+\node[lbl,anchor=east] (wbm) at (1.7,4.4) {Weight BM};
+\node[blk,acc] (sl) at (3.4,4.85) {SL};
+\draw[bus] (1.8,5.3) -- node[above,lbl,pos=.4]{24} (sl.west |- 0,5.0);
+\draw[bus] (1.8,4.4) -- node[below,lbl,pos=.4]{9} (sl.west |- 0,4.7);
+\node[lbl,anchor=west] (mat) at (6.0,5.5) {Selection matrix};
+\node[lbl,anchor=west] (tag) at (4.8,4.25) {Selection tag};
+\draw[bus] (sl.east |- 0,5.0) -- node[above,lbl,pos=.5,sloped]{27} (mat.west);
+\draw[bus] (sl.east |- 0,4.7) -- node[below,lbl,pos=.5,sloped]{9} (tag.west);
+% CM frame
+\node[grp,fit={(0,-0.9) (16.6,3.55)}] (cmbox) {};
+\node[blk,acc,anchor=north west] at (0.1,3.45) {CM};
+\node[lbl,align=center] (in) at (2.9,2.5) {Image (8 b)\\[2mm]Weight (4 b)};
+\node[lbl] at (2.9,1.4) {$\times 18$};
+\node[blk,minimum height=17mm,minimum width=22mm] (cell) at (6.7,2.5) {CM cell};
+\node[lbl,align=center] (out) at (10.8,2.5) {Image (8 b)\\[2mm]Weight (4 b)};
+\node[lbl] at (10.8,1.4) {$\times 9$};
+\draw[bus] (in.east |- 0,2.8) -- (cell.west |- 0,2.8);
+\draw[bus] (in.east |- 0,2.2) -- (cell.west |- 0,2.2);
+\draw[bus] (cell.east |- 0,2.8) -- (out.west |- 0,2.8);
+\draw[bus] (cell.east |- 0,2.2) -- (out.west |- 0,2.2);
+\draw[bus] (5.6,4.0) -- (5.6,3.35);
+\draw[bus] (7.7,5.2) -- (7.7,3.35);
+% lower row
+\node[blk,acc,minimum width=26mm] (m12) at (2.9,0) {MAC stages 1--2};
+\node[lbl] at (2.9,-0.65) {$\times 9$};
+\node[lbl] (ap) at (7.0,0) {align pp};
+\node[blk,minimum width=22mm] (l1) at (10.6,0) {L1 adder};
+\draw[bus] (m12.east) -- (ap.west);
+\draw[bus] (ap.east) -- (l1.west);
+\draw[bus] (out.east |- 0,2.5) -- (13.0,2.5) |- (0.5,1.0) -- (0.5,0) -- (m12.west);
+\draw[bus] (mat.east) -- (15.6,5.5) |- (l1.east);
+% outside
+\node[blk,acc] (am) at (2.9,-2.3) {AM};
+\node[blk,acc,minimum width=26mm] (m45) at (7.0,-2.3) {MAC stages 4--5};
+\node[lbl,anchor=west] (mo) at (11.0,-2.3) {MAC out};
+\draw[bus] (l1.south) -- (10.6,-1.4) -- (0.1,-1.4) |- (am.west);
+\draw[bus] (am.east) -- (m45.west);
+\draw[bus] (m45.east) -- node[above,lbl]{16} (mo.west);
+\end{tikzpicture}

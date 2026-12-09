@@ -1,0 +1,35 @@
+{
+  "yolo-ptq": {
+    "columns": ["original", "quant", "calibration", "BN retune"],
+    "rows": [
+      {"label": "yolov5s", "values": ["0.561 / 0.361", "0.118 / 0.0524", "0.127 / 0.564", "0.405 / 0.201"]},
+      {"label": "yolov5x", "values": ["0.683 / 0.496", "0.4 / 0.243", "0.407 / 0.248", "0.63 / 0.39"]}
+    ],
+    "caption": "Detection accuracy (mAP@0.5 / mAP@0.5:0.95) of YOLOv5s and YOLOv5x after post-training quantization steps (offset and BN retune). Values are reproduced as printed in the original report.",
+    "source": "110-2 Fig. 11"
+  },
+  "yolo-autosd": {
+    "columns": ["original", "autosd 1.0", "autosd 2.0"],
+    "rows": [
+      {"label": "yolov5n", "values": ["0.451 / 0.268", "0.276 / 0.131", "0.399 / 0.226"]},
+      {"label": "yolov5s", "values": ["0.561 / 0.361", "0.449 / 0.25", "0.532 / 0.33"]},
+      {"label": "yolov5m", "values": ["0.635 / 0.441", "0.568 / 0.362", "0.605 / 0.404"]},
+      {"label": "yolov5l", "values": ["0.668 / 0.479", "0.626 / 0.421", "0.653 / 0.45"]},
+      {"label": "yolov5x", "values": ["0.683 / 0.496", "0.649 / 0.445", "0.67 / 0.467"]}
+    ],
+    "caption": "Post-training accuracy (mAP@0.5 / mAP@0.5:0.95) of the YOLOv5 models with the original weights, autosd 1.0 and autosd 2.0.",
+    "source": "110-2 Fig. 15"
+  },
+  "yolo-bits": {
+    "columns": ["total parameter", "parameter bits", "after quantized"],
+    "rows": [
+      {"label": "yolov5n", "values": ["1,866,640", "29,866,240", "8915200"]},
+      {"label": "yolov5s", "values": ["7,225,120", "115,601,920", "31,797,760"]},
+      {"label": "yolov5m", "values": ["21,171,408", "338,742,528", "89,081,088"]},
+      {"label": "yolov5l", "values": ["46,532,928", "744,526,848", "192,058,368"]},
+      {"label": "yolov5x", "values": ["86,704,240", "1,387,267,840", "354,307,840"]}
+    ],
+    "caption": "Parameter counts and total parameter bits of the YOLOv5 models before and after quantization.",
+    "source": "110-2 Fig. 16"
+  }
+}

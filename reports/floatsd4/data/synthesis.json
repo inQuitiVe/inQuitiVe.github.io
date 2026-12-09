@@ -1,0 +1,237 @@
+{
+  "synth-stages": {
+    "columns": [
+      "Stage_1",
+      "Stage_2",
+      "Stage_3",
+      "Stage_4",
+      "Stage_5"
+    ],
+    "rows": [
+      {
+        "label": "arrival time",
+        "values": [
+          "17.01",
+          "10.94",
+          "13.85",
+          "18.87",
+          "5.11"
+        ]
+      },
+      {
+        "label": "cell area",
+        "values": [
+          "6341",
+          "10486",
+          "5750",
+          "4010",
+          "1133"
+        ]
+      },
+      {
+        "label": "Total area",
+        "values": [
+          "66821",
+          "148760",
+          "32070",
+          "56324",
+          "15460"
+        ]
+      },
+      {
+        "label": "power",
+        "values": [
+          "0.2215",
+          "0.2476",
+          "0.1407",
+          "8.1764e-02 mW",
+          "2.4897e-02 mW"
+        ]
+      }
+    ],
+    "caption": "Arrival time, cell area, total area and power of the five stages of the original PE design (cycle constraint = 20).",
+    "source": "110-1 Fig. 5",
+    "wide": true
+  },
+  "synth-me": {
+    "columns": [
+      "baseline",
+      "ours (3:1)",
+      "ours (case)",
+      "lab reference"
+    ],
+    "rows": [
+      {
+        "label": "required time",
+        "values": [
+          "20.05",
+          "19.9",
+          "19.9",
+          "19.9"
+        ]
+      },
+      {
+        "label": "arrival time",
+        "values": [
+          "13.46",
+          "8.31",
+          "8.61",
+          "16.8"
+        ]
+      },
+      {
+        "label": "cell area",
+        "values": [
+          "1273.049",
+          "1357.919984",
+          "1525",
+          "1510.685"
+        ]
+      },
+      {
+        "label": "Total area",
+        "values": [
+          "21619.818",
+          "24971.37171",
+          "27799",
+          "27317"
+        ]
+      },
+      {
+        "label": "power",
+        "values": [
+          "3.2423e-02 mW",
+          "2.5812e-02 mW",
+          "3.2038e-02 mW",
+          "0.3617 mW"
+        ]
+      }
+    ],
+    "caption": "Synthesis results of four versions of the ME stage (cycle constraint = 20).",
+    "source": "110-1 Fig. 7",
+    "wide": true
+  },
+  "synth-norm": {
+    "columns": [
+      "NORM",
+      "LOP (case)",
+      "LOD (rev)",
+      "lab reference"
+    ],
+    "rows": [
+      {
+        "label": "required time",
+        "values": [
+          "19.9",
+          "19.9",
+          "19.9",
+          "19.9"
+        ]
+      },
+      {
+        "label": "arrival time",
+        "values": [
+          "19.84",
+          "4.1",
+          "4.1",
+          "19.74"
+        ]
+      },
+      {
+        "label": "cell area",
+        "values": [
+          "3539.079",
+          "3051.925205",
+          "3948.152404",
+          "2240.567996"
+        ]
+      },
+      {
+        "label": "Total area",
+        "values": [
+          "47872.63415",
+          "44585.4661",
+          "56635.08246",
+          "36540.7396"
+        ]
+      },
+      {
+        "label": "power",
+        "values": [
+          "5.8717e-02 mW",
+          "5.3496e-02 mW",
+          "5.9826e-02 mW",
+          "4.1665e-02 mW"
+        ]
+      }
+    ],
+    "caption": "Synthesis results of four versions of the normalization stage (cycle constraint = 20).",
+    "source": "110-1 Fig. 8",
+    "wide": true
+  },
+  "synth-adder": {
+    "columns": [
+      "ADD",
+      "save_adder_1",
+      "save_adder_2",
+      "carry_select",
+      "fulladder"
+    ],
+    "mono_columns": true,
+    "rows": [
+      {
+        "label": "required time",
+        "values": [
+          "19.9",
+          "19.9",
+          "19.9",
+          "19.9",
+          "19.9"
+        ]
+      },
+      {
+        "label": "arrival time",
+        "values": [
+          "13.81",
+          "12.98",
+          "12.92",
+          "10.49",
+          "1.06"
+        ]
+      },
+      {
+        "label": "cell area",
+        "values": [
+          "4790.063026",
+          "4481",
+          "4515",
+          "5336",
+          "33"
+        ]
+      },
+      {
+        "label": "Total area",
+        "values": [
+          "26396.83802",
+          "54508",
+          "55008",
+          "65910",
+          "500"
+        ]
+      },
+      {
+        "label": "power",
+        "values": [
+          "0.1197 mW",
+          "0.1803 mW",
+          "0.2020 mW",
+          "0.3416 mW",
+          "2.1660e-02 mW"
+        ]
+      }
+    ],
+    "caption": "Synthesis results of the adder-tree implementations (cycle constraint = 20).",
+    "source": "110-1 Fig. 9",
+    "wide": true
+  }
+}

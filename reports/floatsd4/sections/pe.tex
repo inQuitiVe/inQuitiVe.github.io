@@ -1,0 +1,31 @@
+\section{PE Array}\label{sec:pe}
+This section describes the structures built around the MAC (Fig.~\ref{fig:pe-hierarchy}). The PE row and the PE array are weight stationary: the weights stay in place.
+
+\subsection{PE}
+A PE is the MAC of Section~\ref{sec:mac} with pipeline registers and an FP16 adder. When we first wrote the Verilog, the IEEE FP16 arithmetic rules did not fully agree with the bit-width handling of the MAC architecture, so the FP16 adder does not follow IEEE exactly: an exponent field of \texttt{00000} is read as $2^0$; the source does not reconcile this with the IEEE FP16 output of MAC stage 5. The adder works in five steps:
+\begin{enumerate}
+\item recover the mantissa's omitted leading 1 (check exp $=0$);
+\item align;
+\item check the sign bits;
+\item add (or subtract);
+\item set every overflow to $(0/1)$ followed by fifteen 1s, which is the smallest (sign 1) or largest (sign 0) number in our FP16 definition.
+\end{enumerate}
+
+\subsection{PE Row}
+A row chains four PEs, connecting the partial-sum input of each PE to the output of the previous one. Because the design is weight stationary, a flip-flop updates the stored weight only when the input weight changes. Each PE to the right receives its input one clock later than its left neighbour, and the partial sum is read in only after the MAC has finished.
+
+\subsection{PE Array}
+An array places four rows in parallel and shares the weights among them. When the weights change, each row below starts one clock later than the row above it, which reduces area.
+
+\subsection{PE Cube}
+A cube places three PE arrays in parallel. They share weights and activations, and the three array outputs are added by FP16 adders.
+
+\subsection{Tile}
+One tile input consists of 36 layers of data, so the same cube is fed in three passes of 12 layers each. The outputs of the first two passes become the partial sum of the next pass; the output of the last pass is additionally quantized to FP8 and written back to the partial-sum BRAM.
+
+\begin{figure}[t]
+\centering
+\input{figures/pe-hierarchy}
+\caption{PE hierarchy: PE, row, array, cube and tile.}
+\label{fig:pe-hierarchy}
+\end{figure}

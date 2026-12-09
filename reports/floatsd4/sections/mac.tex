@@ -1,0 +1,29 @@
+\section{MAC Datapath}\label{sec:mac}
+The MAC takes nine FP8 activations and nine SD4 weights, multiplies them pairwise, sums the nine products and returns the result as an FP16 number. The five-stage pipelined architecture shown in Fig.~\ref{fig:mac} is from~\cite{hsieh2021}; the SD4 encoding, and how it lets the partial-product generator avoid a multiplier, are defined in~\cite{hsieh2021,lin2019floatsd} and are not restated in our reports. Our work was to implement it in Verilog, verify it against a Python model, and optimize stages after synthesis (Section~\ref{sec:synth}). The input buses are 72 bits (nine 8-bit activations) and 36 bits (nine 4-bit weights), plus a 5-bit exponent bias; the output is 16 bits. Pipeline registers sit before stage 1 and after each of stages 1--4.
+
+\subsection{Pipeline Stages}
+\begin{enumerate}
+\item \emph{Partial Product Generator and Max Exponent.} Each weight is multiplied with its activation, and the largest exponent among the products is found. The exponent bias bypasses this stage.
+\item \emph{Alignment.} The partial products are aligned to the largest exponent.
+\item \emph{Adder Tree.} All aligned values are added.
+\item \emph{Normalization.} The sum is converted to FP16 form.
+\item \emph{Subnormal Handling.} The result is quantized to IEEE FP16 format.
+\end{enumerate}
+Section~\ref{sec:synth} describes how stages 1, 3 and 4 were rebuilt after synthesis.
+
+\subsection{Verification}
+Our first difficulty was how to verify the Verilog. Following the advice of Prof.\ Chiueh and the lab seniors, we generated inputs and expected outputs with a Python golden model, and wrote a Verilog testbench that compares its output with the Python output (Fig.~\ref{fig:verify-flow}). The testbench prints ``Success'' on a match and otherwise prints the inputs and outputs for debugging; after a pass we also inspected the waveform. Because a mismatch can come from either the Verilog or the Python, debugging was slow. With the loop Verilog $\rightarrow$ Python $\rightarrow$ testbench $\rightarrow$ debug, we completed and verified one to two stages per week. The one lesson we kept: when the structures above the PE disagreed with the model, a precision problem in the Python golden model, not the Verilog, took about three weeks to find, so the model itself must be validated stage by stage.
+
+\begin{figure*}[t]
+\centering
+\input{figures/mac}
+\caption{Five-stage pipelined SD4 $3\times3$ MAC; the architecture follows~\cite{hsieh2021}. Shaded bars are pipeline registers.}
+\label{fig:mac}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\input{figures/verify-flow}
+\caption{Verification flow: a Python golden model produces inputs and expected outputs, the Verilog testbench compares against them, and the waveform is checked afterwards.}
+\label{fig:verify-flow}
+\end{figure}

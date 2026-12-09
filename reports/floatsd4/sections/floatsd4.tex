@@ -1,0 +1,25 @@
+\section{FloatSD4 and Accuracy Validation}\label{sec:sd4}
+\subsection{Number Format}
+FP32 and FP16 both start with a sign bit, followed by 8 and 5 exponent bits and 23 and 10 mantissa bits respectively. FloatSD4~\cite{hsieh2021,lin2019floatsd} drops the mantissa bits and reduces the exponent to 4 bits. The reasons given in our reports are that weights are roughly normally distributed, and that the parameters of one layer or channel span a small range, so after an exponent bias is introduced fewer exponent bits lose little precision. In the first AutoSD generation the bias is shared per layer or per channel. A weight shrinks from 32 bits to 4 bits. The lower precision may even reduce overfitting. The SD4 encoding, and how it lets the partial-product generator avoid a multiplier, are defined in the cited papers and are not restated in our reports.
+
+\subsection{MNIST and CIFAR-10}
+We trained MNIST and CIFAR-10 with the AutoSD package of the lab, a Python package that simulates FloatSD, using FloatSD4 weights, INT8 activations and loss scaling. On MNIST, FloatSD4 reaches an accuracy close to that of FP32. On CIFAR-10 the two curves nearly coincide after epoch 60 (Fig.~\ref{fig:cifar10}). Software validation used INT8 activations, whereas the hardware of Section~\ref{sec:mac} takes FP8 activations; our reports do not relate the two. The loss from 4-bit weights is small: the range FloatSD4 can represent equals that of FP32, and weights are mostly normally distributed, which matches the characteristics of SD4.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/cifar10.png}
+\caption{CIFAR-10 test accuracy per epoch with FloatSD4 (SD4, blue) and FP32 (red) weights.}
+\label{fig:cifar10}
+\end{figure}
+
+\subsection{Quantizing YOLO}
+YOLO~\cite{redmon2016yolo} is a one-stage detector, which identifies and localizes in a single pass; later versions~\cite{redmon2017yolo9000,redmon2018yolov3,bochkovskiy2020yolov4} led to YOLOv5, and YOLOR~\cite{wang2021yolor} adds implicit knowledge. We simulated FloatSD4 on YOLOv5 and YOLOR in PyTorch with two generations of AutoSD. Autosd 1.0 follows the format of~\cite{lin2019floatsd} exactly: \texttt{auto-insert} adds a quantization and a dequantization layer around every convolution, leaving BN and activation layers unchanged, and \texttt{auto-optimizer} wraps the optimizer. Its output remains FP32, restricted to values SD4 can represent, so software simulation is slower than the original. Autosd 2.0 is built on PyTorch's INT8 quantization and replaces the exponent bias with a zero point and a scale; weights are SD4 and activations INT8. Each generation raised about five porting problems, such as models that cannot be saved directly, \texttt{fuse\_model()} on quantized models (fusing layers of different precision would turn the SD4 weights into FP16), and optimizer parameter groups; most were fixed in the package or the YOLOv5 source, while some were only worked around (for example, plot was disabled by default, and \texttt{fuse\_model()} is not called on quantized models) or left open (autosd 1.0 cannot switch precision after wrapping, so mixed-precision training such as autocast is unavailable, and its accuracy drops after each reload of a saved state, whose cause we did not resolve).
+
+The quantization-aware training run with autosd 1.0 on YOLOv5s used the COCO dataset, 640$\times$640 inputs, batch size 4 and IOU threshold 0.65. For post-training quantization we used BN retune and offset calibration following~\cite{sun2019hfp8}; for retraining, the quantization parameters are frozen after the first epoch and the BN parameters after the second. Layers listed in a \emph{black list} stay unquantized: we compared several black-list choices on YOLOv5s and finally kept the first and last layers unquantized, together with offset retune and BN retune, for all models. Table~\ref{tab:yolo-ptq} shows the effect of the calibration steps on YOLOv5s and YOLOv5x.
+
+\input{generated/yolo-ptq}
+
+Table~\ref{tab:yolo-autosd} compares autosd 1.0 and 2.0 after post-training quantization: autosd 2.0 loses less accuracy for every model. With autosd 2.0, the mAP of YOLOv5s (here and below, pairs are mAP@0.5/mAP@0.5:0.95) drops by 0.029/0.031 and that of YOLOv5x by 0.013/0.029, so larger models resist the precision loss better. Retraining YOLOv5s with autosd 2.0 for 10 epochs gives 0.542/0.335; retraining with autosd 1.0 improved the s and x models by at most 0.3\% and 0.1\%. Extending autosd 2.0 to YOLOR changed mAP from 0.701/0.511 to 0.699/0.509. An INT8 retraining of YOLOv5s with the same method (10 epochs) gives 0.547/0.35, only 0.005/0.015 above SD4, while its parameters take twice the bits. Table~\ref{tab:yolo-bits} lists the parameter bits before and after quantization; the original models are half precision, so the quantized models are about one quarter of the size, not exactly, because some parameters such as the first-layer weights keep their original precision.
+
+\input{generated/yolo-autosd}
+\input{generated/yolo-bits}

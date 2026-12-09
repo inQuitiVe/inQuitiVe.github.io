@@ -1,0 +1,40 @@
+\section{Synthesis-Driven Optimization}\label{sec:synth}
+We synthesized the MAC stages with Design Compiler on the lab workstation, using the files supplied by the lab seniors, and measured arrival time (speed), area and power of each stage. All numbers are with a cycle constraint of 20; the synthesis reports print no unit for it. Table~\ref{tab:synth-stages} shows the original design. We chose to optimize stages 1, 3 and 4, which have the three longest arrival times. In stage 1 only the maximum-exponent block was changed, since the partial product generator is small and we saw nothing to improve. For stage 3 (adder tree) we applied techniques from the course. In stage 4 (normalization) the leading-one detector (LOD) dominates the delay and the rest matters little, so the target was the LOD.
+
+\input{generated/synth-stages}
+
+\subsection{Maximum Exponent}
+The improvement is a 3:1 comparator that finds the largest of three numbers at once (Fig.~\ref{fig:me-comparator}a). A tree of such comparators gives the result in two stages (Fig.~\ref{fig:me-comparator}b), against four stages for pairwise comparison, and the synthesis results agree (Table~\ref{tab:synth-me}): the arrival time falls from 13.46 for the baseline to 8.31. The comparator examines three numbers at once, so the cell area grows from 1273.049 to 1357.919984, but the speed gain is large, so we adopted the new version as stage 1 of the top level. Table~\ref{tab:synth-me} also lists a case-based version, ME$_3$(CASE) in the original table, which the original report's text does not describe, and the lab reference design (16.8).
+
+\input{generated/synth-me}
+
+\begin{figure}[t]
+\centering
+\input{figures/me-comparator}
+\caption{Max-exponent stage: the 3:1 comparator (a) and the two-stage tree built from it (b), which replaces pairwise comparison (4 stages).}
+\label{fig:me-comparator}
+\end{figure}
+
+\subsection{Normalization}
+Normalization does not need the leading-one detector. The LOD keeps the first 1 and clears the other bits, whereas the leading-one position (LOP) is the position of that 1; for 00011, LOD $=$ 00010 and LOP $=3$. Normalizing 00011 means shifting it left by 3 to 11000, so the position is what is needed, and finding the LOD first costs an extra step. Our first version (\emph{case}) therefore uses a multiplexer to find the LOP directly and then shifts. The second version (\emph{rev}) finds the LOD with the following algorithm and then shifts by it:
+\begin{enumerate}
+\item $n' = $ reverse of $n$;
+\item $m = $ two's complement of $n'$;
+\item $\mathrm{LOD}' = n' \wedge m$ (bitwise AND);
+\item $\mathrm{LOD} = $ reverse of $\mathrm{LOD}'$.
+\end{enumerate}
+For $n = 00011$: $n' = 11000$, $m = 01000$, $\mathrm{LOD}' = 01000$, $\mathrm{LOD} = 00010$. Both versions cut the delay greatly: the arrival time falls from 19.84 for the initial version to 4.1 (Table~\ref{tab:synth-norm}). Table~\ref{tab:synth-stages} lists 18.87 for stage 4 of the original design, whereas Table~\ref{tab:synth-norm} lists 19.84 for the initial version; the source does not explain the difference. The rev version has more steps and therefore larger area and power (cell area 3948.152404 against 3051.925205 for case). Because the arrival times are equal, we used the case version as stage 4 of the top level.
+
+\input{generated/synth-norm}
+
+\subsection{Adder Tree}
+The adder tree compresses nine 16-bit numbers into two 19-bit numbers with carry-save adders (CSAs), and then adds those two. An $n$-bit CSA turns three $n$-bit numbers into two $(n{+}1)$-bit numbers. Fig.~\ref{fig:csa-tree} shows the tree: three 16-bit CSAs on the groups a--c, d--f and g--i, then 17-, 18- and 19-bit CSAs. We wrote two editions that differ only in the final addition. The first edition finishes with a carry-ripple adder. The second uses a carry-select adder; to make the width a multiple of four we pad the 19-bit operands with a 0 as bit 20. Synthesis (Table~\ref{tab:synth-adder}, the source does not label which column is which edition) shows the second edition is considerably faster but larger and higher in power. Since the time saving is considerable, we used it as stage 3 of the top level.
+
+\input{generated/synth-adder}
+
+\begin{figure}[t]
+\centering
+\input{figures/csa-tree}
+\caption{Adder tree: nine 16-bit inputs a--i compressed by carry-save adders (n-CSA) into two numbers, then added by a final CSA/CRA adder.}
+\label{fig:csa-tree}
+\end{figure}

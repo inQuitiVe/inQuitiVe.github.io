@@ -1,0 +1,56 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[normalem]{ulem}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\definecolor{accent}{RGB}{0,92,140}
+\tikzset{
+  blk/.style={draw, line width=.5pt, fill=white, font=\scriptsize, align=center, inner sep=2pt, minimum height=5mm},
+  grp/.style={draw, dashed, line width=.4pt, inner sep=3pt},
+  reg/.style={draw, line width=.5pt, fill=gray!30, minimum width=2.2mm, inner sep=0pt},
+  bus/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=.5pt},
+  acc/.style={draw=accent, fill=accent!10},
+  lbl/.style={font=\scriptsize, inner sep=1pt},
+}
+
+\begin{document}
+
+\title{A Multiplier-Less FloatSD4 CNN Accelerator: MAC Datapath, PE Array, and a Sparse PE Extension}
+
+\author{Chi-Han~Chiu and Boen~Tsai%
+\thanks{Chi-Han Chiu and Boen Tsai are with the Department of Electrical Engineering, National Taiwan University, Taipei, Taiwan. Advised by Prof.\ Tzi-Dar Chiueh.}%
+\thanks{The MNIST/CIFAR-10 training (Section~\ref{sec:sd4}) and the hardware work (Sections~\ref{sec:mac}--\ref{sec:sparse}) are joint work (110-1); the YOLO quantization work (Section~\ref{sec:sd4}) is by Chi-Han Chiu (110-2).}}
+
+\markboth{Technical report}{Chiu and Tsai: A Multiplier-Less FloatSD4 CNN Accelerator}
+
+\maketitle
+
+\begin{abstract}
+This report describes a multiplier-less CNN accelerator built around FloatSD4 (SD4) weights, in which multiplication reduces to addition, and the software that validates its accuracy. We implemented a five-stage pipelined MAC that multiplies nine 8-bit floating-point (FP8) activations by nine SD4 weights and returns FP16, following an existing architecture, in Verilog and verified it against a Python golden model. We built the processing element (PE), PE row, array, cube and tile structures around it. After synthesis with Design Compiler we optimized three stages: a 3:1 comparator for the maximum exponent, leading-one-position normalization, and a carry-select adder tree. We implemented part of the circuits of SparsePE and propose a PE that combines SD4 with SparsePE; in the circuits we built following~\cite{qureshi2021sparsepe} the gain was clear only when sparsity was high enough, and the effect of SparsePE on this PE still needs to be evaluated. In software, quantizing YOLOR with FloatSD4 changed mAP@0.5 from 0.701 to 0.699.
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/floatsd4}
+\input{sections/mac}
+\input{sections/pe}
+\input{sections/synthesis}
+\input{sections/sparse}
+\input{sections/conclusion}
+
+\begin{thebibliography}{10}
+\bibitem{hsieh2021} M.-H. Hsieh, Y.-T. Liu, and T.-D. Chiueh, ``A multiplier-less convolutional neural network inference accelerator for intelligent edge devices,'' \emph{IEEE J. Emerg. Sel. Topics Circuits Syst.}, vol. 11, no. 4, pp. 739--750, 2021.
+\bibitem{lin2019floatsd} P.-C. Lin \emph{et al.}, ``FloatSD: A new weight representation and associated update method for efficient convolutional neural network training,'' \emph{IEEE J. Emerg. Sel. Topics Circuits Syst.}, vol. 9, no. 2, pp. 267--279, 2019.
+\bibitem{qureshi2021sparsepe} M. A. Qureshi and A. Munir, ``SparsePE: A performance-efficient processing engine core for sparse convolutional neural networks,'' \emph{IEEE Access}, vol. 9, pp. 151458--151475, 2021.
+\bibitem{redmon2016yolo} J. Redmon \emph{et al.}, ``You only look once: Unified, real-time object detection,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 779--788.
+\bibitem{redmon2017yolo9000} J. Redmon and A. Farhadi, ``YOLO9000: Better, faster, stronger,'' in \emph{Proc. IEEE CVPR}, 2017, pp. 7263--7271.
+\bibitem{redmon2018yolov3} J. Redmon and A. Farhadi, ``YOLOv3: An incremental improvement,'' arXiv:1804.02767, 2018.
+\bibitem{bochkovskiy2020yolov4} A. Bochkovskiy, C.-Y. Wang, and H.-Y. M. Liao, ``YOLOv4: Optimal speed and accuracy of object detection,'' arXiv:2004.10934, 2020.
+\bibitem{sun2019hfp8} X. Sun \emph{et al.}, ``Hybrid 8-bit floating point (HFP8) training and inference for deep neural networks,'' in \emph{Proc. NeurIPS}, vol. 32, 2019.
+\bibitem{wang2021yolor} C.-Y. Wang, I.-H. Yeh, and H.-Y. M. Liao, ``You only learn one representation: Unified network for multiple tasks,'' arXiv:2105.04206, 2021.
+\end{thebibliography}
+
+\end{document}

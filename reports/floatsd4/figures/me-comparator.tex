@@ -1,0 +1,27 @@
+\providecommand{\cmpthree}[1]{% 
+  \draw[line width=.5pt] (0,0)--(1,.25)--(1,.95)--(0,1.2)--cycle;
+  \foreach \y in {.2,.6,1.0} { \draw[line width=.5pt] (-.3,\y)--(0,\y); }
+  \draw[line width=.5pt] (1,.6)--(1.3,.6);
+  \foreach \x in {.4,.6,.8} { \draw[line width=.5pt] (\x,{.25*\x})--(\x,{.25*\x-.3}); }}
+\begin{tikzpicture}[x=1cm,y=1cm]
+% (a) 3:1 comparator
+\begin{scope}[shift={(0.9,0.6)},scale=1.7]
+ \cmpthree{}
+\end{scope}
+\node[lbl] at (0.2,2.3) {A}; \node[lbl] at (0.2,1.62) {B}; \node[lbl] at (0.2,0.94) {C};
+\node[lbl,align=center] at (2.3,-0.55) {A\textgreater B, A\textgreater C, B\textgreater C};
+\node[lbl] at (2.6,3.3) {(a) 3:1 comparator};
+% (b) two-stage tree
+\foreach \y in {2.4,1.2,0.0} {
+ \begin{scope}[shift={(5.0,\y)},scale=0.9] \cmpthree{} \end{scope}
+}
+\begin{scope}[shift={(7.0,1.2)},scale=0.9] \cmpthree{} \end{scope}
+\draw[line width=.5pt] (5.9,2.94) -- (6.3,2.94) |- (6.7,2.1);
+\draw[line width=.5pt] (5.9,1.74) -- (6.7,1.74);
+\draw[line width=.5pt] (5.9,.54) -- (6.3,.54) |- (6.7,1.38);
+\node[lbl] at (7.0,3.3) {(b) two stages};
+% pairwise strip
+\node[lbl,anchor=west] at (0,-1.5) {Replaced: pairwise comparison, 4 stages};
+\foreach \i in {1,2,3,4} { \node[blk,text width=13mm] (p\i) at ({1.1+2.1*(\i-1)},-2.3) {stage \i}; }
+\foreach \i/\j in {1/2,2/3,3/4} { \draw[bus] (p\i) -- (p\j); }
+\end{tikzpicture}

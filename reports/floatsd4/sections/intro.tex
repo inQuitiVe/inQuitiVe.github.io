@@ -1,0 +1,14 @@
+\section{Introduction}\label{sec:intro}
+Convolutional neural network inference is dominated by multiply-accumulate operations. FloatSD4 (SD4) is a weight format in which each weight takes 4 bits and multiplication reduces to addition. This report documents how we turned that idea into hardware and what we measured along the way. It merges two course reports written at National Taiwan University under Prof.\ Tzi-Dar Chiueh: a hardware report (MNIST/CIFAR-10 training, MAC and PE design, synthesis, SparsePE; joint work) and a software report (FloatSD4 quantization of YOLOv5 and YOLOR; Chi-Han Chiu).
+
+Three earlier works frame what follows. The FloatSD weight representation is from~\cite{lin2019floatsd}. The five-stage pipelined MAC architecture is from~\cite{hsieh2021}; we did not design it. SparsePE, a processing-engine core for sparse CNNs, is from~\cite{qureshi2021sparsepe}. We take all three as given and describe our own part:
+
+\begin{itemize}
+\item We trained MNIST and CIFAR-10 with FloatSD4 weights and INT8 activations using the lab's AutoSD package, and quantized YOLOv5 and YOLOR with two generations of that package (Section~\ref{sec:sd4}).
+\item We implemented the five-stage MAC of~\cite{hsieh2021} in Verilog and verified it against a Python golden model (Section~\ref{sec:mac}).
+\item We built the PE, PE row, array, cube and tile around it (Section~\ref{sec:pe}).
+\item We synthesized the MAC stages with Design Compiler and optimized three of them: maximum exponent, normalization and the adder tree (Section~\ref{sec:synth}).
+\item We implemented part of the circuits in~\cite{qureshi2021sparsepe} and propose a PE that combines SD4 with SparsePE (Section~\ref{sec:sparse}).
+\end{itemize}
+
+Section~\ref{sec:concl} concludes. The emphasis is on the RTL design; the software experiments in Section~\ref{sec:sd4} are summarized only to the extent needed to show that SD4 weights keep accuracy.

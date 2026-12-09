@@ -1,0 +1,15 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \y/\n/\d in {
+ 0/PE/{MAC with pipeline registers and an FP16 adder},
+ -1.35/Row/{4 PEs chained through partial sum and out; each PE to the right takes its input one clock later},
+ -2.75/Array/{4 rows sharing weights; each row below starts one clock later},
+ -4.1/Cube/{3 arrays sharing weights and activations; their 3 outputs are summed by FP16 adders},
+ -5.85/Tile/{36 input layers fed in 3 passes of 12; the first two passes give the next partial sum, the last pass is quantized to FP8 and stored back to the partial-sum BRAM}} {
+ \node[blk,minimum width=11mm] (n\n) at (0.6,\y) {\n};
+ \node[lbl,anchor=west,text width=6.4cm,align=left] at (1.6,\y) {\d};
+}
+\draw[bus] (nPE) -- (nRow);
+\draw[bus] (nRow) -- (nArray);
+\draw[bus] (nArray) -- (nCube);
+\draw[bus] (nCube) -- (nTile);
+\end{tikzpicture}

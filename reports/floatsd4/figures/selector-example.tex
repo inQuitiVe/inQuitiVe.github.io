@@ -1,0 +1,22 @@
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}clcccc@{}}
+\toprule
+Cycle & FIFO (pos.\ 1, 0) & P & rd\_addr & tag & out \\
+\midrule
+1 & 101, 001 & P1 & 1 & 1 & 001 \\
+  & 100, 100 & P2 & 1 & 1 & 100 \\
+  & 100, 101 & P2 & 0 & 0 & 000 \\
+  \multicolumn{6}{r}{select\_matrix = 001 100 000 (out$_0$)} \\
+\midrule
+2 & 101, \sout{001} & P2 & 1 & 0 & 000 \\
+  & 100, \sout{100} & P2 & 2 & 1 & 100 \\
+  & 100, 101 & P1 & 1 & 1 & 101 \\
+  \multicolumn{6}{r}{select\_matrix = 000 100 101 (out$_1$)} \\
+\midrule
+3 & 101, \sout{001} & P1 & 2 & 1 & 101 \\
+  & \sout{100}, \sout{100} & P2 & 2 & 1 & 000 \\
+  & 100, \sout{101} & P2 & 2 & 1 & 100 \\
+  \multicolumn{6}{r}{select\_matrix = 101 000 100 (out$_2$)} \\
+\bottomrule
+\end{tabular}
+\endgroup

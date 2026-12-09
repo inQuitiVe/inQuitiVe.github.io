@@ -1,0 +1,14 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[blk,text width=21mm] (py) at (1.2,0) {Python golden model};
+\node[blk,text width=21mm] (io) at (4.2,0) {Inputs and expected outputs};
+\node[blk,text width=21mm] (tb) at (7.2,0) {Verilog testbench};
+\draw[bus] (py) -- (io); \draw[bus] (io) -- (tb);
+\node[blk,text width=21mm] (cmp) at (7.2,-1.6) {Compare with expected outputs};
+\draw[bus] (tb) -- (cmp);
+\node[blk,text width=21mm] (ok) at (4.2,-1.6) {Match: prints ``Success''};
+\node[blk,text width=21mm] (bad) at (7.2,-3.3) {Mismatch: dump inputs and outputs};
+\node[blk,text width=21mm] (wf) at (4.2,-3.3) {Waveform check};
+\draw[bus] (cmp) -- (ok);
+\draw[bus] (cmp) -- (bad);
+\draw[bus] (ok) -- (wf);
+\end{tikzpicture}

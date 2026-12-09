@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{Detection accuracy (mAP@0.5 / mAP@0.5:0.95) of YOLOv5s and YOLOv5x after post-training quantization steps (offset and BN retune). Values are reproduced as printed in the original report.}
+\label{tab:yolo-ptq}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & original & quant & calibration & BN retune \\
+\midrule
+yolov5s & 0.561 / 0.361 & 0.118 / 0.0524 & 0.127 / 0.564 & 0.405 / 0.201 \\
+yolov5x & 0.683 / 0.496 & 0.4 / 0.243 & 0.407 / 0.248 & 0.63 / 0.39 \\
+\bottomrule
+\end{tabular}
+\end{table}

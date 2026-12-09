@@ -1,0 +1,29 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \cx/\a/\b/\c/\s/\k in {1.4/a/b/c/S1/C1, 4.2/d/e/f/S2/C2, 7.0/g/h/i/S3/C3} {
+  \node[blk,text width=18mm,minimum height=6.5mm] (q\a) at (\cx,-1.0) {16-CSA};
+  \node[lbl] (l\a) at (\cx-0.75,0.1) {\a};
+  \node[lbl] (l\b) at (\cx,0.1) {\b};
+  \node[lbl] (l\c) at (\cx+0.75,0.1) {\c};
+  \draw[bus] (\cx-0.75,-0.1) -- (\cx-0.75,-0.65);
+  \draw[bus] (\cx,-0.1) -- (\cx,-0.65);
+  \draw[bus] (\cx+0.75,-0.1) -- (\cx+0.75,-0.65);
+  \draw[bus] (\cx-0.45,-1.35) -- (\cx-0.45,-1.75) node[lbl,below]{\s};
+  \draw[bus] (\cx+0.45,-1.35) -- (\cx+0.45,-1.75) node[lbl,below]{\k};
+}
+\node[blk,text width=20mm,minimum height=6.5mm] (cl) at (2.4,-3.7) {17-CSA};
+\node[blk,text width=20mm,minimum height=6.5mm] (cr) at (6.0,-3.7) {17-CSA};
+\foreach \dx/\t in {-0.85/S1,0/S2,0.85/S3} { \node[lbl] at (2.4+\dx,-2.75) {\t}; \draw[bus] (2.4+\dx,-2.95) -- (2.4+\dx,-3.35); }
+\foreach \dx/\t in {-0.85/C1,0/C2,0.85/C3} { \node[lbl] at (6.0+\dx,-2.75) {\t}; \draw[bus] (6.0+\dx,-2.95) -- (6.0+\dx,-3.35); }
+\node[blk,text width=24mm,minimum height=6.5mm] (c18) at (3.1,-5.6) {18-CSA};
+\node[blk,text width=24mm,minimum height=6.5mm] (c19) at (3.6,-7.3) {19-CSA};
+\node[blk,text width=24mm,minimum height=6.5mm] (cf) at (3.6,-8.9) {CSA / CRA};
+\draw[bus] (1.9,-4.05) -- (1.9,-5.25);
+\draw[bus] (2.9,-4.05) -- (2.9,-5.25);
+\draw[bus] (5.5,-4.05) -- (5.5,-4.6) -| (3.9,-5.25);
+\draw[bus] (6.5,-4.05) -- (6.5,-6.5) -| (4.4,-6.95);
+\draw[bus] (2.6,-5.95) -- (2.6,-6.95);
+\draw[bus] (3.6,-5.95) -- (3.6,-6.95);
+\draw[bus] (3.1,-7.65) -- (3.1,-8.55);
+\draw[bus] (4.1,-7.65) -- (4.1,-8.55);
+\draw[bus] (3.6,-9.25) -- (3.6,-9.8);
+\end{tikzpicture}

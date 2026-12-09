@@ -1,0 +1,18 @@
+\begin{table*}[t]
+\centering
+\caption{Synthesis results of the adder-tree implementations (cycle constraint = 20).}
+\label{tab:synth-adder}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lrrrrr}
+\toprule
+ & \texttt{ADD} & \texttt{save\_adder\_1} & \texttt{save\_adder\_2} & \texttt{carry\_select} & \texttt{fulladder} \\
+\midrule
+required time & 19.9 & 19.9 & 19.9 & 19.9 & 19.9 \\
+arrival time & 13.81 & 12.98 & 12.92 & 10.49 & 1.06 \\
+cell area & 4790.063026 & 4481 & 4515 & 5336 & 33 \\
+Total area & 26396.83802 & 54508 & 55008 & 65910 & 500 \\
+power & 0.1197 mW & 0.1803 mW & 0.2020 mW & 0.3416 mW & 2.1660e-02 mW \\
+\bottomrule
+\end{tabular}
+\end{table*}

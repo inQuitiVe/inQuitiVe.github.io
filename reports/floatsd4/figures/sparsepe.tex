@@ -1,0 +1,21 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+% SM
+\node[blk,text width=17mm] (an) at (1.2,1.1) {ANDing};
+\node[blk,text width=17mm] (se) at (1.2,0) {Selector};
+\node[blk,text width=17mm] (sn) at (1.2,-1.1) {Selection};
+\draw[bus] (an) -- (se); \draw[bus] (se) -- (sn);
+\node[grp,fit={(an) (se) (sn)},inner sep=4pt] (sm) {};
+\node[lbl,anchor=south] at (sm.north) {SM};
+% CM
+\node[blk,text width=17mm] (cm1) at (4.3,.65) {Selection tags and matrix fill the multiplier matrix};
+\node[blk,text width=17mm] (cm2) at (4.3,-1.0) {L1 adder mapping};
+\draw[bus] (cm1) -- (cm2);
+\node[grp,fit={(cm1) (cm2)},inner sep=4pt] (cm) {};
+\node[lbl,anchor=south] at (cm.north) {CM};
+% AM
+\node[blk,text width=17mm] (am1) at (7.3,0) {Column-wise accumulation};
+\node[grp,fit={(am1)},inner sep=4pt] (am) {};
+\node[lbl,anchor=south] at (am.north) {AM};
+\draw[bus] (sm.east) -- (cm.west |- sm.east);
+\draw[bus] (cm.east |- sm.east) -- (am.west |- sm.east);
+\end{tikzpicture}
