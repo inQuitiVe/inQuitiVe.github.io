@@ -4,11 +4,11 @@ import { open } from './helpers.js';
 // the stage card opens when the walker arrives; the walk takes frames, and frames can be slow under load
 const WALK = { timeout: 30000 };
 
-test('Synthesis card lists the four chips with spans, no tools section', async ({ page }) => {
+test('Synthesis card lists the five chips with spans, no tools section', async ({ page }) => {
   await open(page); await page.click('[data-step="syn"]');
   await expect(page.locator('#card h2')).toHaveText('Synthesis', WALK);
-  await expect(page.locator('#card [data-project]')).toHaveCount(4);
-  await expect(page.locator('#card [data-project="attn"]')).toContainText('ARCH → PnR');
+  await expect(page.locator('#card [data-project]')).toHaveCount(5);   // bci, gcn, attn, demod, croc
+  await expect(page.locator('#card [data-project="attn"]')).toContainText('RTL → PnR');
   await expect(page.locator('#card [data-tool]')).toHaveCount(0);
   await expect(page.locator('#card [data-project="bci"]')).toContainText('Follow this chip → 05 Place & Route');
 });
@@ -27,6 +27,9 @@ test('about shows five contacts and no phone', async ({ page }) => {
   await expect(page.locator('#card [data-list="experience"] li')).toHaveCount(4);
   await expect(page.locator('#card [data-list="research"] li')).toHaveCount(3);
   await expect(page.locator('#card [data-list="publications"] li')).toHaveCount(6);
+  // the two publications that can be read are linked: the BioCAS paper in the site, the Advanced Science article by DOI
+  await expect(page.locator('#card [data-list="publications"] a')).toHaveCount(2);
+  await expect(page.locator('#card [data-list="publications"] li').nth(3).locator('a')).toHaveAttribute('href', 'https://doi.org/10.1002/advs.202001497');
   expect(t).toContain('GPA 3.82/4.0 (Major 3.96/4.0)'); expect(t).toContain('Mar 2027 (expected)'); expect(t).toContain('2 ASIC tape-outs and 6 publications');
   await expect(page.locator('#card .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
   expect(t).toContain('c8chiu@ucsd.edu'); expect(t).not.toMatch(/\d{3}\)?[ -]\d{3}-\d{4}/); });
@@ -76,3 +79,60 @@ test('WASD still walks after a mouse click on the stepper', async ({ page }) => 
   await page.keyboard.down('KeyS');
   await page.waitForFunction(z0 => __chipflow.state().pos.z > z0, before.z, { timeout: 10000 });
   await page.keyboard.up('KeyS'); });
+
+test('a project shows its picture at the stage it belongs to, and on its own card', async ({ page }) => {
+  await open(page, '#pnr');
+  const fig = page.locator('#card [data-project="bci"] figure');
+  await expect(fig.locator('img')).toHaveAttribute('src', 'assets/fig/eegdeep-layout.webp');
+  await expect(fig.locator('img')).toHaveAttribute('loading', 'lazy');
+  await expect(fig.locator('a')).toHaveAttribute('href', 'assets/fig/eegdeep-layout.webp');   // the full picture, in a new tab
+  await expect(fig.locator('a')).toHaveAttribute('target', '_blank');
+  await fig.scrollIntoViewIfNeeded();
+  await expect.poll(() => fig.locator('img').evaluate(i => i.naturalWidth)).toBe(960);
+  // it fits the card, whatever its own size
+  const box = await fig.locator('img').boundingBox(), card = await page.locator('#card').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(card.x); expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+  await expect(page.locator('#card [data-project="gcn"] figure')).toHaveCount(0);   // its picture is at sign-off
+  await page.click('#card [data-project="bci"] [data-open]');
+  await expect(page.locator('#card [data-stage-note="arch"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-model.webp');
+  await expect(page.locator('#card [data-stage-note="pnr"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-layout.webp');
+  await expect(page.locator('#card [data-stage-note="tapeout"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-board.webp');
+  await expect(page.locator('#card figure')).toHaveCount(3);
+});
+
+test('a tool shows its picture where it stands, and About shows Eric', async ({ page }) => {
+  await open(page, '#arch');
+  await expect(page.locator('#card [data-tool] figure img')).toHaveCount(2);
+  await open(page, '#start');
+  const me = page.locator('#card img.me');
+  await expect(me).toBeVisible(); await expect(me).toHaveAttribute('alt', 'Eric Chiu');
+  await expect.poll(() => me.evaluate(i => i.naturalWidth)).toBe(560);
+});
+
+// A friend of Eric's, 2026-12-08: the content card could be bigger, so there is less scrolling.
+test('the card is as big as the screen allows, and the picture still makes room for it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'sets its own sizes');
+  const at = async (w, h, hash) => { await page.setViewportSize({ width: w, height: h }); await open(page, hash); await page.waitForTimeout(600); return page.locator('#card').boundingBox(); };
+  // a wide screen: a card wide enough for two columns, still 24 px from the edge
+  let c = await at(1440, 860, '#syn');
+  expect(Math.round(c.width)).toBe(634); expect(Math.round(c.x + c.width)).toBe(1440 - 24);
+  // the walker stands in the middle of what is left of the picture
+  const x = await page.evaluate(() => { const p = __chipflow.state().pos; return __chipflow.toScreen(p.x, 0, p.z).x; });
+  expect(Math.abs(x - (1440 - 634 - 24) / 2)).toBeLessThan(40);
+  // the longest project: at 352 px it took 1057 px of scrolling to read; now less than half of that
+  const scroll = () => page.evaluate(() => { const e = document.getElementById('card'); return e.scrollHeight - e.clientHeight; });
+  await at(1440, 860, '#p=bci'); expect(await scroll()).toBeLessThan(500);
+  // its stops read down the left column, then down the right
+  const cols = await page.evaluate(() => [...document.querySelectorAll('#card ol.stops > li')].map(li => Math.round(li.getBoundingClientRect().left)));
+  expect(new Set(cols).size).toBe(2); expect(cols).toEqual([...cols].sort((a, b) => a - b));
+  // a picture is never taller than 240 px, nor wider than its column
+  for (const b of await page.locator('#card .fig img').evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ w: r.width, h: r.height })))) { expect(b.h).toBeLessThanOrEqual(240.5); expect(b.w).toBeLessThanOrEqual(310); }
+  // in between: one column, wider than it was. Narrow windows keep the 352 px card
+  c = await at(1200, 800, '#p=bci'); expect(Math.round(c.width)).toBe(408);
+  expect(new Set(await page.evaluate(() => [...document.querySelectorAll('#card ol.stops > li')].map(li => Math.round(li.getBoundingClientRect().left)))).size).toBe(1);
+  expect(Math.round((await at(1000, 800, '#syn')).width)).toBe(352);
+  // phones: the drawer takes all but the 300 px the picture needs, up to about two thirds of the screen
+  c = await at(375, 812, '#p=bci'); expect(Math.round(c.height)).toBe(512);
+  c = await at(375, 667, '#p=bci'); expect(Math.round(c.height)).toBe(Math.round(0.55 * 667));
+  c = await at(390, 1000, '#p=bci'); expect(Math.round(c.height)).toBe(640);
+});

@@ -58,7 +58,7 @@ export function createProps(road, die, reducedMotion = false) {
     // a branch off this road runs up through the block: the paving opens for its road, its lanes and its bench,
     // and the hedge leaves a gap where the bench stands
     const benches = SPURS.filter(sp => spurOnLaneSide(road, sp.id)).map(sp => ({ x: sp.pos[0], ...footprintRect(road, sp.id) }));
-    const gaps = benches.map(b => [Math.min(b.x - ROAD_HALF, b.x0) - 0.5, Math.max(b.x + laneOffset(5) + LANE_HALF + 0.35, b.x1) + 0.5]).sort((a, b) => a[0] - b[0]);
+    const gaps = benches.map(b => [Math.min(b.x - ROAD_HALF, b.x0) - 0.5, Math.max(b.x + laneOffset(6) + LANE_HALF + 0.35, b.x1) + 0.5]).sort((a, b) => a[0] - b[0]);
     let x = bx0;
     for (const [g0, g1] of [...gaps, [bx1, bx1]]) {
       if (g0 - x > 0.5) {

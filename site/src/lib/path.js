@@ -4,7 +4,8 @@ import { START, STATIONS, SPURS } from '../../data.js';
 
 export const ROAD_HALF = 1.6;
 export const LANE_FIRST = 2.4;
-export const LANE_STEP = 0.55;
+// seven lanes fit on the right of the road, laneOffset(0) to laneOffset(6); the buildings stand clear of the seventh
+export const LANE_STEP = 2.75 / 6;
 export const LANE_HALF = 0.175;
 export const laneOffset = i => LANE_FIRST + i * LANE_STEP;
 

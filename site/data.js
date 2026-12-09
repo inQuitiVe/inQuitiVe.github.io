@@ -1,4 +1,4 @@
-// All site content lives in this file. Numbers come only from Eric's résumé.
+// All site content lives in this file. Numbers come from Eric's résumé, and from his own paper and reports where a card links to one.
 
 // Where the walk begins: not a stage of the flow, but the stop that stands for About. Its card is the About card.
 export const START = {
@@ -68,49 +68,66 @@ export const STOPS = [START, ...STATIONS, ...SPURS];
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const gh = repo => `https://github.com/inQuitiVe/${repo}`;
 
-// Chips and designs: drawn as lanes along the road through every stage they touched.
+// Chips and designs: drawn as lanes along the road through every stage they touched. A project stops at a branch
+// when its entry says so by the branch's id (`fpga`, `auto`, `bist`). `side: 'left'` puts its lane on the left of the road.
 export const PROJECTS = {
   bci: {
     name: 'EEG / BCI biochip', where: 'Taiwan Semiconductor Research Institute · 2023–24', color: '#BF4F7D',
     lane: ALL, fpga: true,
     summary: 'EEGDeep: a low-power chip that classifies brain signals (EEG) in real time for brain–computer interfaces.',
     notes: {
-      arch: 'Cut 60 EEG channels down to 2 with <2% accuracy loss. Reordering the AI model’s layers took the work from 2.48M to 0.22M operations, and one shared processing element (MAC, ELU, AvgPool) serves every layer at 86.1% MAC utilization.',
+      arch: 'Reordering the AI model’s layers took the work from 2.48M to 0.22M operations, and one shared processing element (MAC, ELU, AvgPool) serves every layer at 86.1% MAC utilization.',
       rtl: 'Wrote all of the chip’s RTL: BN fusion, 24-bit fixed-point arithmetic, a multiplier-less ELU (<1% error) and a 65-entry unified input buffer that makes 32× fewer Conv memory accesses.',
       fpga: 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out; on FPGA it used 70% fewer resources (FFs, BRAM) than conventional implementations.',
       pnr: 'Did the place & route: 1.49 mm² die, 0.54 mm² core, 34.5 KB of single-port shared SRAM (about half the area of dual-port), 56 I/O and 37 power pads.',
       signoff: 'DRC/LVS sign-off, at 100 MHz and 0.9 V.',
-      tapeout: 'Taped out in TSMC 90 nm. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy; 30× speedup and 10× power efficiency. The EEG motion-detection system was adopted by multiple labs; first-author paper at IEEE BioCAS 2026.',
+      tapeout: 'Taped out in TSMC 90 nm. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy. First-author paper at IEEE BioCAS 2026.',
     },
-    links: [],
+    // pictures, each at the stop it belongs to
+    figs: {
+      arch: { src: 'assets/fig/eegdeep-model.webp', w: 1785, h: 588, alt: 'Block diagram of the EEGDeep model: a 60-channel, 151-sample EEG window passes through a depthwise 2D convolution, a 2D convolution, a separable convolution (depthwise, then pointwise) and a fully connected layer to four outputs, with ELU and pooling after the 2D convolution and after the separable convolution', cap: 'The EEGDeep model after layer swapping (ˢ marks a swapped layer): one second of 60-channel EEG in, four classes out.' },
+      pnr: { src: 'assets/fig/eegdeep-layout.webp', w: 960, h: 467, alt: 'EEGDeep chip layout beside a table of its characteristics', cap: 'Chip layout and characteristics. From the BioCAS 2026 paper.' },
+      tapeout: { src: 'assets/fig/eegdeep-board.webp', w: 960, h: 555, alt: 'The EEGDeep chip on its evaluation board, with the Bluetooth and FPGA chips marked', cap: 'The chip on its evaluation board. From the BioCAS 2026 paper.' },
+    },
+    // IEEE lets an author keep the accepted version on a personal site, marked as such; the DOI joins it once the paper is in Xplore
+    links: [{ label: 'Paper (PDF, accepted version · © 2026 IEEE)', href: 'assets/docs/eegdeep-biocas2026.pdf' }],
   },
   gcn: {
     name: 'Sparse GCN accelerator', where: 'ASIC tape-out project · TSMC 0.18 µm', color: '#2D6D7C',
     lane: ALL, fpga: false,
     summary: 'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data.',
     notes: {
-      arch: 'Streams CSR-compressed feature matrices and skips all-zero rows. Aggregation needs no multiplier because adjacency is 0 or 1, which cuts area and power; FP16 matched FP32 accuracy on Cora (67.7% vs. 67.1%).',
+      arch: 'Implements GCoD (HPCA 2022), an algorithm–accelerator co-design for GCNs. Streams CSR-compressed feature matrices and skips all-zero rows. Aggregation needs no multiplier because adjacency is 0 or 1, which cuts area and power; FP16 matched FP32 accuracy on Cora (67.7% vs. 67.1%).',
       signoff: 'Passed DRC/LVS at 1.5 mm × 1.5 mm with 40 pads; 100 MHz and 23.9 mW at 1.8 V, post-layout.',
-      tapeout: 'Taped out in TSMC 0.18 µm; 20× performance on low-density citation-graph data.',
+      tapeout: 'Taped out in TSMC 0.18 µm.',
     },
+    // pictures, each at the stop it belongs to
+    figs: {
+      signoff: { src: 'assets/fig/gcn-layout.webp', w: 600, h: 596, alt: 'Layout of the sparse GCN accelerator chip inside its pad ring', cap: 'Chip layout, from the tape-out design report.' },
+      tapeout: { src: 'assets/fig/gcn-chips.webp', w: 720, h: 783, alt: 'Six packaged sparse GCN accelerator chips laid out in a foam-lined box', cap: 'Six of the taped-out chips, back from fabrication.' },
+    },
+    // the design report on hand is an unfinished draft: not linked until there is a final copy
     links: [],
   },
   attn: {
     name: 'Dual-core attention accelerator', where: 'TSMC 65 nm', color: '#9B83DA',
-    lane: ['arch', 'rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
     summary: 'Hardware for the attention step inside Transformer models, with two cores working asynchronously.',
     notes: {
-      arch: 'Sparsity-aware Softmax engine that skips the division on 35% of rows; unified 4-command control interface with mode-driven dataflow.',
-      rtl: 'Two cores in asynchronous clock domains (1.0 GHz and 833 MHz, TT corner), bridged by a Gray-code asynchronous FIFO, with deterministic memory locking.',
+      rtl: 'Two cores in asynchronous clock domains (1.0 GHz and 833 MHz, TT corner), bridged by a Gray-code asynchronous FIFO, with deterministic memory locking. Sparsity-aware Softmax engine that skips the division on 35% of rows. Unified 4-command control interface with mode-driven dataflow.',
       verif: 'Built a scriptable verification shell with its own high-level commands; 500+ randomized patterns run across RTL, gate-level and post-PnR simulation.',
       syn: 'Replaced a combinational divider with a 6-stage pipelined long divider and pipelined the adder tree: 47.8% less cell area at the same 1 ns target.',
       pnr: 'The post-route design closed timing with zero violations at 0.31 mm² and 54 mW.',
+    },
+    // pictures, each at the stop it belongs to
+    figs: {
+      pnr: { src: 'assets/fig/attn-layout.webp', w: 720, h: 694, alt: 'Full-chip layout of the dual-core attention accelerator after place and route', cap: 'Full-chip layout after place & route, from the project report.' },
     },
     links: [{ label: 'GitHub', href: 'https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator' }],
   },
   demod: {
     name: 'Maximum-likelihood demodulator', where: 'Course project', color: '#6F4679',
-    lane: ['arch', 'rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
     summary: 'A wireless-receiver block taken from software simulation all the way through place & route.',
     notes: {
       pnr: 'Carried through place & route; 6th-highest performance in the class.',
@@ -129,24 +146,50 @@ export const PROJECTS = {
     },
     links: [],
   },
+  // two-person course project: the notes are the half the report credits to Eric (its optimizer 3)
+  croc: {
+    name: 'RISC-V core arithmetic (Croc SoC)', where: 'Course project · IHP 130 nm', color: '#884040',
+    lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    summary: 'Hardware multiply and divide for the RISC-V core of the Croc SoC, built from generated arithmetic units and taken through place & route.',
+    notes: {
+      rtl: 'Replaced the CVE2 core’s synthesized multiplier and ALU adder with VLSIFFRA-generated units (a Booth–Dadda multiplier and a Han-Carlson prefix adder), with a hand-written Baugh-Wooley wrapper for the core’s signed 17 × 17-bit multiply, so the core runs RV32M multiply and divide in hardware.',
+      verif: 'A formal equivalence proof of the adder in Yosys, and a software test of every RV32M instruction (MUL to REMU) with corner cases such as divide by zero and INT_MIN / −1.',
+      syn: 'Measured each change on its own (IHP 130 nm, 10 ns clock): the generated adder alone raised worst slack from 3.60 ns to 3.81 ns, while the signed multiplier wrapper cost more timing than it saved.',
+      pnr: 'Integrated the combined design through OpenROAD place & route: zero DRC violations and every path met, with +1.20 ns worst setup slack.',
+    },
+    links: [{ label: 'Report (PDF)', href: 'assets/docs/croc-riscv-report.pdf' }],
+  },
+  viterbi: {
+    name: 'Viterbi decoder', where: 'Course project', color: '#886030',
+    lane: ['rtl', 'verif'], fpga: false,
+    summary: 'Recovers data sent over a noisy channel by decoding a convolutional code.',
+    notes: {
+      rtl: 'A Viterbi decoder in SystemVerilog for a rate-1/2 convolutional code: eight branch-metric and eight add-compare-select units, ping-pong trellis memories and two traceback units.',
+      verif: 'Injected bit errors into the channel in Xcelium, evenly spaced, at random and in bursts, to find how many errors in a row the decoder still corrects.',
+    },
+    links: [{ label: 'GitHub', href: gh('Viterbi_Decoder') }],
+  },
   dpsa: {
     name: 'Dual-precision systolic array', where: 'Project', color: '#E4B0D5',
-    lane: ['arch', 'rtl'], fpga: false,
+    lane: ['rtl'], fpga: false,
     summary: 'A configurable matrix-multiply engine for 2- and 4-bit neural networks.',
     notes: {
-      arch: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (+4.3% end-to-end efficiency).',
-      rtl: 'Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC gates the activation, weight and partial-sum registers on zero operands (86% activation sparsity), cutting FPGA dynamic power by up to 88%; Huffman-coded activations need 36% fewer bits.',
+      rtl: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (Conv-BN fusion cuts computation by 4.3%). Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC gates the activation, weight and partial-sum registers on zero operands (86% activation sparsity), cutting FPGA dynamic power by up to 88%; Huffman-coded activations need 36% fewer bits.',
+    },
+    // pictures, each at the stop it belongs to
+    figs: {
+      rtl: { src: 'assets/fig/dpsa-array.webp', w: 720, h: 818, alt: 'Block diagram: an input FIFO, an 8 × 8 systolic array, an output FIFO and the special function processor', cap: 'The core of the design, from the project poster.' },
     },
     links: [{ label: 'GitHub', href: gh('ECE284-Final-VLSI-Scream') }],
   },
   cnn: {
     name: 'Multiplier-less CNN accelerator', where: 'NTU MicroSystem Research Lab', color: '#8D9197',
     lane: ['arch'], fpga: false,
-    summary: 'A CNN accelerator for YOLO-style object detection that needs no multipliers.',
+    summary: 'A CNN accelerator with no multipliers: weights in FloatSD4, a 4-bit format that turns multiplication into addition. Its MAC and PE array were written in Verilog, and the format was carried to YOLOv5 and YOLOR object detection.',
     notes: {
-      arch: 'CSR sparsity encoding and quantization: 70% less memory bandwidth and parameters with <1% accuracy loss.',
+      arch: 'Quantized YOLOv5 and YOLOR to FloatSD4 weights in PyTorch with quantization-aware training, post-training calibration and retraining: YOLOR’s mAP@0.5 went from 0.701 to 0.699. The 5-stage MAC takes nine FP8 activations and SD4 weights and sums them to FP16, in a weight-stationary PE array; checked against a Python model and tuned in Design Compiler. CSR sparsity encoding and quantization: 70% less memory bandwidth and parameters with <1% accuracy loss.',
     },
-    links: [],
+    links: [{ label: 'MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }],
   },
   packet: {
     name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE77B0',
@@ -154,6 +197,17 @@ export const PROJECTS = {
     summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 10G-PON gateway SoC.',
     notes: {
       rtl: 'RTL of the admission module in the 850 MHz traffic manager of a gateway–switch convergence IP, alongside 270/540 MHz packet-processing domains. IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, built on buffer watermarks and headroom; meets throughput and packet-loss targets across product generations. Taken through lint, CDC and synthesis.',
+    },
+    links: [],
+  },
+  mbist: {
+    name: 'Memory selection & MBIST generator', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
+    lane: ['rtl'], fpga: false, auto: true, bist: true, side: 'left',
+    summary: 'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.',
+    notes: {
+      auto: 'Engineers file their memory needs through one unified interface. The tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
+      rtl: 'Generates the RTL around every memory, with the special functions its spec asks for: clock-multiplication logic, and data forwarding for simultaneous read and write.',
+      bist: 'Generates the self-test logic for every memory from the same spec, and partitions the memories into BIST groups.',
     },
     links: [],
   },
@@ -171,6 +225,10 @@ export const PROJECTS = {
     notes: {
       fpga: 'Fast-FFT voice analysis, real-time graphics generation and hardware/software game-control logic on an FPGA.',
     },
+    // pictures, each at the stop it belongs to
+    figs: {
+      fpga: { src: 'assets/fig/fpga-game.webp', w: 960, h: 451, alt: 'Block diagram of the game’s top stage: main game, menu and display driving the VGA output', cap: 'Top-level block diagram, from the project report.' },
+    },
     links: [{ label: 'GitHub', href: gh('DCLAB-Final') }],
   },
 };
@@ -179,26 +237,24 @@ export const PROJECTS = {
 export const TOOLS = {
   arch: [
     { name: 'TriOpt', where: 'Qualcomm · 2026', note: 'Hardware-aware lowering and scheduling for Qualcomm’s AI accelerator: operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together. Its O(1) analytical cost model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.', links: [] },
-    { name: 'CIM DSE framework', where: 'UCSD SEELAB', note: 'Full-stack compute-in-memory exploration including physical-design feasibility; 176.5 mW minimum power and 7.99 µs latency at 300 MHz.', links: [{ label: 'GitHub', href: gh('Full-Stack-Accelerator-Optimization') }] },
-    { name: 'Trails', where: 'UCSD SEELAB · 2025–', note: 'The performance estimator for FastCIM, a framework for exploring compute-in-memory chip designs. It models how data moves on the chip to find performance and energy bottlenecks: 16× faster than exhaustive mapping search (22.6 s → 1.4 s per design), with a latency lower bound within 9% of the fastest simulated execution. Co-first author of the DATE 2027 submission.', links: [] },
+    { name: 'CIM DSE framework', where: 'UCSD SEELAB', note: 'Full-stack compute-in-memory exploration including physical-design feasibility; 176.5 mW minimum power and 7.99 µs latency at 300 MHz.', links: [{ label: 'GitHub', href: gh('Full-Stack-Accelerator-Optimization') }], fig: { src: 'assets/fig/cim-dse.webp', w: 803, h: 472, alt: 'The optimization framework: a config generator feeding a fast software simulation path and two slow hardware simulation paths', cap: 'The exploration loop, from the project write-up.' } },
+    { name: 'Trails', where: 'UCSD SEELAB · 2025–', note: 'The performance estimator for FastCIM, a framework for exploring compute-in-memory chip designs. It models how data moves on the chip to find performance and energy bottlenecks: 16× faster than exhaustive mapping search (22.6 s → 1.4 s per design), with a latency lower bound within 9% of the fastest simulated execution. Co-first author of the DATE 2027 submission.', links: [], fig: { src: 'assets/fig/trails.webp', w: 960, h: 326, alt: 'A compute-in-memory system at three levels: the chip of tiles, one tile of macros, and one macro of subarrays', cap: 'How Trails sees a compute-in-memory chip: system, tile and macro. From the paper.' } },
   ],
   rtl: [
-    { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: the tool picks the optimized Fast-FIR equations and derives synthesizable parameters and coefficients from the input–output spec. >90% less development time, −25% area, −35% power vs. the original IP.', links: [] },
+    { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: the tool picks the optimized Fast-FIR equations and derives synthesizable parameters and coefficients from the input–output spec. >90% less development time, −25% area, −35% power vs. the original IP.', links: [{ label: 'FIR architecture study, NTU (slides, PDF)', href: 'assets/docs/fir-architecture-slides.pdf' }] },
   ],
   auto: [
-    { name: 'Memory-selection tool', where: 'Airoha (MediaTek) · 2024–25', note: 'Reads the spec and picks the memory for every instance. One spec-driven tool together with the BIST generator: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
     { name: 'Architecture design-space exploration & visualizer', where: 'Qualcomm · UCSD SEELAB', note: 'Sweeps the architecture choices automatically and shows the trade-offs, instead of sizing a design by hand. The engines behind TriOpt and the CIM DSE framework; their results are at 01 Architecture.', links: [] },
   ],
   bist: [
-    { name: 'BIST generator', where: 'Airoha (MediaTek) · 2024–25', note: 'Generates the self-test logic for every memory straight from the spec. One spec-driven tool together with memory selection: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.', links: [] },
     { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A parameterized self-test wrapper for TCAMs, the lookup memories inside network chips. One design covers many memory sizes and parallelism settings: it shares one pattern generator across differently shaped macros and uses repipelining and logic sharing, for about 80% less BIST logic area.', links: [] },
   ],
   pnr: [
-    { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware 2/4-bit flip-flop clustering in an end-to-end OpenROAD flow, evaluated on seven designs: 66.5% clustering, 51.5% fewer clock sinks, 37.9% fewer CTS buffers and 80.5% better TNS, with logical equivalence preserved.', links: [] },
-    { name: 'Macro placement', where: 'CAD Contest Problem D', note: 'Force-directed macro placement minimizing wirelength; validated on all contest benchmarks.', links: [{ label: 'GitHub', href: gh('111-2_EDAFinal') }] },
+    { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware 2/4-bit flip-flop clustering in an end-to-end OpenROAD flow, evaluated on seven designs: 66.5% clustering, 51.5% fewer clock sinks, 37.9% fewer CTS buffers, and TNS better on all seven, by up to 84%, with logical equivalence preserved.', links: [{ label: 'Report (PDF)', href: 'assets/docs/mbff-report.pdf' }] },
+    { name: 'Macro placement', where: 'CAD Contest Problem D', note: 'Force-directed macro placement that moves each macro within its displacement limit to cut wirelength; lower wirelength on two of the three contest cases.', links: [{ label: 'GitHub', href: gh('111-2_EDAFinal') }, { label: 'Report (PDF)', href: 'assets/docs/macro-placement-report.pdf' }] },
   ],
   signoff: [
-    { name: 'IR-drop predictors', where: 'NTU Laboratory of Dependable Systems', note: 'Static: an ensemble model more than 400× faster than conventional EDA analysis. Dynamic: a meta-learned CNN that generalizes across designs.', links: [{ label: 'Dynamic predictor · GitHub', href: gh('MAML-PowerNet') }] },
+    { name: 'IR-drop predictors', where: 'NTU Laboratory of Dependable Systems', note: 'Static: an ensemble model more than 400× faster than conventional EDA analysis. Dynamic: a meta-learned CNN that generalizes across designs.', links: [{ label: 'Time-related IR-drop study · Report (PDF)', href: 'assets/docs/ir-drop-static-report.pdf' }, { label: 'Dynamic predictor · GitHub', href: gh('MAML-PowerNet') }] },
   ],
 };
 
@@ -219,14 +275,17 @@ export const PERSON = {
   ],
   research: [
     { org: 'System Energy Efficiency Lab (SEELAB), UC San Diego', role: 'Research Assistant, Prof. Tajana Rosing', years: 'Dec 2025 – present' },
-    { org: 'MicroSystem Research Lab, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Jul 2021 – Aug 2023' },
+    { org: 'MicroSystem Research Lab, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Jul 2021 – Aug 2023',
+      links: [{ label: 'FloatSD4 MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }] },
     { org: 'Laboratory of Dependable Systems, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Sep 2022 – Jun 2023' },
   ],
   publications: [
-    { title: 'A 12.08-µJ/Class Energy-Efficient EEGDeep Chip for BCI Applications', venue: 'IEEE Biomedical Circuits and Systems Conference (BioCAS), Oct 2026 · poster', authors: 'Chi-Han Chiu, Chih-Chyau Yang, Hao-Ruei Jiang, Chien-Ming Wu, Chun-Ming Huang' },
+    { title: 'A 12.08-µJ/Class Energy-Efficient EEGDeep Chip for BCI Applications', venue: 'IEEE Biomedical Circuits and Systems Conference (BioCAS), Oct 2026 · poster', authors: 'Chi-Han Chiu, Chih-Chyau Yang, Hao-Ruei Jiang, Chien-Ming Wu, Chun-Ming Huang',
+      links: [{ label: 'Paper (PDF, accepted version · © 2026 IEEE)', href: 'assets/docs/eegdeep-biocas2026.pdf' }] },
     { title: 'Using Machine Learning to Predict Key Solubility Parameters of Polydimethylsiloxane (PDMS) in Solvents', venue: '2024 MRS Fall Meeting & Exhibit, Boston, Dec 2024 · oral presentation', authors: 'Chi-Han Chiu, Yu-Chieh Huang, Zheng-Kun Yu, Sanboh Lee, Chien-Chao Huang' },
     { title: 'To Improve the Accuracy of Quantitative Metrics for Polystyrene (PS) Crack Patterns Using CNN-Based Deep Learning Models', venue: '2024 MRS Fall Meeting & Exhibit, Boston, Dec 2024', authors: 'Yu-Chieh Huang, Chi-Han Chiu, Chien-Wei Chang, Sanboh Lee, Chien-Chao Huang' },
-    { title: 'Solar power can substantially prolong maximum achievable airtime of quadcopter drones', venue: 'Advanced Science 7(20), 2001497, 2020', authors: 'Ching-Fuh Lin, Ta-Jung Lin, Wei-Sheng Liao, Hsiang Lan, Jiun-Yu Lin, Chi-Han Chiu, Aaron Danner' },
+    { title: 'Solar power can substantially prolong maximum achievable airtime of quadcopter drones', venue: 'Advanced Science 7(20), 2001497, 2020', authors: 'Ching-Fuh Lin, Ta-Jung Lin, Wei-Sheng Liao, Hsiang Lan, Jiun-Yu Lin, Chi-Han Chiu, Aaron Danner',
+      links: [{ label: 'Article (DOI)', href: 'https://doi.org/10.1002/advs.202001497' }] },
     { title: 'Solar Energy for Long Flight Time of Quadcopters', venue: '14th China SoG Silicon and PV Power Conference (CSPV), 2018', authors: 'Ta-Jung Lin, Hsiang Lan, Wei-Sheng Liao, Chi-Han Chiu, Hong-Jhang Syu, Ching-Fuh Lin' },
     { title: 'Solar Hybrid Energy Powering Quadcopter', venue: '35th European Photovoltaic Solar Energy Conference and Exhibition (EU PVSEC), 2018', authors: 'Ching-Fuh Lin, Hsiang Lan, Ta-Jung Lin, Wei-Sheng Liao, Jiun-Yu Lin, Chi-Han Chiu, Hong-Jhang Syu' },
   ],
@@ -237,4 +296,5 @@ export const PERSON = {
   scholar: 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en',
   leetcode: 'https://leetcode.com/u/inqui/',
   resume: 'assets/resume.pdf',
+  photo: { src: 'assets/eric.webp', w: 560, h: 700, alt: 'Eric Chiu' },
 };

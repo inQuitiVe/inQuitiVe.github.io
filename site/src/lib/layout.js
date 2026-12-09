@@ -3,7 +3,7 @@
 // the lanes) on row 2. A branch's bench stands past the end of its spur; every branch runs north for the same reason.
 import { ROAD_HALF, laneOffset, LANE_HALF } from './path.js';
 
-const GAP = { left: ROAD_HALF + 0.6, right: laneOffset(5) + LANE_HALF + 0.6, end: 0.6 };
+const GAP = { left: ROAD_HALF + 0.6, right: laneOffset(6) + LANE_HALF + 0.6, end: 0.6 };
 
 export const LAYOUT = {
   start: { side: 'left', w: 5, d: 4 },

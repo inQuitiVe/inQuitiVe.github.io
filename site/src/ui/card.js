@@ -8,6 +8,8 @@ const links = list => {
   const ok = (list ?? []).filter(l => l.href);
   return ok.length ? `<div class="links">${ok.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>` : '';
 };
+// a picture: fitted to the card, loaded when it comes into view; pressing it opens the full picture in a new tab
+const figure = f => (f ? `<figure class="fig"><a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.w}" height="${f.h}" loading="lazy" decoding="async"></a><figcaption>${esc(f.cap)}</figcaption></figure>` : '');
 const kickNum = st => (st.n == null ? `BRANCH OFF ${stageLabel(st.from).slice(0, 2)}` : `STAGE ${String(st.n).padStart(2, '0')} / 07`);
 // the next stop this chip makes after `stageId`, in flow order
 const nextFor = (pid, stageId) => { const s = stagesOfProject(pid); const i = s.indexOf(stageId); return i >= 0 ? s[i + 1] ?? null : null; };
@@ -19,14 +21,14 @@ function stageHtml(id) {
     return `<li data-project="${p.id}" style="--c:${p.color}"><span class="bar"></span><div>
       <button type="button" class="nm" data-open="${p.id}">${esc(p.name)}</button>
       <div class="sub">${esc(p.where)} · <span class="mono sp">${esc(spanLabel(p.id))}</span></div>
-      <p class="note">${esc(noteFor(p.id, id))}</p>${links(p.links)}
-      ${to ? `<button type="button" class="follow" data-follow="${to}">Follow this chip → ${esc(stageLabel(to))}</button>` : ''}
+      <p class="note">${esc(noteFor(p.id, id))}</p>${figure(p.figs?.[id])}${links(p.links)}
+      ${to ? `<button type="button" class="follow" data-follow="${to}">Follow this ${p.kind === 'tool' ? 'tool' : 'chip'} → ${esc(stageLabel(to))}</button>` : ''}
     </div></li>`;
   };
-  const toolLi = t => `<li data-tool><div class="nm">${esc(t.name)}</div><div class="sub">${esc(t.where)}</div><p class="note">${esc(t.note)}</p>${links(t.links)}</li>`;
+  const toolLi = t => `<li data-tool><div class="nm">${esc(t.name)}</div><div class="sub">${esc(t.where)}</div><p class="note">${esc(t.note)}</p>${figure(t.fig)}${links(t.links)}</li>`;
   return `<div class="kick mono"><span>${kickNum(st)}</span><b>${esc(st.abbr)}</b></div>
     <h2>${esc(st.name)}</h2><p class="q">${esc(st.question)}</p><p class="lay" style="--accent:${st.color}">${esc(st.lay)}</p>
-    ${chips.length ? `<div class="sec mono"><span>CHIPS THROUGH THIS STAGE</span><span>${chips.length}</span></div><ul class="chips">${chips.map(chipLi).join('')}</ul>` : ''}
+    ${chips.length ? `<div class="sec mono"><span>${chips.some(p => p.kind === 'tool') ? 'PROJECTS' : 'CHIPS'} THROUGH THIS STAGE</span><span>${chips.length}</span></div><ul class="chips">${chips.map(chipLi).join('')}</ul>` : ''}
     ${tools.length ? `<div class="sec mono"><span>${st.n == null ? 'TOOLS BUILT HERE' : 'TOOLS BUILT FOR THIS STAGE'}</span><span>${tools.length}</span></div><ul class="tools">${tools.map(toolLi).join('')}</ul>` : ''}
     <div class="pn">${prev ? `<button type="button" data-go="${prev}">← ${esc(stageLabel(prev))}</button>` : '<span></span>'}${next ? `<button type="button" data-go="${next}">${esc(stageLabel(next))} →</button>` : ''}</div>`;
 }
@@ -34,8 +36,8 @@ function stageHtml(id) {
 function projectHtml(id) {
   const p = PROJECTS[id];
   // the summary is said once at the top; each stop shows its own note where it has one
-  const stop = s => `<li data-stage-note="${s}" style="--c:${stageById(s).color}"><button type="button" data-go="${s}"><i></i>${esc(stageLabel(s))}</button>${p.notes[s] ? `<p class="note">${esc(p.notes[s])}</p>` : ''}</li>`;
-  return `<div class="kick mono"><span>CHIP · ${esc(spanLabel(id))}</span><i class="sw" style="--c:${p.color}"></i></div>
+  const stop = s => `<li data-stage-note="${s}" style="--c:${stageById(s).color}"><button type="button" data-go="${s}"><i></i>${esc(stageLabel(s))}</button>${p.notes[s] ? `<p class="note">${esc(p.notes[s])}</p>` : ''}${figure(p.figs?.[s])}</li>`;
+  return `<div class="kick mono"><span>${p.kind === 'tool' ? 'TOOL' : 'CHIP'} · ${esc(spanLabel(id))}</span><i class="sw" style="--c:${p.color}"></i></div>
     <h2>${esc(p.name)}</h2><p class="q">${esc(p.where)}</p><p class="lay" style="--accent:${p.color}">${esc(p.summary)}</p>
     <div class="sec mono"><span>STAGE BY STAGE</span><span>${stagesOfProject(id).length}</span></div>
     <ol class="stops">${stagesOfProject(id).map(stop).join('')}</ol>${links(p.links)}
@@ -62,8 +64,8 @@ function projectsHtml() {
 // kick: the card's small heading. At the start station it says so, and the card ends with the way into the flow.
 function aboutHtml(kick = 'ABOUT', foot = '') {
   const P = PERSON;
-  const role = e => `<li><div class="nm">${esc(e.org)}</div><div class="sub">${esc(e.role)} · ${esc(e.years)}</div></li>`;
-  return `<div class="kick mono"><span>${kick}</span></div><h2>${esc(P.name)}</h2><p class="q">${esc(P.role)}</p>
+  const role = e => `<li><div class="nm">${esc(e.org)}</div><div class="sub">${esc(e.role)} · ${esc(e.years)}</div>${links(e.links)}</li>`;
+  return `<div class="kick mono"><span>${kick}</span></div><img class="me" src="${esc(P.photo.src)}" alt="${esc(P.photo.alt)}" width="${P.photo.w}" height="${P.photo.h}" decoding="async"><h2>${esc(P.name)}</h2><p class="q">${esc(P.role)}</p>
     <p class="lay">${esc(P.summary)}</p>
     <div class="sec mono"><span>NOW</span></div><p class="plain">${esc(P.now)}</p>
     <div class="sec mono"><span>CONTACT</span></div>
@@ -79,7 +81,7 @@ function aboutHtml(kick = 'ABOUT', foot = '') {
     <div class="sec mono"><span>EXPERIENCE</span><span>${P.experience.length}</span></div><ul class="edu" data-list="experience">${P.experience.map(role).join('')}</ul>
     <div class="sec mono"><span>RESEARCH</span><span>${P.research.length}</span></div><ul class="edu" data-list="research">${P.research.map(role).join('')}</ul>
     <div class="sec mono"><span>PUBLICATIONS</span><span>${P.publications.length}</span></div>
-    <ol class="edu pubs" data-list="publications">${P.publications.map(p => `<li><div class="nm">${esc(p.title)}</div><div class="sub">${esc(p.venue)}</div><div class="sub">${esc(p.authors)}</div></li>`).join('')}</ol>${foot}`;
+    <ol class="edu pubs" data-list="publications">${P.publications.map(p => `<li><div class="nm">${esc(p.title)}</div><div class="sub">${esc(p.venue)}</div><div class="sub">${esc(p.authors)}</div>${links(p.links)}</li>`).join('')}</ol>${foot}`;
 }
 
 const startHtml = () => { const next = nextStage(START.id); return aboutHtml(`${START.short} · ABOUT`, `<div class="pn"><span></span><button type="button" data-go="${next}">${esc(stageLabel(next))} →</button></div>`); };
@@ -111,6 +113,8 @@ export function createCard(el, { go, openProject, follow, nav, close }) {
       el.hidden = false;
     },
     hide() { el.hidden = true; shown = null; },
+    // the stop of a project's list where its train stands now (null: between stops)
+    mark(stageId) { for (const li of el.querySelectorAll('ol.stops li')) li.classList.toggle('here', li.dataset.stageNote === stageId); },
     get open() { return !el.hidden; },
   };
 }

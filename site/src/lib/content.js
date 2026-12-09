@@ -10,19 +10,22 @@ const BRANCH = Object.fromEntries(SPURS.map(s => [s.id, s]));
 export const stageById = id => BY_ID[id];
 
 const withId = id => ({ id, ...PROJECTS[id] });
-// a chip is at a branch if its entry says so by the branch's id (today only `fpga`)
+// a project is at a branch if its entry says so by the branch's id
 const touches = (p, stageId) => (BRANCH[stageId] ? p[stageId] === true : p.lane.includes(stageId));
 
 export const projectsAt = stageId => Object.keys(PROJECTS).filter(id => touches(PROJECTS[id], stageId)).map(withId);
 
 export const laneProjects = () =>
-  Object.keys(PROJECTS).filter(id => PROJECTS[id].lane.length + (PROJECTS[id].fpga ? 1 : 0) >= 2).map(withId);
+  Object.keys(PROJECTS).filter(id => PROJECTS[id].lane.length + SPURS.filter(b => PROJECTS[id][b.id] === true).length >= 2).map(withId);
 
 export const stagesOfProject = id => FLOW.filter(s => touches(PROJECTS[id], s));
 
 export function spanLabel(id) {
   const { lane, fpga } = PROJECTS[id];
   const abbr = s => BY_ID[s].abbr;
+  // a path that begins on a branch is not a stretch of the main road: every stop is named
+  const stops = stagesOfProject(id);
+  if (stops.length > 1 && BRANCH[stops[0]]) return stops.map(abbr).join(' → ');
   const main = lane.length === 0 ? '' : lane.length === 1 ? abbr(lane[0]) : `${abbr(lane[0])} → ${abbr(lane[lane.length - 1])}`;
   if (!fpga) return main;
   return main ? `${main} + FPGA` : 'FPGA';
