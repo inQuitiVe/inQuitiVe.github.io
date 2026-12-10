@@ -1,0 +1,14 @@
+\begin{tikzpicture}
+\newcommand{\nz}[1]{\textcolor{accent}{\mathbf{#1}}}
+\node (M) {$\left(\begin{array}{cccccc}
+\nz{10} & \nz{20} & 0 & 0 & 0 & 0\\
+0 & \nz{30} & 0 & \nz{40} & 0 & 0\\
+0 & 0 & \nz{50} & \nz{60} & \nz{70} & 0\\
+0 & 0 & 0 & 0 & 0 & \nz{80}
+\end{array}\right)$};
+\node[below=1.5mm of M, font=\footnotesize] {\begin{tabular}{@{}r@{\quad}l@{}}
+values & $[10, 20, 30, 40, 50, 60, 70, 80]$\\
+column indices & $[0, 1, 1, 3, 2, 3, 4, 5]$\\
+row pointers & $[0, 2, 4, 7, 8]$
+\end{tabular}};
+\end{tikzpicture}

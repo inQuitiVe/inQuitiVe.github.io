@@ -1,0 +1,48 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{url}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,matrix}
+\definecolor{accent}{RGB}{0,92,140}
+\definecolor{second}{RGB}{176,90,0}
+\tikzset{
+  blk/.style={draw, line width=.5pt, fill=white, font=\scriptsize, align=center, inner sep=2pt, minimum height=5mm},
+  grp/.style={draw, dashed, line width=.4pt, inner sep=3pt},
+  reg/.style={draw, line width=.5pt, fill=gray!30, minimum width=2.2mm, inner sep=0pt},
+  bus/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=.5pt},
+  acc/.style={draw=accent, fill=accent!10},
+  lbl/.style={font=\scriptsize, inner sep=1pt},
+  sig/.style={font=\scriptsize\ttfamily, inner sep=1pt},
+}
+
+\begin{document}
+
+\title{A Sparse GCN Inference Accelerator Chip with CSR Scheduling and a Multiplier-Free Aggregation Stage}
+
+\author{Cheng-Lin~Chuang, Chi-Han~Chiu, and Hsing-Hung~Yeh%
+\thanks{Advised by Prof.\ Tzi-Dar Chiueh, Department of Electrical Engineering, National Taiwan University.}}
+
+\markboth{Technical report}{Chuang \emph{et al.}: A Sparse GCN Inference Accelerator Chip}
+
+\maketitle
+
+\begin{abstract}
+Every layer of a graph convolutional network (GCN) computes $A \cdot X \cdot W$, where the adjacency matrix $A$ and the feature matrix $X$ are mostly zeros. This report describes a GCN inference accelerator chip that takes the feature matrix in compressed sparse row (CSR) format, so that its scheduler fetches only non-zero features and skips rows that are entirely zero. The computation is split into two stages: combination ($X \cdot W$) on two processing elements (PEs) that multiply and add in half-precision floating point (FP16), and aggregation ($A \cdot XW$) on two PEs that contain only an adder, since every entry of $A$ is 0 or 1. Inputs, outputs and internal arithmetic are FP16: in a Python model of a GCN trained on the Cora dataset, FP16 inference reached 67.69\% accuracy against 67.06\% for FP32. The chip occupies 1.5~mm $\times$ 1.5~mm with 40 pads in TSMC 0.18-$\mu$m process, runs at 100~MHz from a 1.8-V supply, and dissipates 23.9~mW in post-layout simulation. LVS was clean, the remaining DRC flags were all of allowed kinds, and the chip was taped out; measurement results are not reported here.
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/csr}
+\input{sections/arch}
+\input{sections/pe}
+\input{sections/chip}
+\input{sections/conclusion}
+
+\begin{thebibliography}{2}
+\bibitem{yan2020hygcn} M. Yan, L. Deng, X. Hu, L. Liang, Y. Feng, X. Ye, Z. Zhang, D. Fan, and Y. Xie, ``HyGCN: A GCN accelerator with hybrid architecture,'' in \emph{Proc. IEEE Int. Symp. High Performance Computer Architecture (HPCA)}, 2020, pp. 15--29, doi: 10.1109/HPCA47549.2020.00012.
+\bibitem{you2021gcod} H. You, T. Geng, Y. Zhang, A. Li, and Y. Lin, ``GCoD: Graph convolutional network acceleration via dedicated algorithm and accelerator co-design,'' arXiv:2112.11594, 2021 (published in Proc.\ HPCA, 2022).
+\end{thebibliography}
+
+\end{document}

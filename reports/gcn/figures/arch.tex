@@ -1,0 +1,37 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[blk, minimum width=7mm, minimum height=30mm] (ib) at (0.4,0.95) {I-\\Buf-\\fer};
+% scheduler 1
+\node[blk] (wmem) at (2.2,-0.12) {W-MEM};
+\node[lbl] (s1t) at (2.2,0.3) {Scheduler 1};
+\node[draw=accent, line width=.6pt, fit=(wmem)(s1t), inner sep=2pt] (s1) {};
+\node[blk, acc, minimum width=9mm] (p1a) at (2.6,1.35) {PE};
+\node[blk, acc, minimum width=9mm] (p1b) at (2.6,2.15) {PE};
+% scheduler 2
+\node[blk] (ibuf) at (5.1,-0.12) {I-Buf};
+\node[blk] (obuf) at (5.92,-0.12) {O-Buf};
+\node[lbl] (s2t) at (5.5,0.3) {Scheduler 2};
+\node[draw=accent, line width=.6pt, fit=(ibuf)(obuf)(s2t), inner sep=2pt] (s2) {};
+\node[blk, minimum width=9mm] (p2a) at (5.5,1.35) {PE};
+\node[blk, minimum width=9mm] (p2b) at (5.5,2.15) {PE};
+% data
+\draw[bus] (-0.35,0.95) node[lbl, left, align=right]{input data\\address\\weights} -- (ib.west);
+\draw[bus] (ib.east |- s1.west) -- (s1.west);
+\coordinate (u1) at ([xshift=-5mm]s1.north);
+\draw[bus] (u1) |- (p1a.west);
+\draw[bus] (u1) |- (p1b.west);
+\coordinate (t1) at (3.75,0);
+\draw (p1a.east) -- (p1a.east -| t1);
+\draw (p1b.east) -| (t1);
+\draw[bus] (s1.east |- t1) -- (s2.west |- t1);
+\node[lbl, align=center, below] at (3.95,-0.03) {$XW$,\\row index};
+\coordinate (rb) at (6.2,0.8);
+\coordinate (lb) at (4.6,0.8);
+\draw (p2a.east) -| (rb);
+\draw (p2b.east) -| (rb);
+\draw (rb) -- (lb);
+\draw[bus] (lb) |- (p2a.west);
+\draw[bus] (lb) |- (p2b.west);
+\fill (5.5,0.8) circle (.8pt);
+\draw[bus] (5.5,0.8) -- (s2.north);
+\draw[bus] (s2.east) -- ++(0.45,0) node[lbl, right, align=left]{output\\(column-wise)};
+\end{tikzpicture}

@@ -1,0 +1,25 @@
+\section{Architecture and Dataflow}\label{sec:arch}
+Fig.~\ref{fig:arch} shows the architecture. The computation is split into two stages, each with its own scheduler and two PEs. In the first stage, combination, Scheduler~1 reads the values of the sparse feature matrix and of the weight matrix from the input buffer (I-Buffer) and hands them to its two PEs; the weights are held in Scheduler~1's weight memory (W-MEM). The results are sent, together with their row index, to Scheduler~2 and held in its input buffer (I-Buf). In the second stage, aggregation, Scheduler~2 hands the buffered values and the adjacency matrix to two simplified PEs that only accumulate, and stores the updated values in its output buffer (O-Buf). When both output columns have been accumulated, they are sent out one after the other, each with its column index.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/arch}}
+\caption{Architecture, redrawn from the design report. Scheduler~1 and its two PEs compute $XW$; Scheduler~2 and two adder-only PEs compute $A \cdot XW$.}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/dataflow}}
+\caption{The two stages on the design report's example. (a) Combination: the non-zeros of each feature row select the weights they multiply (first row in blue, second in orange). (b) Aggregation: each row of $XW$ is multiplied by the matching column of $A$ and accumulated into the output; after two rows, an output row whose adjacency entries are 1 in both columns holds 16.2 and 37.2.}
+\label{fig:dataflow}
+\end{figure*}
+
+\subsection{Stage 1: Combination}
+Each stage-1 PE computes the dot product of one row of the feature matrix and one column of the weight matrix. Because the feature matrix is in CSR format, the scheduler fetches only its non-zero values and the weights at the matching positions in the weight memory. In the example of Fig.~\ref{fig:dataflow}(a), the first feature row has the non-zeros 5, 3 and 8, and the matching weights in the first weight column are 0.4, 0.7 and 0.9, so the first PE computes $5 \cdot 0.4 + 3 \cdot 0.7 + 8 \cdot 0.9 = 11.3$, the entry in the first row and first column of $XW$. At the same time the second PE computes the entry in the first row and second column, $5 \cdot 0.8 + 3 \cdot 1.4 + 8 \cdot 1.8 = 22.6$. The scheduler then moves to the second feature row, which gives 4.9 and 14.6, and repeats until the last row; the first two columns of $XW$ are then complete and the second stage begins. When a feature row is entirely zero, the scheduler skips it and goes straight to the next row.
+
+\subsection{Stage 2: Aggregation}
+The second stage multiplies $XW$ by the adjacency matrix, one row of $XW$ at a time. With the first two columns of $XW$ available, Scheduler~2 multiplies the first row of $XW$, 11.3 and 22.6, by the first column of the adjacency matrix, which is stored inside the scheduler, and stores the products in the output buffer. It then reads the second row, 4.9 and 14.6, multiplies it by the second column of the adjacency matrix and adds the products to the stored values: an output row whose adjacency entries are 1 in both columns now holds $11.3 + 4.9 = 16.2$ and $22.6 + 14.6 = 37.2$ (Fig.~\ref{fig:dataflow}(b)). Once the last row of $XW$ has been multiplied by the last column of the adjacency matrix and accumulated, the first two columns of the layer's output $A \cdot XW$ are done. The next pair of weight columns is then loaded, and both stages repeat until the whole output matrix, one GCN layer, is complete.
+
+\subsection{Number of PEs}
+More PEs working in parallel would shorten the computation, but every extra PE needs more area for registers. Taking into account the size of the input matrices and the computational efficiency, we use two PEs in each stage.

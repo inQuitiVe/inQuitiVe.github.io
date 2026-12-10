@@ -1,0 +1,43 @@
+\begin{tikzpicture}[
+  mx/.style={matrix of math nodes, nodes={font=\scriptsize, inner sep=.6pt, minimum width=4.2mm, minimum height=3mm, anchor=center}, column sep=2.5pt, row sep=0pt, left delimiter={[}, right delimiter={]}},
+  op/.style={font=\small},
+  ttl/.style={font=\scriptsize, align=center},
+  pa/.style={text=accent, font=\scriptsize\bfseries},
+  pb/.style={text=second, font=\scriptsize\bfseries},
+  pc/.style={font=\scriptsize\bfseries},
+]
+% (a) combination: X W
+\matrix (X) [mx] {
+0&0&0&|[pa]|5&0&0&|[pa]|3&0&|[pa]|8&0&\cdots&0\\
+0&|[pb]|2&0&0&|[pb]|1&0&0&0&0&|[pb]|4&\cdots&|[pb]|2\\
+};
+\node[op, right=1.5mm of X] (t1) {$\times$};
+\matrix (W) [mx, right=1.5mm of t1] {
+0.1&0.2\\ |[pb]|0.2&|[pb]|0.4\\ 0.3&0.6\\ |[pa]|0.4&|[pa]|0.8\\ |[pb]|0.5&|[pb]|1.0\\ 0.6&1.2\\ |[pa]|0.7&|[pa]|1.4\\ 0.8&1.6\\ |[pa]|0.9&|[pa]|1.8\\ |[pb]|1.0&|[pb]|2.0\\ 1.1&2.2\\ \vdots&\vdots\\ |[pb]|0&|[pb]|2.4\\
+};
+\node[op, right=1.5mm of W] (e1) {$=$};
+\matrix (XW) [mx, right=1.5mm of e1] {
+|[pa]|11.3&|[pa]|22.6\\ |[pb]|4.9&|[pb]|14.6\\ \vdots&\vdots\\
+};
+\node[ttl, above=1mm of X] {$X$, rows 1--2};
+\node[ttl, above=1mm of W] {$W$, columns 1--2};
+\node[ttl, above=1mm of XW] {$XW$};
+\node[ttl, below=3mm of X, align=left] {\textcolor{accent}{PE 1: $5 \cdot 0.4 + 3 \cdot 0.7 + 8 \cdot 0.9 = 11.3$}\\ \textcolor{accent}{PE 2: $5 \cdot 0.8 + 3 \cdot 1.4 + 8 \cdot 1.8 = 22.6$}\\ \textcolor{second}{next row: $4.9$ and $14.6$}};
+\node[font=\footnotesize, anchor=north] at ([yshift=-3mm]W.south) {(a) Stage 1, combination};
+% (b) aggregation: A (XW)
+\matrix (A) [mx, right=12mm of XW] {
+0&|[pb]|1\\ |[pa]|1&0\\ 0&0\\ 0&0\\ |[pa]|1&|[pb]|1\\ 0&0\\ \vdots&\vdots\\ 0&|[pb]|1\\ 0&0\\ 0&0\\
+};
+\node[op, right=1.5mm of A] (t2) {$\times$};
+\matrix (R) [mx, right=1.5mm of t2] {
+|[pa]|11.3&|[pa]|22.6\\ |[pb]|4.9&|[pb]|14.6\\ \vdots&\vdots\\
+};
+\node[op, right=1.5mm of R] (e2) {$\Rightarrow$};
+\matrix (O) [mx, right=1.5mm of e2] {
+|[pb]|4.9&|[pb]|14.6\\ |[pa]|11.3&|[pa]|22.6\\ 0&0\\ 0&0\\ |[pc]|16.2&|[pc]|37.2\\ 0&0\\ \vdots&\vdots\\ |[pb]|4.9&|[pb]|14.6\\ 0&0\\ 0&0\\
+};
+\node[ttl, above=1mm of A] {$A$, columns 1--2};
+\node[ttl, above=1mm of R] {$XW$, rows 1--2};
+\node[ttl, above=1mm of O] {output, columns 1--2};
+\node[font=\footnotesize, anchor=north] at ([yshift=-3mm]R.south |- W.south) {(b) Stage 2, aggregation};
+\end{tikzpicture}

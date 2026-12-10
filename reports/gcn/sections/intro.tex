@@ -1,0 +1,14 @@
+\section{Introduction}\label{sec:intro}
+Unlike a convolutional neural network (CNN), a graph convolutional network (GCN) can process irregular data such as molecular structures, recommender systems and social networks. Such data are naturally represented as a graph, with features on its nodes and structure in its edges. Graph convolution uses the edges to aggregate the features of each node's neighbors into a new representation of the node.
+
+Every GCN layer computes $A \cdot X \cdot W$, where $A$ is the adjacency matrix, $X$ the feature matrix and $W$ the weight matrix. When $A$ and $X$ are highly sparse, moving and computing their zeros wastes resources. The chip described here takes the feature matrix in compressed sparse row (CSR) format and multiplies the compressed matrices directly to produce the output of the GCN for inference. Its main features are:
+\begin{itemize}
+\item a scheduler that reads the CSR feature matrix, fetches only its non-zero values and the matching weights, and skips feature rows that are entirely zero (Section~\ref{sec:arch});
+\item two stages: combination ($XW$) on two processing elements (PEs) with a half-precision floating-point (FP16) multiplier and adder, and aggregation ($A \cdot XW$) on two PEs without a multiplier, since every entry of $A$ is 0 or 1 (Sections~\ref{sec:arch} and~\ref{sec:pe});
+\item FP16 throughout, chosen after a Python model showed that it does not lower accuracy noticeably on the Cora dataset (Section~\ref{sec:pe});
+\item a 1.5~mm $\times$ 1.5~mm chip in TSMC 0.18-$\mu$m process with 40 pads, taken through DRC and LVS to tape-out (Section~\ref{sec:chip}).
+\end{itemize}
+HyGCN~\cite{yan2020hygcn} and GCoD~\cite{you2021gcod} are earlier accelerators dedicated to GCNs.
+
+Section~\ref{sec:csr} reviews the GCN layer and the CSR format, Section~\ref{sec:arch} the architecture and its dataflow, Section~\ref{sec:pe} the number format and the PEs, and Section~\ref{sec:chip} the chip.
+This report is an English version of the team's chip design report, which is written in Chinese; the figures marked as redrawn follow its drawings. The chip was taped out and packaged samples were received; measurement results are not reported here.

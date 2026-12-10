@@ -1,0 +1,13 @@
+\section{GCN Layer and CSR Format}\label{sec:csr}
+In a GCN layer the feature matrix $X$ is first multiplied by the weight matrix $W$, giving the weighted features $XW$. $XW$ is then multiplied by the adjacency matrix $A$, which adds up the weighted features of the neighbors connected to each node and updates that node's features. The result, $A \cdot XW$, is the feature matrix of the next layer. We call the first product combination and the second aggregation.
+
+Most nodes are not connected to each other, so most entries of $A$ are zero (90\% of the entries in one example adjacency matrix). To avoid spending resources on zeros in transfer and computation, a sparse matrix can be compressed in CSR format, which stores three vectors: the non-zero values, read row by row and from left to right within a row; the column index of each non-zero value; and the row pointers, the position in the value vector where the non-zeros of each row begin.
+
+Fig.~\ref{fig:csr} shows a $4 \times 6$ matrix with eight non-zeros. In CSR format it becomes the values $[10, 20, 30, 40, 50, 60, 70, 80]$, the column indices $[0, 1, 1, 3, 2, 3, 4, 5]$ and the row pointers $[0, 2, 4, 7, 8]$. The first four column indices place 10 and 20 in columns 0 and 1 of the first row, and 30 and 40 in columns 1 and 3 of the second. The first three row pointers say that entries 0 to 1 of the value vector lie in the first row and entries 2 to 3 in the second; in this example the last pointer, 8, equals the number of non-zeros.
+
+\begin{figure}[!t]
+\centering
+\input{figures/csr-example}
+\caption{A $4 \times 6$ sparse matrix with eight non-zeros (highlighted) and its CSR form.}
+\label{fig:csr}
+\end{figure}

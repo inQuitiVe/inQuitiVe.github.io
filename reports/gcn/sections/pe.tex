@@ -1,0 +1,22 @@
+\section{Number Format and Processing Elements}\label{sec:pe}
+Because of the limits on area and pin count, inputs and outputs are in IEEE 754 half precision (FP16), with 1, 5 and 10 bits for the sign, the exponent and the fraction. To check the accuracy, we trained a GCN in Python on Cora, a dataset of academic papers on machine learning, and ran inference in IEEE 754 single precision (FP32) and in FP16. Accuracy was 67.06\% in FP32 and 67.69\% in FP16. Since half precision did not lower accuracy noticeably, the chip uses FP16 both for its inputs and internally.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/pe}}
+\caption{Stage-1 PE, redrawn from the RTL schematic in the design report. The upper multiplexer feeds the adder either the PE's own output (input 0) or the incoming partial sum \texttt{i\_psum} (input 1); the lower one writes either the sum (input 0) or the product alone (input 1) into \texttt{out\_r}. Registers are shaded; clock and reset are not drawn.}
+\label{fig:pe}
+\end{figure}
+
+Each stage-1 PE (Fig.~\ref{fig:pe}) contains an FP16 multiplier, \texttt{FP16\_multi}, and an FP16 adder, \texttt{FP16\_add}. In the first stage, \texttt{FP16\_multi} multiplies an element of the feature matrix by an element of the weight matrix, and \texttt{FP16\_add} sums the products. The product is registered in \texttt{mul\_r} before the adder. A multiplexer, set by \texttt{InnerAccum\_ctr}, chooses the adder's second operand: the PE's own registered output or an incoming partial sum, \texttt{i\_psum}. A second multiplexer, set by \texttt{AddPsum\_ctr}, writes either the sum or the product alone into the output register \texttt{out\_r}, which drives \texttt{o\_result}.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/fp16-mult}}
+\caption{\texttt{FP16\_multi}, redrawn from the RTL schematic in the design report. The dashed line is the select shared by the two multiplexers; the bit of the product it comes from is not legible in the schematic.}
+\label{fig:fp16mult}
+\end{figure}
+
+Fig.~\ref{fig:fp16mult} shows \texttt{FP16\_multi} as it appears in the RTL schematic. The sign of the product is the XOR of the two sign bits. One adder, Add1, adds the two exponent fields (bits 14:10), and a second adder, Add0, adds one to that sum. A multiplier, Mult0, has two 11-bit inputs and a 22-bit output; the schematic labels its inputs with the fraction bits 9:0 of each operand and does not show how the eleventh input bit is formed. A multiplexer keeps either bits 19:10 or bits 20:11 of the product as the 10-bit fraction. A select taken from the product drives both this multiplexer and the one that chooses between the exponent sum and the sum plus one.
+
+In the second stage every entry of the adjacency matrix is 0 or 1, so the multiplication reduces to an addition. The stage-2 PEs therefore drop \texttt{FP16\_multi} and keep only the adder, which reduces the power and the area of the chip.

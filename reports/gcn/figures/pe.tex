@@ -1,0 +1,27 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[blk, acc, minimum width=13mm] (mul) at (1.45,0) {FP16\_multi};
+\node[reg, minimum height=6mm] (mr) at (2.65,0) {};
+\node[sig, below=1pt of mr] {mul\_r};
+\node[blk, minimum width=7mm] (pm) at (3.3,1.5) {MUX};
+\node[blk, acc, minimum width=13mm, minimum height=6mm] (add) at (5.1,1.2) {FP16\_add};
+\node[blk, minimum width=7mm, minimum height=6mm] (om) at (6.75,0.6) {MUX};
+\node[reg, minimum height=6mm] (or) at (7.5,0.6) {};
+\node[sig, below=1pt of or] {out\_r};
+\draw[bus] ([yshift=1.2mm]mul.west) ++(-0.5,0) node[sig, left]{i\_wgt} -- ([yshift=1.2mm]mul.west);
+\draw[bus] ([yshift=-1.2mm]mul.west) ++(-0.5,0) node[sig, left]{i\_ipt} -- ([yshift=-1.2mm]mul.west);
+\draw[bus] (mul) -- (mr);
+% product: to the adder's upper input (num1) and to the output mux's input 1
+\draw[bus] (mr.east) -- (4.1,0) |- ([yshift=1.5mm]add.west);
+\fill (4.1,0) circle (.8pt);
+\draw[bus] (4.1,0) -- (6.2,0) |- ([yshift=-1.5mm]om.west);
+% psum mux: to the adder's lower input (num2)
+\draw[bus] ([yshift=-1.2mm]pm.west) ++(-1.6,0) node[sig, left]{i\_psum} -- ([yshift=-1.2mm]pm.west);
+\draw[bus] (pm.east) -- (3.8,1.5) |- ([yshift=-1.5mm]add.west);
+\draw[bus] (add.east) -- ++(0.2,0) |- ([yshift=1.5mm]om.west);
+\draw[bus] (om) -- (or);
+\draw[bus] (or.east) -- ++(0.9,0) node[sig, right]{o\_result};
+\fill (8.05,0.6) circle (.8pt);
+\draw[bus] (8.05,0.6) |- (2.75,2.5) |- ([yshift=1.2mm]pm.west);
+\draw[bus] (pm.north) ++(0,0.3) node[sig, above]{InnerAccum\_ctr} -- (pm.north);
+\draw[bus] (om.south) ++(0,-0.45) node[sig, below]{AddPsum\_ctr} -- (om.south);
+\end{tikzpicture}

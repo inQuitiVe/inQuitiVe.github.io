@@ -1,0 +1,72 @@
+\section{Chip Implementation}\label{sec:chip}
+Table~\ref{tab:pins} lists the input and output pins. Data move in and out through 16-bit ports; the result is sent out serially on \texttt{o\_data}, one 16-bit word per cycle.
+
+\begin{table}[!t]
+\centering
+\caption{Input and Output Pins}
+\label{tab:pins}
+\footnotesize
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Signal & I/O & Width & Description\\
+\midrule
+\texttt{clk} & I & 1 & Clock\\
+\texttt{rst} & I & 1 & Reset, asynchronous, active low\\
+\texttt{i\_req} & I & 1 & Starts the input\\
+\texttt{i\_cmd} & I & 1 & Switches the input between the\\
+ & & & feature and the weight matrix\\
+\texttt{i\_data} & I & 16 & Input value\\
+\texttt{o\_rdy} & O & 1 & Marks the end of the output$^{*}$\\
+\texttt{o\_result} & O & 1 & Marks when data are sent\\
+\texttt{o\_data} & O & 16 & Result, 16 bits per cycle\\
+\bottomrule
+\end{tabular}\\[2pt]
+\parbox{.92\columnwidth}{\scriptsize $^{*}$The signal that marks the end of the output is called \texttt{o\_valid} in the text of the design report and \texttt{o\_rdy} in its pin table.}
+\end{table}
+
+Fig.~\ref{fig:layout} shows the layout. The chip is 1500.24~$\mu$m $\times$ 1499.78~$\mu$m and has 40 pads. The DRC errors that remain are all of kinds that are allowed, and LVS is clean. Table~\ref{tab:spec} summarizes the specifications: at 100~MHz and 1.8~V, the chip dissipates 23.9~mW in post-layout simulation at the typical (TT) corner. The die is bonded into an SB40 package (Fig.~\ref{fig:bonding}). The chip was taped out in TSMC 0.18-$\mu$m process, and packaged chips have come back from fabrication (Fig.~\ref{fig:chips}).
+
+\begin{table}[!t]
+\centering
+\caption{Specifications}
+\label{tab:spec}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Process & TSMC 0.18~$\mu$m\\
+Supply voltage & 1.8~V\\
+Maximum frequency & 100~MHz\\
+Chip size & 1500.24~$\mu$m $\times$ 1499.78~$\mu$m\\
+Power (post-layout simulation, TT) & 23.9~mW\\
+Pads & 40\\
+Package & SB40\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.78\columnwidth]{figures/layout.png}
+\caption{Layout, from the design report.}
+\label{fig:layout}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.78\columnwidth]{figures/bonding.png}
+\caption{Bonding diagram for the SB40 package, from the design report.}
+\label{fig:bonding}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.55\columnwidth]{figures/chips.png}
+\caption{Six of the packaged chips, back from fabrication.}
+\label{fig:chips}
+\end{figure}
+
+\textit{Test Plan:} The design report plans the measurement as follows.
+Feature and weight matrices are generated at random; software converts the feature matrix to CSR format and every value to FP16, which gives the test data.
+A power supply is connected to the chip's power pins, a signal generator drives a 100~MHz square wave into \texttt{clk} and the test data into the inputs, and a logic analyzer records the outputs.
+The outputs are compared with a software computation on the same matrices, and the error rate is checked against an acceptable range.
+These measurements are not reported here.

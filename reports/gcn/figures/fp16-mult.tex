@@ -1,0 +1,33 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[blk, minimum width=9mm] (xor) at (2.4,2.0) {XOR};
+\node[blk, acc, minimum width=9mm] (a1) at (2.4,1.0) {$+$};
+\node[lbl, above=0pt of a1] {Add1};
+\node[blk, acc, minimum width=9mm] (a0) at (3.7,0.55) {$+1$};
+\node[lbl, below=0pt of a0] {Add0};
+\node[blk, acc, minimum width=9mm, minimum height=7mm] (m0) at (2.4,-0.5) {$\times$};
+\node[lbl, above=0pt of m0] {Mult0, $11 \times 11$};
+\node[blk, minimum width=7mm] (em) at (5.2,0.95) {MUX};
+\node[blk, minimum width=7mm] (fm) at (5.2,-0.5) {MUX};
+\node[blk, minimum width=12mm, minimum height=30mm] (out) at (7.65,0.75) {result\\{[15:0]}};
+\foreach \n/\y/\t in {xor/2.0/{[15]}, a1/1.0/{[14:10]}, m0/-0.5/{[9:0]}} {
+  \draw[bus] (1.0,\y+0.15) -- ([yshift=1.5mm]\n.west);
+  \draw[bus] (1.0,\y-0.15) -- ([yshift=-1.5mm]\n.west);
+  \node[sig, left] at (1.0,\y+0.15) {fp1\t};
+  \node[sig, left] at (1.0,\y-0.15) {fp2\t};
+}
+\draw (a1.east) -- (3.0,1.0);
+\fill (3.0,1.0) circle (.8pt);
+\draw[bus] (3.0,1.0) |- ([yshift=1.2mm]em.west);
+\draw[bus] (3.0,1.0) |- (a0.west);
+\draw[bus] (a0.east) -- ++(0.35,0) |- ([yshift=-1.2mm]em.west);
+\draw[bus] ([yshift=1.2mm]m0.east) -- node[sig, above, pos=.45]{[19:10]} ([yshift=1.2mm]fm.west);
+\draw[bus] ([yshift=-1.2mm]m0.east) -- node[sig, below, pos=.45]{[20:11]} ([yshift=-1.2mm]fm.west);
+\fill (3.2,-0.62) circle (.8pt);
+\draw[bus, dashed] (3.2,-0.62) -- (3.2,-1.2) -| (fm.south);
+\draw[bus, dashed] (4.55,-1.2) |- (4.75,0.15) -| (em.south);
+\node[lbl, anchor=north] at (4.1,-1.2) {select, from the product};
+\draw[bus] (xor.east) -- node[lbl, above]{sign} (xor.east -| out.west);
+\draw[bus] (em.east) -- node[lbl, above]{exponent} (em.east -| out.west);
+\draw[bus] (fm.east) -- node[lbl, above]{fraction} (fm.east -| out.west);
+\draw[bus] (out.east) -- ++(0.35,0);
+\end{tikzpicture}
