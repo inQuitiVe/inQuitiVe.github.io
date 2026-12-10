@@ -74,3 +74,32 @@ export function pedestal(kit, accent, n, x, z) {
   g.userData.tools = n;
   return g;
 }
+
+// A flat picture that faces +z: whiteboards, monitors and boards are all one of these. draw(g, w, h) paints it,
+// px canvas pixels to the unit.
+export function screen(kit, w, h, draw, px = 256) {
+  const W = Math.round(w * px), H = Math.round(h * px);
+  return new kit.THREE.Mesh(new kit.THREE.PlaneGeometry(w, h), new kit.THREE.MeshBasicMaterial({ map: kit.canvasTex(W, H, g => draw(g, W, H)), toneMapped: false }));
+}
+
+// Every station's name plate: the stage's short name in ink on paper, framed in the stage colour. All plates are one
+// size; the lettering shrinks until the name fits.
+export const PLATE = { w: 1.9, h: 0.56 };
+export function signPlate(kit, text, accent) {
+  const face = screen(kit, PLATE.w - 0.1, PLATE.h - 0.1, (g, w, h) => {
+    g.fillStyle = kit.P.paper; g.fillRect(0, 0, w, h);
+    g.fillStyle = kit.P.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = Math.round(h * 0.74);
+    do { g.font = `600 ${size}px "IBM Plex Mono", monospace`; size -= 2; } while (g.measureText(text).width > w - 28 && size > 16);
+    g.fillText(text, w / 2, h / 2 + size * 0.06);
+  });
+  const back = kit.at(kit.box(PLATE.w, PLATE.h, 0.08, accent, 0.03), 0, 0, -0.045);
+  face.add(back);
+  return face;
+}
+
+// The band that finishes a wall of a w × d block: at its foot (a skirting) or under its roof (an eave). It comes
+// centred on the origin at height y; the caller moves it to the block.
+export function trim(kit, w, d, y, color = kit.P.bld2) {
+  return kit.at(kit.box(w + 0.14, 0.16, d + 0.14, color, 0.03), 0, y, 0);
+}
