@@ -78,10 +78,10 @@ export const PROJECTS = {
     notes: {
       arch: 'Reordering the AI model’s layers took the work from 2.48M to 0.22M operations, and one shared processing element (MAC, ELU, AvgPool) serves every layer at 86.1% MAC utilization.',
       rtl: 'Wrote all of the chip’s RTL: BN fusion, 24-bit fixed-point arithmetic, a multiplier-less ELU (<1% error) and a 65-entry unified input buffer that makes 32× fewer Conv memory accesses.',
-      fpga: 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out; on FPGA it used 70% fewer resources (FFs, BRAM) than conventional implementations.',
+      fpga: 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.',
       pnr: 'Did the place & route: 1.49 mm² die, 0.54 mm² core, 34.5 KB of single-port shared SRAM (about half the area of dual-port), 56 I/O and 37 power pads.',
       signoff: 'DRC/LVS sign-off, at 100 MHz and 0.9 V.',
-      tapeout: 'Taped out in TSMC 90 nm. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy. First-author paper at IEEE BioCAS 2026.',
+      tapeout: 'Taped out in TSMC 90 nm. Silicon measured on a 93000 ATE and a custom Bluetooth/FPGA board: 2.91 ms/class, 4.15 mW, 12.08 µJ/class and 95.83% accuracy: 6.9× the normalized energy efficiency of prior work (TBioCAS 2022), at 62% lower power. First-author paper at IEEE BioCAS 2026.',
     },
     // pictures, each at the stop it belongs to
     figs: {
@@ -299,9 +299,10 @@ export const FEATURED = [
 export const PERSON = {
   name: 'Eric Chiu',
   role: 'Hardware engineer · architecture → tape-out',
-  // the first screen's line of what he works on; the two counts are the summary's own
+  // the first screen's line of what he works on; the tape-out count is the summary's own, the publication count the list's below
   keywords: ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications'],
-  summary: 'Hardware engineer with 1 year of full-time ASIC experience and multiple internships, including at MediaTek Group and Qualcomm, spanning AI accelerator architecture, performance modeling, HW/SW co-design, RTL design, verification, and physical design, with 2 ASIC tape-outs and 6 publications.',
+  // the 2026-12-09 one-page résumé's summary, the PDF the site links (Eric, 2026-12-10)
+  summary: 'Digital IC design engineer with 1 year of full-time ASIC experience at MediaTek Group and a Qualcomm Modem AI Hardware internship, focused on area/power-efficient, PPA-driven RTL design and microarchitecture for networking and AI accelerator SoCs, from RTL through synthesis, P&R, sign-off, and silicon validation. Achieved 2 ASIC tape-outs.',
   education: [
     { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Mar 2027 (expected)', detail: 'GPA 3.82/4.0 (Major 3.96/4.0)' },
     { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023', detail: 'GPA 3.7/4.0 · Dean’s List' },

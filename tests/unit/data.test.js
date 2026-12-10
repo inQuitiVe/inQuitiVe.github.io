@@ -144,7 +144,8 @@ test('descriptions agree with the linked paper and reports', () => {
   // the paper: "without channel reduction", a 60-channel workload, four-class ERP classification
   assert.doesNotMatch(PROJECTS.bci.notes.arch, /channels down to 2/);
   assert.doesNotMatch(PROJECTS.bci.notes.tapeout, /30×|10×|motion-detection|adopted by/);
-  assert.match(PROJECTS.bci.notes.tapeout, /95\.83% accuracy\. First-author paper at IEEE BioCAS 2026\.$/);
+  // the 2026-12-09 résumé's comparison, as the paper's Table I has it: 41.13 vs. 5.93 GOPS/W normalized, 4.15 vs. 10.97 mW
+  assert.match(PROJECTS.bci.notes.tapeout, /95\.83% accuracy: 6\.9× the normalized energy efficiency of prior work \(TBioCAS 2022\), at 62% lower power\. First-author paper at IEEE BioCAS 2026\.$/);
   // IEEE lets an author post the accepted version on a personal site, marked as such
   assert.match(PROJECTS.bci.links[0].label, /accepted version/); assert.match(PROJECTS.bci.links[0].label, /© 2026 IEEE/);
   assert.doesNotMatch(PROJECTS.gcn.notes.tapeout, /20×/);
@@ -189,9 +190,11 @@ test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
 });
 
 // The December 2026 résumé (master and ASIC-design versions) is the source for everything below.
+// Eric, 2026-12-10: the summary is the one on the 2026-12-09 one-page résumé, the PDF the site links.
 test('the About text follows the current résumé', () => {
-  assert.match(PERSON.summary, /1 year of full-time ASIC experience/);
-  assert.match(PERSON.summary, /with 2 ASIC tape-outs and 6 publications\.$/);
+  assert.match(PERSON.summary, /^Digital IC design engineer with 1 year of full-time ASIC experience at MediaTek Group and a Qualcomm Modem AI Hardware internship, /);
+  assert.match(PERSON.summary, /from RTL through synthesis, P&R, sign-off, and silicon validation\. Achieved 2 ASIC tape-outs\.$/);
+  assert.doesNotMatch(PERSON.summary, /publications/);
   assert.doesNotMatch(PERSON.summary, /AN7589|7 publications|4 internships|production SoC/);
   assert.deepEqual(PERSON.education.map(e => e.detail), ['GPA 3.82/4.0 (Major 3.96/4.0)', 'GPA 3.7/4.0 · Dean’s List']);
   assert.deepEqual(PERSON.education.map(e => e.years), ['Sep 2025 – Mar 2027 (expected)', 'Sep 2019 – Jun 2023']);
@@ -211,7 +214,7 @@ test('six publications, each with a title, a venue and its authors', () => {
 
 test('numbers the résumé dropped or changed are not on the site', () => {
   const s = JSON.stringify({ PROJECTS, TOOLS, PERSON });
-  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area/);
+  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area|70% fewer/);
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
   assert.match(PROJECTS.triopt.notes.arch, /−40% execution cycles and −30% energy/);
   assert.match(PROJECTS.trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
@@ -248,7 +251,8 @@ test('the demodulator carries what its final report states', () => {
 test('project notes carry the résumé\'s later details', () => {
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
   assert.match(PROJECTS.bci.notes.rtl, /^Wrote all of the chip’s RTL/);
-  assert.match(PROJECTS.bci.notes.fpga, /on FPGA it used 70% fewer resources \(FFs, BRAM\) than conventional implementations/);
+  // the 2026-12-09 résumé dropped the FPGA resource figure
+  assert.equal(PROJECTS.bci.notes.fpga, 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.');
   assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
   assert.match(PROJECTS.dpsa.notes.rtl, /activation, weight and partial-sum registers.*FPGA dynamic power by up to 88%/);
   assert.match(PROJECTS.packet.notes.rtl, /850 MHz traffic manager.*270\/540 MHz/);
@@ -330,7 +334,9 @@ test('the first screen says what he works on, and names the three featured chips
   const intro = html.slice(html.indexOf('<section id="intro"'), html.indexOf('</section>', html.indexOf('<section id="intro"')));
   assert.deepEqual(PERSON.keywords, ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications']);
   assert.deepEqual([...intro.matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]), PERSON.keywords);
-  assert.match(PERSON.summary, /2 ASIC tape-outs and 6 publications/);   // the two counts are the summary's own
+  // the tape-out count is the summary's own; the publication count is the About list's (Eric, 2026-12-10: keep the tag)
+  assert.match(PERSON.summary, /2 ASIC tape-outs/);
+  assert.equal(PERSON.keywords.at(-1), `${PERSON.publications.length} publications`);
   const rows = [...intro.matchAll(/<li style="--c:(#[0-9A-Fa-f]{6})"><a data-act="open" data-id="([a-z-]+)" href="#p=([a-z-]+)"><b>([^<]+)<\/b><span>([^<]+)<\/span><\/a><\/li>/g)];
   assert.deepEqual(rows.map(m => [m[1], m[2], m[3], m[4], m[5]]), FEATURED.map(f => [PROJECTS[f.id].color, f.id, f.id, PROJECTS[f.id].name, f.fact]));
   // they come before the buttons: what he built, then the ways in
