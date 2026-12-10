@@ -143,6 +143,9 @@ test('the code in the thought bubble fits its picture, in the site\'s font and i
 test('on a phone the thought bubble waits for the building to finish its demonstration', async ({ page }) => {
   await open(page);
   const phone = page.viewportSize().width <= 720;
+  // At 3× a frame is at most 3 s of the site's clock (it never counts more than 1 s of real time), which is less than
+  // the 3.2 s demonstration: however slow the machine, the demonstration cannot end in the frame it begins in.
+  await page.evaluate(() => __chipflow.setSpeed(3));
   // arrive, and stop the clock before the next frame: the demonstration has begun and cannot go on
   const atArrival = await page.evaluate(async () => { await __chipflow.travelTo('syn'); __chipflow.setSpeed(0); return !!__chipflow.sign(); });
   expect(atArrival).toBe(!phone);

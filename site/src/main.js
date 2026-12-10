@@ -348,6 +348,8 @@ if (TEST) {
     walkTo: (x, z) => controls.walkTo(x, z),
     setSpeed: k => { speed = k; },
     demo: (id, mode) => (stations[id] ? playDemo(id, mode) : Promise.reject(new Error(`no station model for ${id}`))),
+    // what a station shows right now, for the stations that can say (the rebuilt ones)
+    stationState: id => stations[id]?.state?.(),
     lanes: () => lanes.list(),
     highlight: (id, leg) => lanes.highlight(id, leg),
     // where on the screen the picture over the walker's head is drawn: the box of its sprite
