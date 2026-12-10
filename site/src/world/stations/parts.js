@@ -27,16 +27,6 @@ export function gable(kit, w, d, h, color) {
   return m;
 }
 
-// A four-sided pointed roof on a w × d base, standing on y = 0.
-export function hip(kit, w, d, h, color) {
-  const geo = new kit.THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
-  geo.rotateY(Math.PI / 4); geo.translate(0, 0.5, 0);
-  const m = new kit.THREE.Mesh(geo, kit.mat(color, { flatShading: true }));
-  m.scale.set(w, h, d);
-  m.castShadow = m.receiveShadow = true;
-  return m;
-}
-
 // A row of n small windows on a wall that faces +z, centred on (x, y) at depth z: white frames, blue glass,
 // every other one lit.
 export function windows(kit, n, x, y, z, { w = 0.55, h = 0.62, gap = 0.5 } = {}) {
@@ -82,19 +72,37 @@ export function screen(kit, w, h, draw, px = 256) {
   return new kit.THREE.Mesh(new kit.THREE.PlaneGeometry(w, h), new kit.THREE.MeshBasicMaterial({ map: kit.canvasTex(W, H, g => draw(g, W, H)), toneMapped: false }));
 }
 
-// Every station's name plate: the stage's short name in ink on paper, framed in the stage colour. All plates are one
-// size; the lettering shrinks until the name fits.
+// Accent mixed towards ink by k (0 = accent, 1 = ink): the deep tone of a stage's colour.
+export function shade(color, k) {
+  const c = typeof color === 'number' ? color : parseInt(color.slice(1), 16), ink = 0x2a2e33;
+  const ch = s => Math.round(((c >> s) & 255) * (1 - k) + ((ink >> s) & 255) * k);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+// Every station's name plate, marked the way a chip's package is: the stage's short name in pale, widely spaced
+// capitals on the stage's deep tone, a dot at pin 1, a fine line round the edge, and three gold leads at each end.
+// All plates are one size; the lettering shrinks until the name fits.
 export const PLATE = { w: 1.9, h: 0.56 };
 export function signPlate(kit, text, accent) {
-  const face = screen(kit, PLATE.w - 0.1, PLATE.h - 0.1, (g, w, h) => {
-    g.fillStyle = kit.P.paper; g.fillRect(0, 0, w, h);
-    g.fillStyle = kit.P.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let size = Math.round(h * 0.74);
-    do { g.font = `600 ${size}px "IBM Plex Mono", monospace`; size -= 2; } while (g.measureText(text).width > w - 28 && size > 16);
-    g.fillText(text, w / 2, h / 2 + size * 0.06);
+  const bw = PLATE.w - 0.2, deep = shade(accent, 0.5), pale = '#f7f2e8';
+  const face = screen(kit, bw - 0.06, PLATE.h - 0.06, (g, w, h) => {
+    g.fillStyle = kit.css(deep); g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(247,242,232,0.4)'; g.lineWidth = 2.5; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = kit.css(tint(accent, 0.35)); g.beginPath(); g.arc(30, 30, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = pale; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const chars = [...text], room = w - 92;
+    let size = Math.round(h * 0.56), track, widths, total;
+    do {
+      g.font = `600 ${size}px "IBM Plex Sans", "IBM Plex Mono", sans-serif`; track = size * 0.2;
+      widths = chars.map(ch => g.measureText(ch).width); total = widths.reduce((n, v) => n + v, 0) + track * (chars.length - 1);
+      size -= 2;
+    } while (total > room && size > 14);
+    let x = (w - total) / 2;
+    chars.forEach((ch, i) => { g.fillText(ch, x, h / 2 + size * 0.05); x += widths[i] + track; });
   });
-  const back = kit.at(kit.box(PLATE.w, PLATE.h, 0.08, accent, 0.03), 0, 0, -0.045);
-  face.add(back);
+  const parts = [kit.at(kit.box(bw, PLATE.h, 0.08, deep, 0.03), 0, 0, -0.045)];
+  for (const sx of [-1, 1]) for (const y of [-0.16, 0, 0.16]) parts.push(kit.at(kit.box(0.14, 0.07, 0.05, kit.P.pad, 0), sx * (bw / 2 + 0.05), y, -0.05));
+  face.add(kit.fuse(parts));
   return face;
 }
 
@@ -103,3 +111,46 @@ export function signPlate(kit, text, accent) {
 export function trim(kit, w, d, y, color = kit.P.bld2) {
   return kit.at(kit.box(w + 0.14, 0.16, d + 0.14, color, 0.03), 0, y, 0);
 }
+
+// --- what a building is finished with, so that it belongs on a die ---------------------------------------------------
+// An inlaid line round a w × d lot, a little in from its edge. Parts, in the lot's own frame.
+export function plotEdge(kit, w, d, color = kit.P.bld2) {
+  const { box, at } = kit, y = PLOT_Y + 0.005, i = 0.2, t = 0.07, out = [];
+  for (const z of [-i, -d + i]) out.push(at(box(w - 2 * i, 0.02, t, color, 0), 0, y, z));
+  for (const s of [-1, 1]) out.push(at(box(t, 0.02, d - 2 * i, color, 0), s * (w / 2 - i), y, -d / 2));
+  return out;
+}
+// The lot's leads: gold feet all round it, as round a package. Parts, in the lot's own frame; fuse them with gold().
+export function plotLeads(kit, w, d) {
+  const { box, at, P } = kit, out = [];
+  for (let n = Math.floor(w / 0.7), k = 0; k < n; k++) for (const z of [0.07, -d - 0.07]) out.push(at(box(0.22, 0.08, 0.28, P.pad, 0), -w / 2 + w * (k + 0.5) / n, 0.04, z));
+  for (let n = Math.floor(d / 0.7), k = 0; k < n; k++) for (const s of [-1, 1]) out.push(at(box(0.28, 0.08, 0.22, P.pad, 0), s * (w / 2 + 0.07), 0.04, -d * (k + 0.5) / n));
+  return out;
+}
+// Traces on the lot: each path is a run of [x, z] points, drawn as a flat gold line that ends in a via.
+export function traces(kit, paths, y = PLOT_Y + 0.012, w = 0.07) {
+  const out = [];
+  for (const pts of paths) {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], m = kit.box(Math.hypot(bx - ax, bz - az) + w, 0.02, w, kit.P.pad, 0);
+      m.rotation.y = Math.atan2(-(bz - az), bx - ax);
+      out.push(kit.at(m, (ax + bx) / 2, y, (az + bz) / 2));
+    }
+    out.push(kit.at(new kit.THREE.Mesh(new kit.THREE.CylinderGeometry(0.12, 0.12, 0.03, 14), kit.mat(kit.P.pad)), ...[pts.at(-1)[0], y + 0.004, pts.at(-1)[1]]));
+  }
+  return out;
+}
+// A row of n leads along x, len long, sticking out towards +z from a wall's foot. Parts about the row's middle.
+export function leads(kit, len, n) {
+  return Array.from({ length: n }, (_, k) => kit.at(kit.box(0.12, 0.07, 0.2, kit.P.pad, 0), -len / 2 + len * (k + 0.5) / n, 0.035, 0.1));
+}
+// A heat sink for a roof: a plate w × d with n fins h tall across it. Parts about its middle, standing on y = 0.
+export function fins(kit, w, d, h, n, color = kit.P.metal) {
+  const out = [kit.at(kit.box(w, 0.06, d, color, 0), 0, 0.03, 0)];
+  for (let k = 0; k < n; k++) out.push(kit.at(kit.box(0.05, h, d - 0.12, color, 0), -w / 2 + 0.09 + (w - 0.18) * k / (n - 1), 0.06 + h / 2, 0));
+  return out;
+}
+// All of a station's gold in one mesh, with the sheen the die's pads have.
+export const gold = (kit, parts) => { const m = kit.fuse(parts, kit.mat(kit.P.pad, { roughness: 0.5, metalness: 0.3 })); m.castShadow = false; return m; };
+// Parts moved together: put(parts, x, y, z) shifts each and returns them.
+export const put = (parts, x, y, z) => parts.map(p => { p.position.x += x; p.position.y += y; p.position.z += z; return p; });

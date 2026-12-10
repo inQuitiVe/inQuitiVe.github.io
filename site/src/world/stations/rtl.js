@@ -1,71 +1,82 @@
-// ② RTL / HLS: a tall screen tower. Demo: Verilog types itself in line by line, then freezes.
+// ② RTL / HLS: a big screen on a plinth, an editor window with the unit's code in it: every line of MAC_SV in
+// lib/thought.js. Demo: the code types itself in line by line, then the editor shows the lint result (the file was
+// linted for real: see the header of tests/fixtures/mac.sv).
 import { stageById, toolsAt } from '../../lib/content.js';
+import { MAC_SV } from '../../lib/thought.js';
 import { createDemo } from './demo.js';
-import { plot, pedestal, hip, seg, PLOT_Y } from './parts.js';
+import { plot, pedestal, fuse, signPlate, trim, seg, traces, leads, gold, put, PLOT_Y } from './parts.js';
 
 const W = 6, D = 8;
-const CODE = [
-  'module pe_array #(parameter N = 16) (',
-  '  input  logic        clk, rst_n,',
-  '  input  logic [7:0]  act [N],',
-  '  input  logic [7:0]  wgt [N],',
-  '  output logic [31:0] psum',
-  ');',
-  '  logic [31:0] acc;',
-  '  always_comb begin',
-  '    acc = psum;',
-  '    for (int i = 0; i < N; i++)',
-  '      acc += act[i] * wgt[i];',
-  '  end',
-  '  always_ff @(posedge clk)',
-  "    psum <= rst_n ? acc : '0;",
-  'endmodule',
-];
-const KW = /\b(module|parameter|input|output|logic|always_comb|always_ff|posedge|begin|end|for|int|endmodule)\b/g;
+export const CODE = MAC_SV;
+export const KEYWORDS = ['module', 'parameter', 'int', 'input', 'output', 'logic', 'signed', 'always_ff', 'posedge', 'if', 'else', 'endmodule'];
+const KW = new RegExp(`\\b(${KEYWORDS.join('|')})\\b`, 'g');
 const TOTAL = CODE.reduce((n, l) => n + l.length, 0);
 
 export function build(kit) {
   const { THREE, P, box, at } = kit;
   const A = stageById('rtl').color;
-  const g = new THREE.Group();
-  g.add(plot(kit, W, D));
+  const g = new THREE.Group(), y0 = PLOT_Y, still = [plot(kit, W, D)];
 
-  const tx = -0.75, tz = -4.95, tw = 3.7, th = 7.6, y0 = PLOT_Y;
-  g.add(at(box(tw + 0.6, 0.4, tw + 0.6, P.bld2), tx, y0 + 0.2, tz));
-  g.add(at(box(tw, th, tw, P.bld), tx, y0 + 0.4 + th / 2, tz));
-  g.add(at(box(tw + 0.3, 0.3, tw + 0.3, P.bld2), tx, y0 + 0.4 + th + 0.15, tz));
-  // a pointed roof and a mast, so the tower reads from across the board
-  const roofY = y0 + 0.4 + th + 0.3;
-  g.add(at(hip(kit, tw + 0.5, tw + 0.5, 1.4, P.roof), tx, roofY, tz));
-  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), kit.mat(P.dark)), tx, roofY + 1.75, tz));
-  g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), kit.mat(A)), tx, roofY + 2.25, tz));
-  for (const sx of [-1, 1]) for (const dz of [-1.15, 0, 1.15])
-    g.add(at(box(0.12, th - 0.6, 0.45, P.bld2, 0.03), tx + sx * (tw / 2 + 0.06), y0 + 0.4 + th / 2, tz + dz));
+  // the plinth, with a keyboard on its front step
+  const sx = -0.35, sz = -5.0, pw = 5.5, ph = 0.72, pd = 2.6, pf = sz + pd / 2;
+  still.push(at(box(pw, ph, pd, P.bld), sx, y0 + ph / 2, sz));
+  const foot = trim(kit, pw, pd, y0 + 0.08); foot.position.x = sx; foot.position.z = sz; still.push(foot);
+  still.push(at(box(pw + 0.14, 0.1, pd + 0.14, P.roof, 0.03), sx, y0 + ph + 0.05, sz));
+  const top = y0 + ph + 0.1;
+  still.push(at(box(2.5, 0.1, 0.78, P.bld2, 0.03), sx, top + 0.05, pf - 0.6));
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 11; i++)
+    still.push(at(box(0.16, 0.05, 0.16, r === 1 && i === 5 ? kit.hex(A) : P.bld, 0.02), sx + (i - 5) * 0.21, top + 0.125, pf - 0.6 + (r - 1) * 0.22));
+  g.add(at(signPlate(kit, 'RTL', kit.hex(A)), sx, y0 + ph / 2 + 0.02, pf + 0.07));
 
-  // the screen faces the road; its texture is redrawn as the code types in
-  const sw = 3.1, sh = 5.5, front = tz + tw / 2;
-  g.add(at(box(sw + 0.24, sh + 0.24, 0.08, P.bld2, 0.02), tx, y0 + 0.4 + 0.5 + sh / 2, front + 0.02));
-  const tex = kit.canvasTex(512, Math.round(512 * sh / sw), () => {});
+  // the screen: a casing on a short neck, leaning back a little
+  const sw = 4.8, sh = 4.0, tilt = -0.1;
+  const mon = new THREE.Group();
+  mon.position.set(sx, top + 0.42 + sh / 2 + 0.18, sz - 0.35); mon.rotation.x = tilt; g.add(mon);
+  still.push(at(box(1.3, 0.5, 0.5, P.bld2, 0.04), sx, top + 0.25, sz - 0.4));
+  mon.add(fuse(kit, [
+    at(box(sw + 0.36, sh + 0.36, 0.3, P.bld2, 0.05), 0, 0, -0.16),
+    at(box(sw + 0.1, sh + 0.1, 0.04, P.dark, 0.01), 0, 0, -0.005),
+    at(box(sw * 0.62, sh * 0.62, 0.3, P.bld, 0.05), 0, 0, -0.42),
+  ]));
+  // what ties it into the die: leads along the plinth's foot, vents in its front, and a bus of traces from each
+  // side of it out towards the road
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) still.push(at(box(0.9, 0.05, 0.03, P.bld2, 0), sx + s * 1.85, y0 + 0.24 + i * 0.12, pf + 0.01));
+  const bus = (i, pts) => pts.map(([x, z, dx = 0, dz = 0]) => [x + dx * i * 0.16, z + dz * i * 0.16]);
+  g.add(gold(kit, [
+    ...put(leads(kit, 1.5, 5), sx - 1.85, y0, pf), ...put(leads(kit, 1.5, 5), sx + 1.85, y0, pf),
+    ...traces(kit, [0, 1, 2].flatMap(i => [
+      bus(i, [[sx - 2.0, pf + 0.3, 1, 0], [sx - 2.0, -1.3, 1, 0]]),
+      bus(i, [[sx + 1.3, pf + 0.3, 1, 0], [sx + 1.3, -1.9, 1, 0]]),
+    ])),
+  ]));
+  g.add(fuse(kit, still));
+
+  // the editor: its texture is redrawn as the code types in
+  const CW = 800, CH = Math.round(CW * sh / sw), BAR = 60, GUT = 58, X0 = 72, Y0 = 114, PITCH = 44;
+  const tex = kit.canvasTex(CW, CH, () => {});
   const ctx = tex.image.getContext('2d');
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  g.add(at(screen, tx, y0 + 0.4 + 0.5 + sh / 2, front + 0.07));
+  mon.add(at(new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })), 0, 0, 0.02));
 
-  let last = '';
+  let last = '', lines = 0, checked = false;
   const draw = (typed, frozen) => {
     const key = `${typed}|${frozen}`;
     if (key === last) return;
-    last = key;
-    const w = tex.image.width, h = tex.image.height;
-    ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(42,46,51,0.06)'; ctx.fillRect(0, 0, w, 56);
-    ctx.font = '500 19px "IBM Plex Mono"'; ctx.fillStyle = P.ink; ctx.globalAlpha = 0.7;
-    ctx.fillText('pe_array.sv', 22, 36); ctx.globalAlpha = 1;
-    ctx.font = '500 17px "IBM Plex Mono"';
-    let left = typed, y = 104, cx = 0, cy = 0;
-    for (let i = 0; i < CODE.length && left > 0; i++, y += 44) {
+    last = key; checked = frozen; lines = 0;
+    ctx.fillStyle = P.paper; ctx.fillRect(0, 0, CW, CH);
+    // the title bar with the file's tab, and the gutter the line numbers stand in
+    ctx.fillStyle = 'rgba(42,46,51,0.10)'; ctx.fillRect(0, 0, CW, BAR);
+    ctx.fillStyle = 'rgba(42,46,51,0.045)'; ctx.fillRect(0, BAR, GUT, CH - BAR);
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i ? 'rgba(42,46,51,0.28)' : A; ctx.beginPath(); ctx.arc(26 + i * 26, BAR / 2, 8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = P.paper; ctx.fillRect(112, 12, 136, BAR - 12);
+    ctx.fillStyle = A; ctx.fillRect(112, 12, 136, 4);
+    ctx.font = '600 22px "IBM Plex Mono", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = P.ink; ctx.fillText('mac.sv', 138, 45);
+    ctx.font = '500 24px "IBM Plex Mono", monospace';
+    let left = typed, y = Y0, cx = X0, cy = Y0;
+    for (let i = 0; i < CODE.length && left > 0; i++, y += PITCH) {
       const line = CODE[i].slice(0, left); left -= line.length;
-      ctx.globalAlpha = 0.35; ctx.fillStyle = P.ink; ctx.fillText(String(i + 1).padStart(2), 14, y); ctx.globalAlpha = 1;
-      let x = 50, pos = 0;
+      if (line.length === CODE[i].length) lines++;
+      ctx.globalAlpha = 0.4; ctx.fillStyle = P.ink; ctx.textAlign = 'right'; ctx.fillText(String(i + 1), GUT - 12, y); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+      let x = X0, pos = 0;
       for (const m of line.matchAll(KW)) {
         ctx.fillStyle = P.ink; ctx.fillText(line.slice(pos, m.index), x, y); x += ctx.measureText(line.slice(pos, m.index)).width;
         ctx.fillStyle = A; ctx.fillText(m[0], x, y); x += ctx.measureText(m[0]).width; pos = m.index + m[0].length;
@@ -73,17 +84,18 @@ export function build(kit) {
       ctx.fillStyle = P.ink; ctx.fillText(line.slice(pos), x, y); x += ctx.measureText(line.slice(pos)).width;
       cx = x; cy = y;
     }
-    if (!frozen && typed > 0) { ctx.fillStyle = A; ctx.fillRect(cx + 2, cy - 16, 10, 20); }
+    if (!frozen && typed > 0) { ctx.fillStyle = A; ctx.fillRect(cx + 2, cy - 21, 12, 26); }
     if (frozen) {
-      ctx.fillStyle = A; ctx.fillRect(0, h - 64, w, 3);
-      ctx.font = '600 18px "IBM Plex Mono"'; ctx.fillText('✓ lint clean · 0 warnings', 22, h - 26);
+      ctx.fillStyle = A; ctx.fillRect(0, CH - 62, CW, 62);
+      ctx.fillStyle = P.paper; ctx.font = '600 24px "IBM Plex Mono", monospace'; ctx.fillText('✓ lint clean', 24, CH - 22);
     }
     tex.needsUpdate = true;
   };
 
-  g.add(pedestal(kit, A, toolsAt('rtl').length, 1.9, -1.05));
+  g.add(pedestal(kit, kit.hex(A), toolsAt('rtl').length, 1.9, -1.05));
 
   const pose = u => draw(Math.floor(seg(u, 0.03, 0.85) * TOTAL), u >= 0.88);
   const demo = createDemo(pose);
-  return { group: g, height: roofY + 2.4, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
+  const state = () => ({ lines, checked });
+  return { group: g, height: top + 0.42 + sh + 0.7, playDemo: demo.playDemo, update: demo.update, reset: demo.reset, state };
 }

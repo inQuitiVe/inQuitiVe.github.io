@@ -20,20 +20,36 @@ export function createDie(road) {
   g.add(ground);
   // the package the die is bonded into, and the die itself
   g.add(at(box(W + 2 * PACKAGE, 0.9, D + 2 * PACKAGE, P.board, 0.4), cx, -0.85, cz));
-  const slab = at(box(W, 0.6, D, P.floor, 0.12), cx, -0.3, cz);
-  g.add(slab);
+  // the silicon's top face shows what is routed on it: cell rows with a rail along each edge, wider straps across
+  // them with a via at every crossing, and the stubs of filler cells in between
+  const TILE = 4.8, silicon = canvasTex(512, 512, (c, w) => {
+    const u = w / TILE, rnd = rng(3), line = 'rgba(92,110,162,', css = n => `#${n.toString(16).padStart(6, '0')}`;
+    c.fillStyle = css(P.floor); c.fillRect(0, 0, w, w);
+    for (let i = 0; i < 260; i++) {                                    // metal fill: small pale tiles
+      c.fillStyle = `rgba(255,255,255,${0.04 + rnd() * 0.06})`;
+      c.fillRect(Math.floor(rnd() * 64) * 8 + 1, Math.floor(rnd() * 64) * 8 + 1, 6, 6);
+    }
+    for (let r = 0; r < 4; r++) {
+      const y = (r + 0.5) * 1.2 * u;
+      c.fillStyle = line + '0.5)'; c.fillRect(0, y - 4, w, 3); c.fillRect(0, y + 1, w, 3);   // the two rails of a row
+      c.fillStyle = line + '0.22)';
+      for (let x = 6 + rnd() * 10; x < w - 8; x += 9 + rnd() * 16) c.fillRect(x, y + 12, 2, 1.2 * u - 24);   // filler cells
+    }
+    for (const [x, half] of [[0.25 * w, 7], [0.75 * w, 4]]) {          // straps, and their vias down to the rails
+      c.fillStyle = line + '0.42)'; c.fillRect(x - half, 0, 2 * half, w);
+      c.fillStyle = 'rgba(245,246,250,0.75)';
+      for (let r = 0; r < 4; r++) c.fillRect(x - 3, (r + 0.5) * 1.2 * u - 3, 6, 6);
+    }
+  });
+  silicon.wrapS = silicon.wrapT = THREE.RepeatWrapping; silicon.repeat.set(W / TILE, D / TILE);
+  const side = mat(P.floor), slab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.6, D), [side, side, new THREE.MeshStandardMaterial({ map: silicon, roughness: 0.9 }), side, side, side]);
+  slab.castShadow = slab.receiveShadow = true;
+  g.add(at(slab, cx, -0.3, cz));
 
   // seal ring
   for (const [w, d, x, z] of [[W - 1, 0.25, cx, z0 + 0.5], [W - 1, 0.25, cx, z1 - 0.5], [0.25, D - 1, x0 + 0.5, cz], [0.25, D - 1, x1 - 0.5, cz]]) {
     const s = at(box(w, 0.08, d, P.gold, 0), x, 0.04, z); s.castShadow = false; g.add(s);
   }
-
-  // the power grid: cell rows east-west, wider straps north-south
-  const grid = [];
-  for (let z = z0 + 2.4; z < z1 - 2; z += 1.2) grid.push(x0 + 2.4, 0.004, z, x1 - 2.4, 0.004, z);
-  for (let x = x0 + 4.8; x < x1 - 2.4; x += 4.8) grid.push(x, 0.004, z0 + 2.4, x, 0.004, z1 - 2.4);
-  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(grid, 3)),
-    new THREE.LineBasicMaterial({ color: P.floorLine, transparent: true, opacity: 0.6 })));
 
   const clear = (x, z, margin) => road.tracks.every(t => road[t].nearest(x, z).d > margin);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
@@ -72,12 +88,36 @@ export function createDie(road) {
   const blocks = cityBlocks(road, plots), boxes = [], tone = rng(5);
   for (const b of blocks) {
     boxes.push({ x: b.x, y: 0.025, z: b.z, w: b.w + 0.3, h: 0.05, d: b.d + 0.3, c: LOT });
-    if (b.kind === 'cells') for (const c of blockCells(b)) boxes.push({ x: c.x, y: 0.05 + c.h / 2, z: c.z, w: c.w, h: c.h, d: c.d, c: CITY[b.tone], l: (tone() - 0.5) * 0.07 });
+    if (b.kind === 'cells') {
+      const cells = blockCells(b), rows = [...new Set(cells.map(c => c.z))];
+      for (const c of cells) boxes.push({ x: c.x, y: 0.05 + c.h / 2, z: c.z, w: c.w, h: c.h, d: c.d, c: CITY[b.tone], l: (tone() - 0.5) * 0.07 });
+      // a power rail along both edges of every row, and straps over the cells that tie the rails together
+      for (const z of [...rows.map(r => r - 0.41), rows.at(-1) + 0.41]) boxes.push({ x: b.x, y: 0.05 + 0.03, z, w: b.w, h: 0.06, d: 0.1, c: CITY[b.tone], l: -0.2 });
+      for (let n = Math.max(1, Math.round(b.w / 1.7)), i = 0; i < n; i++) {
+        const x = b.x - b.w / 2 + b.w * (i + 0.5) / n;
+        boxes.push({ x, y: 0.05 + b.h + 0.015, z: b.z, w: 0.12, h: 0.03, d: b.d - 0.2, c: CITY[b.tone], l: 0.13 });
+      }
+    }
     if (b.kind === 'tower') {
-      const ph = b.h * 0.3, sw = b.w * 0.62, sd = b.d * 0.62;
-      boxes.push({ x: b.x, y: 0.05 + ph / 2, z: b.z, w: b.w - 0.3, h: ph, d: b.d - 0.3, c: CITY[b.tone], l: -0.03 });
+      const ph = b.h * 0.3, sw = b.w * 0.62, sd = b.d * 0.62, pw = b.w - 0.3, pd = b.d - 0.3;
+      boxes.push({ x: b.x, y: 0.05 + ph / 2, z: b.z, w: pw, h: ph, d: pd, c: CITY[b.tone], l: -0.03 });
       boxes.push({ x: b.x, y: 0.05 + b.h / 2, z: b.z, w: sw, h: b.h, d: sd, c: CITY[b.tone], l: 0.04 });
-      boxes.push({ x: b.x, y: 0.05 + b.h + 0.04, z: b.z, w: sw * 0.5, h: 0.08, d: sd * 0.5, c: P.gold });
+      // an IP core: leads all round its podium, seams round its shaft, a lid with a gold land on top
+      for (let n = Math.floor(pw / 0.34), i = 0; i < n; i++) for (const s of [-1, 1]) boxes.push({ x: b.x - pw / 2 + pw * (i + 0.5) / n, y: 0.05 + 0.04, z: b.z + s * (pd / 2 + 0.07), w: 0.14, h: 0.08, d: 0.2, c: P.gold });
+      for (let n = Math.floor(pd / 0.34), i = 0; i < n; i++) for (const s of [-1, 1]) boxes.push({ x: b.x + s * (pw / 2 + 0.07), y: 0.05 + 0.04, z: b.z - pd / 2 + pd * (i + 0.5) / n, w: 0.2, h: 0.08, d: 0.14, c: P.gold });
+      boxes.push({ x: b.x, y: 0.05 + ph + 0.02, z: b.z, w: pw - 0.16, h: 0.04, d: pd - 0.16, c: CITY[b.tone], l: -0.12 });
+      for (let y = ph + 0.3; y < b.h - 0.15; y += 0.42) boxes.push({ x: b.x, y: 0.05 + y, z: b.z, w: sw + 0.03, h: 0.045, d: sd + 0.03, c: CITY[b.tone], l: -0.1 });
+      boxes.push({ x: b.x, y: 0.05 + b.h + 0.02, z: b.z, w: sw + 0.08, h: 0.06, d: sd + 0.08, c: CITY[b.tone], l: 0.1 });
+      boxes.push({ x: b.x, y: 0.05 + b.h + 0.08, z: b.z, w: sw * 0.5, h: 0.08, d: sd * 0.5, c: P.gold });
+    }
+    if (b.kind === 'macro') {
+      // a guard ring round the memory, and its pins along the south edge
+      const w = b.w - 0.3, d = b.d - 0.3;
+      for (const s of [-1, 1]) {
+        boxes.push({ x: b.x, y: 0.05 + 0.05, z: b.z + s * (d / 2 + 0.07), w: w + 0.24, h: 0.1, d: 0.07, c: WALL, l: -0.08 });
+        boxes.push({ x: b.x + s * (w / 2 + 0.07), y: 0.05 + 0.05, z: b.z, w: 0.07, h: 0.1, d: d + 0.24, c: WALL, l: -0.08 });
+      }
+      for (let n = Math.floor(w / 0.3), i = 0; i < n; i++) boxes.push({ x: b.x - w / 2 + w * (i + 0.5) / n, y: 0.05 + b.h * 0.5, z: b.z + d / 2 + 0.02, w: 0.1, h: 0.1, d: 0.05, c: P.gold });
     }
   }
   const cityMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0xffffff), boxes.length);
@@ -88,11 +128,17 @@ export function createDie(road) {
   cityMesh.castShadow = cityMesh.receiveShadow = true;
   g.add(cityMesh);
   const macros = blocks.filter(b => b.kind === 'macro');
-  const array = new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(128, 128, (c, w) => {
+  const array = new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(256, 256, (c, w) => {
+    const ink = 'rgba(70,80,120,';
     c.fillStyle = '#f1f1f6'; c.fillRect(0, 0, w, w);
-    c.fillStyle = 'rgba(70,80,120,0.16)'; c.fillRect(0, 0, w, 14); c.fillRect(0, 0, 14, w);          // the decoders along two sides
-    c.strokeStyle = 'rgba(70,80,120,0.34)'; c.lineWidth = 2;
-    for (let i = 24; i < w; i += 13) { c.beginPath(); c.moveTo(i, 16); c.lineTo(i, w - 4); c.moveTo(16, i); c.lineTo(w - 4, i); c.stroke(); }
+    c.fillStyle = ink + '0.2)'; c.fillRect(0, 0, w, 30); c.fillRect(0, 0, 30, w);                     // the decoders along two sides
+    c.fillStyle = ink + '0.12)'; c.fillRect(30, w - 34, w - 30, 34);                                   // the sense amplifiers
+    c.fillStyle = ink + '0.5)';
+    for (let i = 38; i < w - 8; i += 10) { c.fillRect(i, 8, 5, 14); c.fillRect(8, i, 14, 5); c.fillRect(i, w - 24, 5, 12); }   // drivers, one per line
+    c.strokeStyle = ink + '0.3)'; c.lineWidth = 1.5;
+    for (let i = 40.5; i < w - 6; i += 10) { c.beginPath(); c.moveTo(i, 36); c.lineTo(i, w - 38); c.stroke(); }                // bit lines
+    for (let i = 40.5; i < w - 38; i += 10) { c.beginPath(); c.moveTo(36, i); c.lineTo(w - 6, i); c.stroke(); }                // word lines
+    c.strokeStyle = ink + '0.55)'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, w - 4);
   }) });
   const wall = mat(0xffffff), macroMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), [wall, wall, array, wall, wall, wall], macros.length);
   macros.forEach((b, i) => {
