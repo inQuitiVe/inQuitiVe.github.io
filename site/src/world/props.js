@@ -1,43 +1,20 @@
-// What makes the board a small town: trees on the free ground, lamp posts along the road, and little carts
+// What makes the board a small town: the second row's paving and hedge, lamp posts along the road, and little carts
 // carrying wafers up and down it.
-import { THREE, P, mat, box, at, canvasTex, rng } from './kit.js';
+import { THREE, P, mat, box, at, canvasTex } from './kit.js';
 import { ROAD_HALF, offsetPoint, laneOffset, LANE_HALF } from '../lib/path.js';
 import { spurOnLaneSide } from '../lib/lanes.js';
 import { footprintRect, LAYOUT } from '../lib/layout.js';
 import { STATIONS, SPURS, STOPS } from '../../data.js';
 
-const CROWNS = [0x689272, 0x81a379, 0x568772, 0x97b47f, 0xeaafb0];   // greyed greens darker than the board, and one in blossom
 const BLOCK = 0xe7ddc9, HEDGE = 0x7f90b4;   // the second row's paving, and the hedge behind it
 const CART_STRIPES = [0x7398c6, 0xe19c6f, 0x8db285, 0xcb7a72];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
 
-export function createProps(road, die, reducedMotion = false) {
+export function createProps(road, reducedMotion = false) {
   const g = new THREE.Group();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   const pos = new THREE.Vector3(), scl = new THREE.Vector3();
   const inst = (geo, material, n) => { const m = new THREE.InstancedMesh(geo, material, n); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-
-  // ---- trees: in twos and threes wherever the board is free
-  const free = die.userData.free, { x0, x1, z0, z1 } = road.bounds, rnd = rng(41), trees = [];
-  const fits = (x, z, r) => free(x, z, r) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.r + r + 0.25);
-  for (let tries = 0; trees.length < 38 && tries < 8000; tries++) {
-    let x = x0 + 3 + rnd() * (x1 - x0 - 6), z = z0 + 3 + rnd() * (z1 - z0 - 6), r = 0.55 + rnd() * 0.3;
-    if (!fits(x, z, r)) continue;
-    const pine = rnd() < 0.3, tone = Math.floor(rnd() * CROWNS.length);
-    trees.push({ x, z, r, pine, tone });
-    for (let k = 0; k < 2 && rnd() < 0.7; k++) {
-      const a = rnd() * Math.PI * 2, r2 = 0.45 + rnd() * 0.3, d = r + r2 + 0.3;
-      if (fits(x + Math.cos(a) * d, z + Math.sin(a) * d, r2)) trees.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, r: r2, pine, tone: (tone + k + 1) % CROWNS.length });
-    }
-  }
-  // where a town would have trees the die has decoupling capacitors: a low block with a gold plate on top
-  const body = inst(box(1, 1, 1, 0xffffff, 0.12).geometry, mat(0xffffff, { roughness: 0.9 }), trees.length);
-  const plate = inst(new THREE.BoxGeometry(1, 1, 1), mat(P.gold, { roughness: 0.5, metalness: 0.3 }), trees.length);
-  trees.forEach((t, i) => {
-    const w = t.r * 1.5, h = t.pine ? 0.62 : 0.4;
-    body.setMatrixAt(i, m4.compose(pos.set(t.x, h / 2, t.z), q.identity(), scl.set(w, h, w))); body.setColorAt(i, col.set(CROWNS[t.tone]));
-    plate.setMatrixAt(i, m4.compose(pos.set(t.x, h + 0.02, t.z), q.identity(), scl.set(w * 0.55, 0.04, w * 0.55)));
-  });
 
   // ---- the second row is its own block: its buildings stand on paving that runs up from their road, and a hedge
   // closes the block off from the first road behind it, so from up there it reads as "the next street", not "this one"

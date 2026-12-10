@@ -1,28 +1,36 @@
-// The die: a slab of silicon in its package, built up like a small city. Blocks of standard cells are its
-// low-rise streets, memory macros its flat-roofed halls and a few IP cores its towers; the power grid is drawn on
-// the silicon between them. A gold pad ring runs round the edge, and from each pad a bond wire arches out to a
-// finger on the package.
+// The die: a slab of silicon in its package, soldered to a board. Its floorplan is drawn low on the silicon: blocks
+// of standard cells as rows between the power rails, and memory macros as flat-roofed slabs. A gold pad ring runs
+// round the edge; from each pad a bond wire arches out to a finger on the package, and the package's leads go down
+// to lands on the board, whose traces fan out from them.
 import { THREE, P, mat, box, at, fuse, canvasTex, rng } from './kit.js';
 import { footprintRect } from '../lib/layout.js';
-import { cityBlocks, blockCells, bondWires, PACKAGE } from '../lib/city.js';
+import { cityBlocks, bondWires, PACKAGE, PITCH_X, PITCH_Z, INSET_X, INSET_Z } from '../lib/city.js';
 import { STOPS } from '../../data.js';
 
-// what the city is built of: five greyed hues for the blocks, the lot a block stands on, a macro's walls
-const CITY = [0x8ea3cc, 0xa998c0, 0x86b0b8, 0xd0bfa6, 0xc3a4ad], LOT = 0xb9c6e2, WALL = 0x8793b3;
+// what the floorplan is built of, all close to the silicon's own blue so that only the stations carry colour:
+// a block's cells, the lot it lies on, a macro's walls
+const BLOCK = 0x93a5cb, LOT = 0xb4c2e0, WALL = 0x8a9bc2;
+// the board the package is soldered to: its solder mask, its traces, its silkscreen, and the tin of the leads
+const BOARD = 0x6f8c85, TRACE = 0x93b0a3, SILK = 0xe9efe7, TIN = 0xd3d6d8;
+const REACH = 9.5;   // how far the board reaches out past the package
+
+const MARK_Z = -7;   // where along the east ledge the marking is
 
 export function createDie(road) {
   const g = new THREE.Group();
   const { x0, x1, z0, z1 } = road.bounds;
   const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
 
+  // what the package stands on: the table, and on it the board. The finale lifts the die off both (it hides 'ground').
+  const table = new THREE.Group(); table.name = 'ground';
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat(P.ground));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.3; ground.receiveShadow = true; ground.name = 'ground';
-  g.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.3; ground.receiveShadow = true;
+  table.add(ground); g.add(table);
   // the package the die is bonded into, and the die itself
   g.add(at(box(W + 2 * PACKAGE, 0.9, D + 2 * PACKAGE, P.board, 0.4), cx, -0.85, cz));
   // the silicon's top face shows what is routed on it: cell rows with a rail along each edge, wider straps across
   // them with a via at every crossing, and the stubs of filler cells in between
-  const TILE = 4.8, silicon = canvasTex(512, 512, (c, w) => {
+  const TILE = 2 * PITCH_X, silicon = canvasTex(512, 512, (c, w) => {
     const u = w / TILE, rnd = rng(3), line = 'rgba(92,110,162,', css = n => `#${n.toString(16).padStart(6, '0')}`;
     c.fillStyle = css(P.floor); c.fillRect(0, 0, w, w);
     for (let i = 0; i < 260; i++) {                                    // metal fill: small pale tiles
@@ -30,15 +38,15 @@ export function createDie(road) {
       c.fillRect(Math.floor(rnd() * 64) * 8 + 1, Math.floor(rnd() * 64) * 8 + 1, 6, 6);
     }
     for (let r = 0; r < 4; r++) {
-      const y = (r + 0.5) * 1.2 * u;
+      const y = (r + 0.5) * PITCH_Z * u;
       c.fillStyle = line + '0.5)'; c.fillRect(0, y - 4, w, 3); c.fillRect(0, y + 1, w, 3);   // the two rails of a row
       c.fillStyle = line + '0.22)';
-      for (let x = 6 + rnd() * 10; x < w - 8; x += 9 + rnd() * 16) c.fillRect(x, y + 12, 2, 1.2 * u - 24);   // filler cells
+      for (let x = 6 + rnd() * 10; x < w - 8; x += 9 + rnd() * 16) c.fillRect(x, y + 12, 2, PITCH_Z * u - 24);   // filler cells
     }
     for (const [x, half] of [[0.25 * w, 7], [0.75 * w, 4]]) {          // straps, and their vias down to the rails
       c.fillStyle = line + '0.42)'; c.fillRect(x - half, 0, 2 * half, w);
       c.fillStyle = 'rgba(245,246,250,0.75)';
-      for (let r = 0; r < 4; r++) c.fillRect(x - 3, (r + 0.5) * 1.2 * u - 3, 6, 6);
+      for (let r = 0; r < 4; r++) c.fillRect(x - 3, (r + 0.5) * PITCH_Z * u - 3, 6, 6);
     }
   });
   silicon.wrapS = silicon.wrapT = THREE.RepeatWrapping; silicon.repeat.set(W / TILE, D / TILE);
@@ -81,43 +89,26 @@ export function createDie(road) {
   fingers.receiveShadow = true;
   g.add(fingers);
 
-  // the city: every block stands on a lot; a cell block is rows of small boxes, a tower a podium and a shaft with
-  // a gold cap, a macro one slab whose roof shows its memory array
+  // the floorplan: every block lies on a lot. A cell block is one low bar per row, with the rail between two rows
+  // and the straps that cross it drawn over it; a macro is one slab whose roof shows its memory array
   const plots = STOPS.map(s => footprintRect(road, s.id));
   const onPlot = (x, z, w, d) => plots.some(r => x + w / 2 > r.x0 - 1.5 && x - w / 2 < r.x1 + 1.5 && z + d / 2 > r.z0 - 1.5 && z - d / 2 < r.z1 + 1.5);
-  const blocks = cityBlocks(road, plots), boxes = [], tone = rng(5);
+  const blocks = cityBlocks(road, plots), boxes = [];
   for (const b of blocks) {
-    boxes.push({ x: b.x, y: 0.025, z: b.z, w: b.w + 0.3, h: 0.05, d: b.d + 0.3, c: LOT });
+    boxes.push({ x: b.x, y: 0.025, z: b.z, w: b.w, h: 0.05, d: b.d, c: LOT });
     if (b.kind === 'cells') {
-      const cells = blockCells(b), rows = [...new Set(cells.map(c => c.z))];
-      for (const c of cells) boxes.push({ x: c.x, y: 0.05 + c.h / 2, z: c.z, w: c.w, h: c.h, d: c.d, c: CITY[b.tone], l: (tone() - 0.5) * 0.07 });
-      // a power rail along both edges of every row, and straps over the cells that tie the rails together
-      for (const z of [...rows.map(r => r - 0.41), rows.at(-1) + 0.41]) boxes.push({ x: b.x, y: 0.05 + 0.03, z, w: b.w, h: 0.06, d: 0.1, c: CITY[b.tone], l: -0.2 });
-      for (let n = Math.max(1, Math.round(b.w / 1.7)), i = 0; i < n; i++) {
-        const x = b.x - b.w / 2 + b.w * (i + 0.5) / n;
-        boxes.push({ x, y: 0.05 + b.h + 0.015, z: b.z, w: 0.12, h: 0.03, d: b.d - 0.2, c: CITY[b.tone], l: 0.13 });
-      }
-    }
-    if (b.kind === 'tower') {
-      const ph = b.h * 0.3, sw = b.w * 0.62, sd = b.d * 0.62, pw = b.w - 0.3, pd = b.d - 0.3;
-      boxes.push({ x: b.x, y: 0.05 + ph / 2, z: b.z, w: pw, h: ph, d: pd, c: CITY[b.tone], l: -0.03 });
-      boxes.push({ x: b.x, y: 0.05 + b.h / 2, z: b.z, w: sw, h: b.h, d: sd, c: CITY[b.tone], l: 0.04 });
-      // an IP core: leads all round its podium, seams round its shaft, a lid with a gold land on top
-      for (let n = Math.floor(pw / 0.34), i = 0; i < n; i++) for (const s of [-1, 1]) boxes.push({ x: b.x - pw / 2 + pw * (i + 0.5) / n, y: 0.05 + 0.04, z: b.z + s * (pd / 2 + 0.07), w: 0.14, h: 0.08, d: 0.2, c: P.gold });
-      for (let n = Math.floor(pd / 0.34), i = 0; i < n; i++) for (const s of [-1, 1]) boxes.push({ x: b.x + s * (pw / 2 + 0.07), y: 0.05 + 0.04, z: b.z - pd / 2 + pd * (i + 0.5) / n, w: 0.2, h: 0.08, d: 0.14, c: P.gold });
-      boxes.push({ x: b.x, y: 0.05 + ph + 0.02, z: b.z, w: pw - 0.16, h: 0.04, d: pd - 0.16, c: CITY[b.tone], l: -0.12 });
-      for (let y = ph + 0.3; y < b.h - 0.15; y += 0.42) boxes.push({ x: b.x, y: 0.05 + y, z: b.z, w: sw + 0.03, h: 0.045, d: sd + 0.03, c: CITY[b.tone], l: -0.1 });
-      boxes.push({ x: b.x, y: 0.05 + b.h + 0.02, z: b.z, w: sw + 0.08, h: 0.06, d: sd + 0.08, c: CITY[b.tone], l: 0.1 });
-      boxes.push({ x: b.x, y: 0.05 + b.h + 0.08, z: b.z, w: sw * 0.5, h: 0.08, d: sd * 0.5, c: P.gold });
+      const south = b.z + b.d / 2 + INSET_Z, west = b.x - b.w / 2 - INSET_X;   // the rail and the strap the block starts from
+      for (let r = 0; r < b.rows; r++) boxes.push({ x: b.x, y: 0.05 + b.h / 2, z: south - (r + 0.5) * PITCH_Z, w: b.w - 0.2, h: b.h, d: PITCH_Z - 0.3, c: BLOCK, l: r % 2 ? 0.025 : -0.01 });
+      for (let r = 1; r < b.rows; r++) boxes.push({ x: b.x, y: 0.05 + 0.03, z: south - r * PITCH_Z, w: b.w, h: 0.06, d: 0.1, c: BLOCK, l: -0.14 });
+      for (let k = 1; k < b.cols; k++) boxes.push({ x: west + k * PITCH_X, y: 0.05 + b.h + 0.012, z: b.z, w: 0.13, h: 0.024, d: b.d - 0.1, c: BLOCK, l: 0.09 });
     }
     if (b.kind === 'macro') {
-      // a guard ring round the memory, and its pins along the south edge
+      // a guard ring round the memory
       const w = b.w - 0.3, d = b.d - 0.3;
       for (const s of [-1, 1]) {
         boxes.push({ x: b.x, y: 0.05 + 0.05, z: b.z + s * (d / 2 + 0.07), w: w + 0.24, h: 0.1, d: 0.07, c: WALL, l: -0.08 });
         boxes.push({ x: b.x + s * (w / 2 + 0.07), y: 0.05 + 0.05, z: b.z, w: 0.07, h: 0.1, d: d + 0.24, c: WALL, l: -0.08 });
       }
-      for (let n = Math.floor(w / 0.3), i = 0; i < n; i++) boxes.push({ x: b.x - w / 2 + w * (i + 0.5) / n, y: 0.05 + b.h * 0.5, z: b.z + d / 2 + 0.02, w: 0.1, h: 0.1, d: 0.05, c: P.gold });
     }
   }
   const cityMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0xffffff), boxes.length);
@@ -143,7 +134,7 @@ export function createDie(road) {
   const wall = mat(0xffffff), macroMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), [wall, wall, array, wall, wall, wall], macros.length);
   macros.forEach((b, i) => {
     macroMesh.setMatrixAt(i, m4.compose(v3.set(b.x, 0.05 + b.h / 2, b.z), q.identity(), s3.set(b.w - 0.3, b.h, b.d - 0.3)));
-    macroMesh.setColorAt(i, col.set(CITY[b.tone]).lerp(new THREE.Color(WALL), 0.35));
+    macroMesh.setColorAt(i, col.set(BLOCK).lerp(new THREE.Color(WALL), 0.35));
   });
   macroMesh.castShadow = macroMesh.receiveShadow = true;
   g.add(macroMesh);
@@ -177,9 +168,65 @@ export function createDie(road) {
   traceMesh.receiveShadow = viaMesh.receiveShadow = true;
   g.add(traceMesh, viaMesh, holeMesh);
 
-  // for the props: is a spot of this radius free of the road, the lanes, the plots, the blocks and the traces?
-  g.userData.free = (x, z, r) => x > x0 + 3 && x < x1 - 3 && z > z0 + 3 && z < z1 - 3 && clear(x, z, 6.3 + r) && !onPlot(x, z, 2 * r, 2 * r)
-    && !blocks.some(p => Math.abs(p.x - x) < p.w / 2 + r + 0.45 && Math.abs(p.z - z) < p.d / 2 + r + 0.45)
-    && !segs.some(s => Math.hypot(s.x - x, s.z - z) < s.l / 2 + r + 0.2) && !vias.some(v => Math.hypot(v[0] - x, v[1] - z) < r + 0.5);
+  // ---- the package as a real one
+  const PX0 = x0 - PACKAGE, PX1 = x1 + PACKAGE, PZ0 = z0 - PACKAGE, PZ1 = z1 + PACKAGE, PW = PX1 - PX0, PD = PZ1 - PZ0;
+  // the die lies in a cavity: a raised rim runs round the package's edge
+  const rimC = new THREE.Color(P.board).offsetHSL(0, 0, 0.06).getHex(), RW = 0.75, RH = 0.42, IN = 0.12;
+  g.add(fuse([[PW - 2 * IN, RW, cx, PZ0 + IN + RW / 2], [PW - 2 * IN, RW, cx, PZ1 - IN - RW / 2], [RW, PD - 2 * IN - 2 * RW, PX0 + IN + RW / 2, cz], [RW, PD - 2 * IN - 2 * RW, PX1 - IN - RW / 2, cz]]
+    .map(([w, d, x, z]) => at(box(w, RH, d, rimC, 0.1), x, top + RH / 2, z))));
+  // on every pad the ball its wire is bonded with, and round the pad the opening in the passivation
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 8), gold, kept.length);
+  const opens = new THREE.InstancedMesh(new THREE.BoxGeometry(1.52, 0.05, 1.52), mat(P.floorLine), kept.length);
+  kept.forEach(([x, z], i) => { balls.setMatrixAt(i, m4.makeTranslation(x, 0.2, z)); opens.setMatrixAt(i, m4.makeTranslation(x, 0.03, z)); });
+  opens.receiveShadow = true; g.add(balls, opens);
+  // alignment marks in the die's four corners
+  g.add(fuse([[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([sx, sz]) => {
+    const X = sx < 0 ? x0 + 1.15 : x1 - 1.15, Z = sz < 0 ? z0 + 1.15 : z1 - 1.15;
+    return [at(box(1.3, 0.05, 0.2, P.gold, 0), X - sx * 0.55, 0.03, Z), at(box(0.2, 0.05, 1.3, P.gold, 0), X, 0.03, Z - sz * 0.55)];
+  }), gold));
+  // the marking, where the package's east ledge has no fingers on it
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.75), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.9, map: canvasTex(512, 384, (c, w) => {
+    c.clearRect(0, 0, w, 384); c.fillStyle = 'rgba(214,220,232,0.9)'; c.textBaseline = 'alphabetic';
+    c.beginPath(); c.arc(40, 40, 22, 0, Math.PI * 2); c.fill();                     // the dimple that marks pin 1
+    c.font = '600 68px "IBM Plex Mono"'; c.fillText('ERIC CHIU', 30, 170);
+    c.font = '500 50px "IBM Plex Mono"'; c.fillStyle = 'rgba(214,220,232,0.72)'; c.fillText('CHIP FLOW', 30, 250); c.fillText('07 STAGES · 2026', 30, 325);
+  }) }));
+  mark.rotation.x = -Math.PI / 2; g.add(at(mark, x1 + 2.95, top + 0.012, MARK_Z));
+
+  // ---- the board the package is soldered to
+  const BY = -1.2;   // the board's top face
+  const pcb = at(box(PW + 2 * REACH, 0.1, PD + 2 * REACH, BOARD, 0.35), cx, BY - 0.05, cz); pcb.castShadow = false; table.add(pcb);
+  // leads all round, evenly: out of the package's side, down, and a foot soldered to a land
+  const leads = [], even = (a, b) => { const n = Math.round((b - a) / 1.5); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
+  for (const x of even(PX0 + 2.6, PX1 - 2.6)) leads.push({ x, z: PZ0, dx: 0, dz: -1, t: x - cx }, { x, z: PZ1, dx: 0, dz: 1, t: x - cx });
+  for (const z of even(PZ0 + 2.6, PZ1 - 2.6)) leads.push({ x: PX0, z, dx: -1, dz: 0, t: z - cz }, { x: PX1, z, dx: 1, dz: 0, t: z - cz });
+  const LW = 0.62, LY = -0.62;   // a lead's width, and the height it leaves the package at
+  const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(TIN, { roughness: 0.4, metalness: 0.55 }), leads.length * 3);
+  const lands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), gold, leads.length);
+  // a box lying along a lead: its centre this far out from the package's side, this long, this high
+  const put = (mesh, i, l, out, y, len, h, wide = LW) => mesh.setMatrixAt(i, m4.compose(v3.set(l.x + l.dx * out, y, l.z + l.dz * out), q.identity(), s3.set(l.dx ? len : wide, h, l.dx ? wide : len)));
+  leads.forEach((l, i) => {
+    put(legs, i * 3, l, 0.36, LY, 0.72, 0.1); put(legs, i * 3 + 1, l, 0.76, (LY + BY + 0.07) / 2, 0.1, LY - BY + 0.03); put(legs, i * 3 + 2, l, 1.3, BY + 0.07, 1.1, 0.1);
+    put(lands, i, l, 1.36, BY + 0.012, 1.5, 0.024, 0.86);
+  });
+  legs.castShadow = legs.receiveShadow = true; lands.receiveShadow = true; table.add(legs, lands);
+  // a trace from every land: straight out, a 45-degree jog away from the middle of its side, straight on to a via
+  const fan = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.02, 0.17), mat(TRACE), leads.length * 3);
+  const ends = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 14), gold, leads.length);
+  const run = (i, ax, az, bx, bz) => fan.setMatrixAt(i, m4.compose(v3.set((ax + bx) / 2, BY + 0.011, (az + bz) / 2), q.setFromAxisAngle(up, Math.atan2(-(bz - az), bx - ax)), s3.set(Math.hypot(bx - ax, bz - az) + 0.17, 1, 1)));
+  leads.forEach((l, i) => {
+    const lat = Math.max(-5.6, Math.min(5.6, l.t * 0.12)), ux = l.dz ? 1 : 0, uz = l.dx ? 1 : 0;   // (ux, uz): along the package's side
+    const a = [l.x + l.dx * 2.05, l.z + l.dz * 2.05], b = [a[0] + l.dx * 0.9, a[1] + l.dz * 0.9];
+    const c = [b[0] + l.dx * Math.abs(lat) + ux * lat, b[1] + l.dz * Math.abs(lat) + uz * lat], rest = REACH - 2.05 - 0.9 - Math.abs(lat) - 1.3;
+    const d = [c[0] + l.dx * rest, c[1] + l.dz * rest];
+    run(i * 3, ...a, ...b); run(i * 3 + 1, ...b, ...c); run(i * 3 + 2, ...c, ...d);
+    ends.setMatrixAt(i, m4.makeTranslation(d[0], BY + 0.016, d[1]));
+  });
+  fan.receiveShadow = true; table.add(fan, ends);
+  // silkscreen: the package's outline, and a dot at pin 1
+  const O = 2.25;
+  const silk = fuse([[PW + 2 * O, 0.1, cx, PZ0 - O], [PW + 2 * O, 0.1, cx, PZ1 + O], [0.1, PD + 2 * O, PX0 - O, cz], [0.1, PD + 2 * O, PX1 + O, cz]].map(([w, d, x, z]) => at(box(w, 0.02, d, SILK, 0), x, BY + 0.013, z))
+    .concat(at(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 20), mat(SILK)), PX0 - O - 0.9, BY + 0.013, PZ1 + O + 0.9)));
+  silk.castShadow = false; table.add(silk);
   return g;
 }

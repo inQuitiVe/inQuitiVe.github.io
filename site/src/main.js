@@ -36,7 +36,7 @@ const viewport = (() => {
 })();
 const road = createRoad();
 const lanes = createLaneMeshes(road, { reducedMotion });
-const die = createDie(road), props = createProps(road, die, reducedMotion);
+const die = createDie(road), props = createProps(road, reducedMotion);
 viewport.scene.add(die, createRoadMesh(road), lanes.group, props.group);
 
 const rects = STOPS.map(s => footprintRect(road, s.id));
