@@ -94,7 +94,7 @@ test('a project shows its picture at the stage it belongs to, and on its own car
   // it fits the card, whatever its own size
   const box = await fig.locator('img').boundingBox(), card = await page.locator('#card').boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(card.x); expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
-  await expect(page.locator('#card [data-project="gcn"] figure')).toHaveCount(0);   // its picture is at sign-off
+  await expect(page.locator('#card [data-project="gcn"] figure img')).toHaveAttribute('src', 'assets/fig/gcn-layout.webp');   // every chip's layout is here
   await page.click('#card [data-project="bci"] [data-open]');
   await expect(page.locator('#card [data-stage-note="arch"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-model.webp');
   await expect(page.locator('#card [data-stage-note="pnr"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-layout.webp');
