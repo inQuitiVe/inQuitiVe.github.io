@@ -174,3 +174,35 @@ test('the generator shows its three widths, the march test its cells as they sta
   assert.ok(said.includes('(r0,w1)'));
   assert.ok(drawn('fpga').said.includes(`acc = ${T.wave().at(-1).acc}`));
 });
+
+// --- the stations that show the same unit: what they put up comes from this file's data, not from copies of it ---------
+test("the RTL station's screen shows the module itself, and colours every keyword in it", async () => {
+  const { CODE, KEYWORDS } = await import('../../site/src/world/stations/rtl.js');
+  assert.equal(CODE, T.MAC_SV);
+  const words = new Set(T.MAC_SV.join(' ').match(/[a-z_]+/g));
+  for (const k of ['module', 'parameter', 'int', 'input', 'output', 'logic', 'signed', 'always_ff', 'posedge', 'if', 'else', 'endmodule']) {
+    assert.ok(words.has(k), `${k} is in the module`);
+    assert.ok(KEYWORDS.includes(k), `${k} is coloured`);
+  }
+  for (const k of KEYWORDS) assert.ok(words.has(k), `${k} is coloured, and is in the module`);
+});
+
+test("the Verification station's wall shows the simulation; when a vector is caught, one beat of acc is one short", async () => {
+  const { waveRows, CAUGHT } = await import('../../site/src/world/stations/verif.js');
+  const w = T.wave();
+  for (const state of ['run', 'bad', 'fixed']) {
+    assert.deepEqual(waveRows(state).en, w.map(c => c.en));
+    assert.deepEqual(waveRows(state).ab, w.map(c => `${c.a}·${c.b}`));
+  }
+  assert.deepEqual(waveRows('fixed').acc, w.map(c => c.acc));
+  const bad = waveRows('bad').acc, off = bad.map((v, i) => v - w[i].acc);
+  assert.deepEqual(off, w.map((_, i) => (i === CAUGHT ? -1 : 0)));
+  assert.equal(w[CAUGHT].en, 1, 'the beat that goes wrong is one the unit takes');
+});
+
+test("the FPGA station's lamps are acc in binary, most significant first", async () => {
+  const { bitsOf } = await import('../../site/src/world/stations/fpga.js');
+  assert.deepEqual(bitsOf(T.wave().at(-1).acc), [1, 1, 1, 0, 0]);
+  assert.deepEqual(bitsOf(0), [0, 0, 0, 0, 0]);
+  for (const c of T.wave()) assert.equal(parseInt(bitsOf(c.acc).join(''), 2), c.acc);
+});

@@ -2,12 +2,12 @@
 import { P, canvasTex, css } from './kit.js';
 import { stageById } from '../lib/content.js';
 import { BUBBLE, LOBES, TRAIL, BOLD, boldFont } from '../lib/bubble.js';
-import { RTL_LINES, wave, NETLIST, SCHEMATIC, LAYOUT, CHECKS, GEN, FONT_MIN, MARCH, march, dies } from '../lib/thought.js';
+import { RTL_LINES, wave, NETLIST, SCHEMATIC, LAYOUT, METAL, CHECKS, GEN, FONT_MIN, MARCH, march, dies } from '../lib/thought.js';
 
 const W = 420, H = 270;
 const cache = new Map();
 const FONT = `600 ${FONT_MIN}px "IBM Plex Mono", monospace`;   // one size of lettering throughout: the smallest that reads
-const M1 = '#5f8fc9', M2 = '#e08a52', GOOD = '#4f9a6b', BAD = css(P.bad);
+const { M1, M2 } = METAL, GOOD = '#4f9a6b', BAD = css(P.bad);
 const KEYWORDS = new Set(['always_ff', 'posedge', 'if', 'else']);
 const NAME = { XOR2: 'XOR', AND2: 'AND', OR2: 'OR', DFF: 'DFF' };
 

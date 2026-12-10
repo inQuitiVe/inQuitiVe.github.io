@@ -4,7 +4,7 @@
 import { stageById, toolsAt } from '../../lib/content.js';
 import { CHECKS } from '../../lib/thought.js';
 import { createDemo } from './demo.js';
-import { plot, pedestal, fuse, screen, signPlate, trim, seg, ease, PLOT_Y } from './parts.js';
+import { plot, pedestal, fuse, screen, signPlate, trim, seg, ease, traces, leads, fins, gold, put, PLOT_Y } from './parts.js';
 
 const W = 7, D = 7;
 const COLS = 7, ROWS = 6, TILE = 0.5, PITCH = 0.55;
@@ -94,6 +94,16 @@ export function build(kit) {
   g.add(stamp);
   const parkY = floorTop + 2.6;
 
+  // what ties it into the die: a heat sink on the roof, leads at the block's foot, and a bus of traces from the
+  // block across to the floor the checks are run on
+  still.push(...put(fins(kit, 1.9, 1.5, 0.26, 11), bx, y0 + bh + 0.22, bz));
+  const bus = (i, pts) => pts.map(([x, z, dx = 0, dz = 0]) => [x + dx * i * 0.16, z + dz * i * 0.16]);
+  g.add(gold(kit, [
+    ...put(leads(kit, 2.4, 8), bx, y0, front),
+    ...traces(kit, [0, 1, 2].flatMap(i => [
+      bus(i, [[bx - 0.3, front + 0.3, 1, 0], [bx - 0.3, -2.2, 1, 0]]),
+    ])),
+  ]));
   g.add(fuse(kit, still));
   g.add(pedestal(kit, A, toolsAt('signoff').length, 2.6, -0.95));
 

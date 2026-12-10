@@ -229,6 +229,7 @@ export function layoutProblems(L = LAYOUT, N = NETLIST) {
 }
 
 // --- the rest ------------------------------------------------------------------------------------------------------------
+export const METAL = { M1: '#5f8fc9', M2: '#e08a52' };   // the two routing layers' colours, in the picture and on the platform
 export const CHECKS = ['TIMING', 'DRC', 'LVS', 'IR'];   // what sign-off ticks off. No figures: none have been computed
 export const GEN = [8, 16, 32];                         // the widths the generator makes the same unit in
 export const FONT_MIN = 24;                             // the smallest lettering in a picture: 12 px on a desktop

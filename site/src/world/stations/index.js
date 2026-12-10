@@ -1,7 +1,7 @@
 // Builds each station's model and stands it beside its stop on the road.
-import { stationFrame } from '../../lib/layout.js';
+import { stationFrame, LAYOUT } from '../../lib/layout.js';
 import { stageById } from '../../lib/content.js';
-import { tint } from './parts.js';
+import { tint, plotEdge, plotLeads, gold } from './parts.js';
 import * as start from './start.js';
 import * as arch from './arch.js';
 import * as rtl from './rtl.js';
@@ -28,6 +28,9 @@ export function placeStations(road, kit, reducedMotion) {
   for (const [id, mod] of Object.entries(BUILDERS)) {
     const f = stationFrame(road, id);
     const h = mod.build(themed(kit, id), { roadZ: f.roadZ });
+    // every lot is finished the same way: a gold line inlaid round it and gold leads along its edges, like a package
+    const { w, d } = LAYOUT[id];
+    h.group.add(gold(kit, [...plotEdge(kit, w, d, kit.P.pad), ...plotLeads(kit, w, d)]));
     h.group.position.set(f.x, 0, f.z);
     h.group.rotation.y = f.rotY;
     h.group.userData.stageId = id;

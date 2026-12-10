@@ -5,7 +5,7 @@
 import { stageById } from '../../lib/content.js';
 import { NETLIST, SCHEMATIC, RTL_LINES } from '../../lib/thought.js';
 import { createDemo } from './demo.js';
-import { plot, fuse, tint, screen, signPlate, trim, seg, ease, PLOT_Y } from './parts.js';
+import { plot, fuse, tint, screen, signPlate, trim, traces, leads, fins, gold, put, seg, ease, PLOT_Y } from './parts.js';
 
 const W = 9, D = 6;
 const SHELF = ['DFF', 'XOR2', 'OR2', 'AND2'];   // the library, bottom shelf first
@@ -114,6 +114,23 @@ export function build(kit) {
     }
   });
   face.position.copy(onBoard(PIC.w / 2, PIC.h / 2, 0)); face.rotation.x = tilt; g.add(face);
+
+  // what ties it into the die: a heat sink on the mapper, leads at its foot, a bus of
+  // traces from the library to the mapper and another from the belt's end out to the lot's edge
+  still.push(...put(fins(kit, 1.5, 1.5, 0.28, 9), mx, y0 + mh + 0.2, mz - 0.2));
+  for (const s of [-1, 1]) still.push(at(box(0.06, 0.34, 1.5, P.bld2, 0), mx + s * 0.9, y0 + mh + 0.37, mz - 0.2));
+  for (let i = 0; i < 4; i++) still.push(at(box(0.1, 0.1, 0.04, i ? P.dark : A, 0.02), right - 0.3 - i * 0.2, y0 + 0.42, front + 0.02));   // its lamps
+  for (let i = 0; i < 4; i++) still.push(at(box(0.34, 0.09, 0.03, tint(A, 0.1 + 0.2 * i), 0), rx - rw / 2 - 0.02, shelfY(i) + 0.3, rz + rd / 2 - 0.02));   // a tag on each shelf
+  for (const x of [b0 + 0.9, b0 + 1.9]) for (const z of [-0.74, 0.74]) still.push(at(box(0.07, 0.26, 0.07, P.dark, 0), x, beltTop + 0.1, beltZ + z));
+  for (const z of [-0.74, 0.74]) still.push(at(box(b1 - b0 - 0.3, 0.05, 0.05, P.dark, 0), (b0 + b1) / 2, beltTop + 0.22, beltZ + z));          // the belt's rails
+  const bus = (i, pts) => pts.map(([x, z, dx = 0, dz = 0]) => [x + dx * i * 0.16, z + dz * i * 0.16]);
+  g.add(gold(kit, [
+    ...put(leads(kit, 0.8, 3), mx - 0.75, y0, front), ...put(leads(kit, 0.8, 3), mx + 0.75, y0, front),
+    ...traces(kit, [0, 1, 2].flatMap(i => [
+      bus(i, [[rx - 0.2, rz + rd / 2 + 0.05, 1, 0], [rx - 0.2, -3.2, 1, 1], [left, -3.2, 0, 1]]),
+      bus(i, [[b1 + 0.1, beltZ - 0.2, 0, 1], [3.5, beltZ - 0.2, 1, 1], [3.5, -1.2, 1, 0]]),
+    ])),
+  ]));
   g.add(fuse(kit, still));
 
   // its wires: every line of the schematic, and a dot where one branches off another

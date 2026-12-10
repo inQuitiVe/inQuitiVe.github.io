@@ -7,7 +7,7 @@ import { footprintRect, LAYOUT } from '../lib/layout.js';
 import { STATIONS, SPURS, STOPS } from '../../data.js';
 
 const CROWNS = [0x689272, 0x81a379, 0x568772, 0x97b47f, 0xeaafb0];   // greyed greens darker than the board, and one in blossom
-const BLOCK = 0xe7ddc9, HEDGE = 0x668c6a;   // the second row's paving, and the hedge behind it
+const BLOCK = 0xe7ddc9, HEDGE = 0x7f90b4;   // the second row's paving, and the hedge behind it
 const CART_STRIPES = [0x7398c6, 0xe19c6f, 0x8db285, 0xcb7a72];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
 
@@ -30,23 +30,13 @@ export function createProps(road, die, reducedMotion = false) {
       if (fits(x + Math.cos(a) * d, z + Math.sin(a) * d, r2)) trees.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, r: r2, pine, tone: (tone + k + 1) % CROWNS.length });
     }
   }
-  const rounds = trees.filter(t => !t.pine), pines = trees.filter(t => t.pine);
-  const trunks = inst(new THREE.CylinderGeometry(0.09, 0.13, 1, 8), mat(0xa17a5d), trees.length);
-  trees.forEach((t, i) => { const h = t.pine ? 0.45 : 0.7 + t.r * 0.4; trunks.setMatrixAt(i, m4.compose(pos.set(t.x, h / 2, t.z), q.identity(), scl.set(1, h, 1))); });
-  const crown = inst(new THREE.SphereGeometry(1, 16, 12), mat(0xffffff, { roughness: 0.95 }), rounds.length * 2);
-  rounds.forEach((t, i) => {
-    const y = 0.7 + t.r * 1.1, c = col.set(CROWNS[t.tone]);
-    crown.setMatrixAt(i * 2, m4.compose(pos.set(t.x, y, t.z), q.identity(), scl.set(t.r, t.r * 0.92, t.r))); crown.setColorAt(i * 2, c);
-    // a second, smaller ball to one side makes the crown lumpy rather than a lollipop
-    const a = (t.x * 7 + t.z * 3) % (Math.PI * 2), k = t.r * 0.62;
-    crown.setMatrixAt(i * 2 + 1, m4.compose(pos.set(t.x + Math.cos(a) * t.r * 0.55, y + t.r * 0.45, t.z + Math.sin(a) * t.r * 0.55), q.identity(), scl.set(k, k, k)));
-    crown.setColorAt(i * 2 + 1, c.offsetHSL(0, 0, 0.04));
-  });
-  const cone = inst(new THREE.ConeGeometry(1, 1, 14), mat(0xffffff, { roughness: 0.95 }), pines.length * 2);
-  pines.forEach((t, i) => {
-    const c = col.set(CROWNS[t.tone % 3]), w = t.r * 0.95;
-    cone.setMatrixAt(i * 2, m4.compose(pos.set(t.x, 0.4 + w * 0.9, t.z), q.identity(), scl.set(w, w * 1.8, w))); cone.setColorAt(i * 2, c);
-    cone.setMatrixAt(i * 2 + 1, m4.compose(pos.set(t.x, 0.4 + w * 1.9, t.z), q.identity(), scl.set(w * 0.7, w * 1.4, w * 0.7))); cone.setColorAt(i * 2 + 1, c.offsetHSL(0, 0, 0.04));
+  // where a town would have trees the die has decoupling capacitors: a low block with a gold plate on top
+  const body = inst(box(1, 1, 1, 0xffffff, 0.12).geometry, mat(0xffffff, { roughness: 0.9 }), trees.length);
+  const plate = inst(new THREE.BoxGeometry(1, 1, 1), mat(P.gold, { roughness: 0.5, metalness: 0.3 }), trees.length);
+  trees.forEach((t, i) => {
+    const w = t.r * 1.5, h = t.pine ? 0.62 : 0.4;
+    body.setMatrixAt(i, m4.compose(pos.set(t.x, h / 2, t.z), q.identity(), scl.set(w, h, w))); body.setColorAt(i, col.set(CROWNS[t.tone]));
+    plate.setMatrixAt(i, m4.compose(pos.set(t.x, h + 0.02, t.z), q.identity(), scl.set(w * 0.55, 0.04, w * 0.55)));
   });
 
   // ---- the second row is its own block: its buildings stand on paving that runs up from their road, and a hedge

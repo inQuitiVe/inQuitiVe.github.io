@@ -4,7 +4,7 @@
 import { stageById } from '../../lib/content.js';
 import { GEN } from '../../lib/thought.js';
 import { createDemo } from './demo.js';
-import { plot, tint, fuse, screen, signPlate, trim, seg, ease, PLOT_Y } from './parts.js';
+import { plot, tint, fuse, screen, signPlate, trim, seg, ease, traces, leads, fins, gold, put, PLOT_Y } from './parts.js';
 
 const W = 7, D = 5;
 const SIDE = 0.62;                    // of the smallest block; twice the width is twice the volume
@@ -64,6 +64,16 @@ export function build(kit) {
     c.fillStyle = P.ink; c.font = '600 56px "IBM Plex Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const b of blocks) c.fillText(String(b.n), (b.x - (tx - tw / 2)) / tw * w, h / 2 + 4);
   }), tx, tt - 0.32, tz + td / 2 + 0.005));
+  // what ties it into the die: a heat sink on top of the console's back, leads at its foot, and a bus of traces
+  // from the console round to the table's legs
+  still.push(...put(fins(kit, 1.9, 0.5, 0.22, 10), cx, top + 0.16, rz));
+  const bus = (i, pts) => pts.map(([x, z, dx = 0, dz = 0]) => [x + dx * i * 0.16, z + dz * i * 0.16]);
+  g.add(gold(kit, [
+    ...put(leads(kit, 2.2, 7), cx, y0, front),
+    ...traces(kit, [0, 1, 2].flatMap(i => [
+      bus(i, [[cx - 0.6, front + 0.3, 1, 0], [cx - 0.6, -1.0, 1, -1], [tx + 1.2, -1.0, 0, -1]]),
+    ])),
+  ]));
   g.add(fuse(kit, still));
 
   let shown = GEN.length - 1;

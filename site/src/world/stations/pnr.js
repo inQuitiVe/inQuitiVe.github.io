@@ -1,90 +1,114 @@
-// ⑤ Place & Route: a grid platform under a gantry crane. Demo: the crane sets the last block in place, the M2
-// and M3 metal grows across the platform, and the vias pop up where they cross.
+// ⑤ Place & Route: a platform under a gantry crane, laid out as the thought bubble's layout (LAYOUT in lib/thought.js):
+// two rows of cells with their power rails, the six cells, an M1 trunk for each net in the channel between the rows
+// and M2 risers from it to the pins, a via wherever the metal changes layer, and a ring of pads round it all. Demo:
+// the crane sets the last cell down, M1 then M2 grow, and the vias come up.
 import { stageById, toolsAt } from '../../lib/content.js';
+import { LAYOUT, METAL } from '../../lib/thought.js';
 import { createDemo } from './demo.js';
-import { plot, pedestal, ownMat, seg, ease, PLOT_Y } from './parts.js';
+import { plot, pedestal, ownMat, fuse, tint, signPlate, trim, seg, ease, traces, gold, PLOT_Y } from './parts.js';
 
 const W = 9, D = 7;
+const K = 0.015, MID = { x: 210, y: 157 };   // world units to one of the layout's, and the layout's middle
+const LAST = 'ff';                            // the cell the crane brings
 
 export function build(kit) {
   const { THREE, P, box, at, mat } = kit;
-  const A = kit.hex(stageById('pnr').color);
-  const M3 = new THREE.Color(A).lerp(new THREE.Color(P.dark), 0.4).getHex();
-  const g = new THREE.Group();
-  g.add(plot(kit, W, D));
-  const y0 = PLOT_Y;
+  const stage = stageById('pnr'), A = kit.hex(stage.color), M1 = kit.hex(METAL.M1), M2 = kit.hex(METAL.M2), L = LAYOUT;
+  const g = new THREE.Group(), y0 = PLOT_Y, still = [plot(kit, W, D)];
 
-  // platform with a placement grid
-  const cx = -0.7, cz = -3.85, pw = 7.2, pd = 6.0, top = y0 + 0.3;
-  g.add(at(box(pw, 0.3, pd, P.bld), cx, y0 + 0.15, cz));
-  const gp = [];
-  for (let x = -pw / 2 + 0.4; x < pw / 2; x += 0.8) gp.push(cx + x, top + 0.01, cz - pd / 2 + 0.1, cx + x, top + 0.01, cz + pd / 2 - 0.1);
-  for (let z = -pd / 2 + 0.4; z < pd / 2; z += 0.8) gp.push(cx - pw / 2 + 0.1, top + 0.01, cz + z, cx + pw / 2 - 0.1, top + 0.01, cz + z);
-  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)),
-    new THREE.LineBasicMaterial({ color: 0x9a9488, transparent: true, opacity: 0.35 })));
+  // the platform and its ring of pads
+  const cx = -0.7, cz = -3.9, pw = 7.2, pd = 4.6, top = y0 + 0.3;
+  const X = x => cx + (x - MID.x) * K, Z = y => cz + (y - MID.y) * K;
+  still.push(at(box(pw, 0.3, pd, P.bld), cx, y0 + 0.15, cz));
+  const skirt = trim(kit, pw, pd, y0 + 0.08); skirt.position.x = cx; skirt.position.z = cz; still.push(skirt);
+  const pad = (x, z) => still.push(at(box(0.3, 0.05, 0.3, P.pad, 0.02), x, top + 0.025, z));
+  for (const s of [-1, 1]) {
+    for (let i = -5; i <= 5; i++) pad(cx + i * 0.58, cz + s * (pd / 2 - 0.27));
+    for (let i = -2; i <= 2; i++) pad(cx + s * (pw / 2 - 0.27), cz + i * 0.58);
+  }
 
-  // blocks already placed, and the one the crane brings
-  for (const [dx, dz, w, h, d] of [[-2.0, -1.6, 2.2, 0.9, 1.8], [-2.2, 1.5, 1.6, 0.6, 1.4], [1.6, -1.7, 1.8, 0.7, 1.5]])
-    g.add(at(box(w, h, d, P.bld2), cx + dx, top + h / 2, cz + dz));
-  const tgt = { x: cx + 1.4, z: cz, w: 1.9, h: 1.0, d: 1.5 }; // under the beam
-  const block = at(box(tgt.w, tgt.h, tgt.d, A), tgt.x, top + tgt.h / 2, tgt.z);
-  g.add(block);
+  // the two rows, each with a power rail along both edges
+  for (const r of L.rows) {
+    still.push(at(box(400 * K, 0.03, r.h * K, P.bld2, 0), cx, top + 0.015, Z(r.y + r.h / 2)));
+    for (const y of [r.y + L.rail / 2, r.y + r.h - L.rail / 2]) still.push(at(box(392 * K, 0.04, L.rail * K, tint(M1, 0.45), 0), cx, top + 0.035, Z(y)));
+  }
 
-  // metal: M2 runs along x, M3 along z, a layer higher; vias where they cross
-  const yM2 = top + 1.3, yM3 = top + 1.65;
-  const m2 = mat(A, { roughness: 0.6 }), m3 = mat(M3, { roughness: 0.6 });
-  const wire = (x0, z0, x1, z1, y, m) => {
-    const alongX = z0 === z1, len = alongX ? x1 - x0 : z1 - z0;
-    const w = new THREE.Mesh(new THREE.BoxGeometry(alongX ? 1 : 0.13, 0.08, alongX ? 0.13 : 1), m);
-    w.castShadow = true; g.add(w);
-    return k => {
-      w.visible = k > 0; const l = Math.max(len * k, 0.001);
-      if (alongX) { w.scale.x = l; w.position.set(cx + x0 + l / 2, y, cz + z0); } else { w.scale.z = l; w.position.set(cx + x0, y, cz + z0 + l / 2); }
-    };
+  // the cells, each with its pins on top; the crane's one is built about its own middle so that it can be carried
+  const CH = 0.32, cellTop = top + CH;
+  const cellParts = (c, ox = 0, oz = 0) => {
+    const r = L.rows[c.row];
+    return [at(box(c.w * K - 0.03, CH, (r.h - 2 * L.rail) * K - 0.03, P.metal, 0.03), X(c.x + c.w / 2) - ox, top + CH / 2, Z(r.y + r.h / 2) - oz),
+      ...Object.values(c.pins).map(x => at(box(0.17, 0.03, 0.17, M1, 0), X(x) - ox, cellTop + 0.012, Z(r.pin) - oz))];
   };
-  const wires = [
-    wire(-2.8, -1.7, 2.0, -1.7, yM2, m2), wire(-3.2, 0.0, 2.9, 0.0, yM2, m2), wire(-2.6, 1.4, 2.4, 1.4, yM2, m2),
-    wire(-1.2, -2.5, -1.2, 2.2, yM3, m3), wire(0.9, -2.6, 0.9, 2.0, yM3, m3), wire(2.4, -2.0, 2.4, 1.8, yM3, m3),
-  ];
-  const viaGeo = new THREE.CylinderGeometry(0.08, 0.08, yM3 - yM2 + 0.1, 10), viaMat = mat(0x8f8a80);
-  const vias = [[-1.2, -1.7], [0.9, 0.0], [-1.2, 1.4], [2.4, 0.0], [0.9, -1.7], [2.4, 1.4]].map(([x, z]) => {
-    const v = new THREE.Mesh(viaGeo, viaMat); g.add(at(v, cx + x, (yM2 + yM3) / 2, cz + z)); return v;
+  const last = L.cells.find(c => c.id === LAST), lr = L.rows[last.row];
+  const tgt = { x: X(last.x + last.w / 2), z: Z(lr.y + lr.h / 2) };
+  for (const c of L.cells) if (c !== last) still.push(...cellParts(c));
+  const block = fuse(kit, cellParts(last, tgt.x, tgt.z)); g.add(block);
+
+  // the metal, a net at a time: its M1 trunk grows from one end, its M2 risers grow out of the trunk to the pins,
+  // and its vias come up from below
+  const yM1 = cellTop + 0.16, yM2 = yM1 + 0.2, WW = 0.075, WH = 0.05;
+  const routes = L.routes.map(r => {
+    const t = r.segs.find(s => s.layer === 'M1'), len = (t.x1 - t.x0) * K;
+    const trunk = new THREE.Mesh(new THREE.BoxGeometry(len, WH, WW).translate(len / 2, 0, 0), mat(M1));
+    trunk.castShadow = true; g.add(at(trunk, X(t.x0), yM1, Z(t.y0)));
+    const risers = fuse(kit, r.segs.filter(s => s.layer === 'M2').map(s => at(box(WW, WH, Math.abs(s.y1 - s.y0) * K + WW, M2, 0), X(s.x0), 0, ((s.y0 + s.y1) / 2 - t.y0) * K)));
+    g.add(at(risers, 0, yM2, Z(t.y0)));
+    const posts = fuse(kit, r.vias.map(v => {
+      const low = L.rows.some(w => w.pin === v.y) ? cellTop : yM1, h = yM2 + WH / 2 + 0.02 - low;   // from a pin, or from the trunk
+      return at(box(0.11, h, 0.11, P.ink, 0), X(v.x), low - cellTop + h / 2, Z(v.y));
+    }));
+    g.add(at(posts, 0, cellTop, 0));
+    return { r, trunk, risers, posts, m1: true, m2: true, up: true };
   });
 
-  // gantry crane over the platform
-  const beamY = top + 4.9, park = cx + 3.0, cable = ownMat(kit, P.dark);
+  // the gantry crane, over the row the last cell goes in
+  const beamY = top + 4.3, bz = tgt.z, park = cx + 3.0, cable = ownMat(kit, P.dark);
   for (const dx of [-3.75, 3.75]) {
-    g.add(at(box(0.4, beamY - y0, 0.4, P.bld2), cx + dx, y0 + (beamY - y0) / 2, cz));
-    g.add(at(box(0.8, 0.12, 1.2, P.bld2, 0.03), cx + dx, y0 + 0.06, cz));
+    still.push(at(box(0.4, beamY - y0, 0.4, P.bld2), cx + dx, y0 + (beamY - y0) / 2, bz));
+    still.push(at(box(0.8, 0.12, 1.2, P.bld2, 0.03), cx + dx, y0 + 0.06, bz));
   }
-  g.add(at(box(7.9, 0.45, 0.55, P.bld2), cx, beamY, cz));
+  still.push(at(box(7.9, 0.6, 0.55, P.bld2), cx, beamY, bz));
+  g.add(at(signPlate(kit, stage.short, A), cx - 2.3, beamY, bz + 0.275 + 0.09));
+  // what ties it into the die: two buses of traces from the platform's front out towards the road
+  const bus = (i, x) => [[x + i * 0.16, cz + pd / 2 + 0.12], [x + i * 0.16, -0.75]];
+  g.add(gold(kit, traces(kit, [0, 1, 2].flatMap(i => [bus(i, cx - 1.9), bus(i, cx + 1.1)]))));
+  g.add(fuse(kit, still));
   const trolley = box(0.9, 0.45, 0.9, P.bld); g.add(trolley);
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), cable); g.add(rope);
   const hook = box(0.5, 0.16, 0.5, P.dark, 0.03); g.add(hook);
-  const hookTopY = beamY - 0.7;
+  const hookTopY = beamY - 0.75;
 
   g.add(pedestal(kit, A, toolsAt('pnr').length, 3.75, -0.85));
 
+  let placed = true;
   const pose = u => {
-    // trolley goes over the target, lowers the block, lets go, and returns to its park
+    // the trolley goes over the cell's place, lowers it, lets go, and returns to where it parks
     const go = ease(seg(u, 0, 0.14)), back = ease(seg(u, 0.4, 0.6));
     const tx = park + (tgt.x - park) * go + (park - tgt.x) * back;
     const down = ease(seg(u, 0.14, 0.32)), up = ease(seg(u, 0.32, 0.42));
-    const placedY = top + tgt.h / 2, hungY = hookTopY - 0.45 - tgt.h / 2;
-    const carried = u < 0.32;
-    if (carried) { block.position.set(tx, hungY + (placedY - hungY) * down, tgt.z); }
-    else block.position.set(tgt.x, placedY, tgt.z);
-    const hookY = carried ? block.position.y + tgt.h / 2 + 0.08 : (placedY + tgt.h / 2 + 0.08) + (hookTopY - placedY - tgt.h / 2 - 0.08) * up;
-    trolley.position.set(tx, beamY - 0.45, tgt.z);
+    const hung = hookTopY - 0.2, carried = u < 0.32;        // hung: where the cell's top is while it hangs under the beam
+    const cellY = carried ? hung + (cellTop - hung) * down : cellTop;
+    placed = !carried;
+    block.position.set(carried ? tx : tgt.x, cellY - cellTop, tgt.z);
+    const hookY = carried ? cellY + 0.1 : cellTop + 0.1 + (hookTopY - cellTop - 0.1) * up;
+    trolley.position.set(tx, beamY - 0.52, tgt.z);
     hook.position.set(tx, hookY, tgt.z);
-    const ropeTop = beamY - 0.67, ropeLen = Math.max(ropeTop - hookY, 0.01);
+    const ropeTop = beamY - 0.74, ropeLen = Math.max(ropeTop - hookY, 0.01);
     rope.scale.y = ropeLen; rope.position.set(tx, hookY + ropeLen / 2, tgt.z);
-    wires.forEach((set, i) => set(ease(seg(u, (i < 3 ? 0.42 : 0.56) + 0.04 * (i % 3), (i < 3 ? 0.58 : 0.72) + 0.04 * (i % 3)))));
-    vias.forEach((v, i) => {
-      const k = seg(u, 0.72 + 0.035 * i, 0.8 + 0.035 * i);
-      v.visible = k > 0; v.scale.setScalar(Math.max(k < 1 ? k * 1.25 : 1, 0.001));
+    routes.forEach((o, i) => {
+      const a = ease(seg(u, 0.42 + 0.015 * i, 0.56 + 0.015 * i)), b = ease(seg(u, 0.6 + 0.015 * i, 0.72 + 0.015 * i)), c = seg(u, 0.84 + 0.008 * i, 0.9 + 0.008 * i);
+      o.trunk.visible = a > 0; o.trunk.scale.x = Math.max(a, 0.001); o.m1 = a >= 1;
+      o.risers.visible = b > 0; o.risers.scale.z = Math.max(b, 0.001); o.m2 = b >= 1;
+      o.posts.visible = c > 0; o.posts.scale.y = Math.max(c, 0.001); o.up = c >= 1;
     });
   };
   const demo = createDemo(pose);
-  return { group: g, height: beamY + 0.4, playDemo: demo.playDemo, update: demo.update, reset: demo.reset };
+  // what stands on the platform: cells set down, wire segments fully grown, vias up
+  const state = () => ({
+    cells: L.cells.length - (placed ? 0 : 1),
+    segs: routes.reduce((n, o) => n + (o.m1 ? 1 : 0) + (o.m2 ? o.r.segs.length - 1 : 0), 0),
+    vias: routes.reduce((n, o) => n + (o.up ? o.r.vias.length : 0), 0),
+  });
+  return { group: g, height: beamY + 0.5, playDemo: demo.playDemo, update: demo.update, reset: demo.reset, state };
 }

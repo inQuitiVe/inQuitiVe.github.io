@@ -19,7 +19,7 @@ const IDS = args.length ? args : ALL;
 for (const id of IDS) if (!ALL.includes(id)) throw new Error(`no station called ${id}`);
 const OUT = 'test-results/stations';
 const VIEW = { width: 1440, height: 860 }, NEAR = { width: 640, height: 560 };
-const HIDE = '#card, nav.top, #stepper, #toast, #recentre, #intro { visibility: hidden !important; }';
+const HIDE = '#card, nav.top, #stepper, #toast, #recentre, #intro, #endcard { visibility: hidden !important; }';
 
 const old = mkdtempSync(join(tmpdir(), 'stations-'));
 execSync(`git archive ${BASE} site | tar -x -C "${old}"`);
@@ -46,6 +46,14 @@ try {
       const page = await open(port, `#${id}`);
       await page.evaluate(() => __chipflow.setSpeed(8));
       await page.waitForFunction(i => { const s = __chipflow.state(); return s.stageId === i && !s.travelling; }, id, { timeout: 120_000 });
+      if (id === 'tapeout') {   // the first arrival there goes on to the finale, which leaves the station: arrive a second time
+        await page.waitForFunction(() => __chipflow.state().view === 'finale-done', null, { timeout: 120_000 });
+        await page.evaluate(() => { __chipflow.travelTo('signoff'); });
+        await page.waitForFunction(() => { const s = __chipflow.state(); return s.stageId === 'signoff' && !s.travelling; }, null, { timeout: 120_000 });
+        await page.evaluate(() => { __chipflow.travelTo('tapeout'); });
+        await page.waitForFunction(() => { const s = __chipflow.state(); return s.stageId === 'tapeout' && !s.travelling; }, null, { timeout: 120_000 });
+        await page.waitForTimeout(1500);
+      }
       await page.evaluate(i => __chipflow.demo(i, 'short'), id);
       await page.evaluate(() => __chipflow.showSign(false));
       await page.waitForTimeout(700);
