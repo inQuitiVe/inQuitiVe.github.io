@@ -111,8 +111,9 @@ test('links match spec §5.4', () => {
     'IR-drop predictors': ['assets/docs/ir-drop-static-report.pdf', gh('MAML-PowerNet')],
     'Fast-FIR RTL generator': ['assets/docs/fir-architecture-slides.pdf'],
     // Eric, 2026-12-08: his own paper and reports, kept in the site, and the Viterbi decoder's repository
-    // the GCN design report is an unfinished draft (another project's simulation section, placeholder title): not linked until a final copy exists
     bci: ['assets/docs/eegdeep-biocas2026.pdf'],
+    // Eric, 2026-12-09: the English report written from the team's design-report draft, checked against it
+    gcn: ['assets/docs/gcn-accelerator-report.pdf'],
     croc: ['assets/docs/croc-riscv-report.pdf'], viterbi: [gh('Viterbi_Decoder')],
     'MBFF optimization': ['assets/docs/mbff-report.pdf'],
     // the two FloatSD4 reports are this project's own write-ups: at its card as well as under the lab in About
@@ -147,6 +148,10 @@ test('descriptions agree with the linked paper and reports', () => {
   // IEEE lets an author post the accepted version on a personal site, marked as such
   assert.match(PROJECTS.bci.links[0].label, /accepted version/); assert.match(PROJECTS.bci.links[0].label, /© 2026 IEEE/);
   assert.doesNotMatch(PROJECTS.gcn.notes.tapeout, /20×/);
+  // Eric, 2026-12-09: the GCN card says what its English report says; GCoD is only an earlier accelerator the report cites
+  assert.doesNotMatch(PROJECTS.gcn.notes.arch, /GCoD/);
+  assert.doesNotMatch(PROJECTS.gcn.notes.signoff, /Passed DRC/);
+  assert.match(PROJECTS.gcn.notes.signoff, /^LVS clean and remaining DRC flags all of allowed kinds, /);
   // MBFF report: TNS is better on all seven designs, by 20.0% to 84.2%; 80.5% was one design
   assert.doesNotMatch(tool('MBFF optimization').note, /80\.5%/);
   assert.match(tool('MBFF optimization').note, /TNS better on all seven, by up to 84%/);

@@ -97,8 +97,8 @@ export const PROJECTS = {
     lane: ALL, fpga: false,
     summary: 'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data.',
     notes: {
-      arch: 'Implements GCoD (HPCA 2022), an algorithm–accelerator co-design for GCNs. Streams CSR-compressed feature matrices and skips all-zero rows. Aggregation needs no multiplier because adjacency is 0 or 1, which cuts area and power; FP16 matched FP32 accuracy on Cora (67.7% vs. 67.1%).',
-      signoff: 'Passed DRC/LVS at 1.5 mm × 1.5 mm with 40 pads; 100 MHz and 23.9 mW at 1.8 V, post-layout.',
+      arch: 'Streams CSR-compressed feature matrices and skips all-zero rows. Aggregation needs no multiplier because adjacency is 0 or 1, which cuts area and power; FP16 matched FP32 accuracy on Cora (67.7% vs. 67.1%).',
+      signoff: 'LVS clean and remaining DRC flags all of allowed kinds, at 1.5 mm × 1.5 mm with 40 pads; 100 MHz and 23.9 mW at 1.8 V, post-layout.',
       tapeout: 'Taped out in TSMC 0.18 µm.',
     },
     // pictures, each at the stop it belongs to
@@ -106,8 +106,8 @@ export const PROJECTS = {
       signoff: { src: 'assets/fig/gcn-layout.webp', w: 600, h: 596, alt: 'Layout of the sparse GCN accelerator chip inside its pad ring', cap: 'Chip layout, from the tape-out design report.' },
       tapeout: { src: 'assets/fig/gcn-chips.webp', w: 720, h: 783, alt: 'Six packaged sparse GCN accelerator chips laid out in a foam-lined box', cap: 'Six of the taped-out chips, back from fabrication.' },
     },
-    // the design report on hand is an unfinished draft: not linked until there is a final copy
-    links: [],
+    // the English report written from the team's design-report draft
+    links: [{ label: 'Design report, English (PDF)', href: 'assets/docs/gcn-accelerator-report.pdf' }],
   },
   attn: {
     name: 'Dual-core attention accelerator', where: 'TSMC 65 nm', color: '#9B83DA',
