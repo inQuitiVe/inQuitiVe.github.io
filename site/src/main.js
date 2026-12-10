@@ -181,6 +181,7 @@ function follow() { if (rig.mode !== 'follow') { setLabelMode('full'); rig.follo
 
 setLabelMode('overview');
 viewport.render(); // puts the labels into the DOM so they can be measured
+const warm = viewport.warmUp(); // the scene is whole: its shaders are built from here on, while the rest of the page starts up
 rig.overview();
 rig.cut(controls.state.pos);
 // a resize snaps to the new framing at once rather than easing there
@@ -317,6 +318,7 @@ const clock = new THREE.Clock();
 let resolveReady;
 const ready = new Promise(r => { resolveReady = r; });
 let frames = 0;
+await warm;
 viewport.renderer.setAnimationLoop(() => {
   // demos are a pure function of time, so they keep real time even on slow frames; walking keeps small steps
   // (real time down to 10 fps) because its collision check moves in straight hops
@@ -334,7 +336,8 @@ viewport.renderer.setAnimationLoop(() => {
   if (recentre.hidden === rig.detached) recentre.hidden = !rig.detached;
   growSign();
   viewport.render();
-  if (++frames === 2) { resolveReady(); document.documentElement.classList.add('ready'); }
+  // the third draw, as it was when the first one was made before this loop began: the graphics process has the scene on screen by then
+  if (++frames === 3) { resolveReady(); document.documentElement.classList.add('ready'); }
 });
 
 if (TEST) {

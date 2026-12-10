@@ -38,6 +38,7 @@ export function createViewport(container) {
   const want = { right: 0, bottom: 0 }, from = { right: 0, bottom: 0 };
   let slide = 1;
   const listeners = [];
+  let warm = false;   // the shaders are linked: until then nothing is drawn (the still covers the page), so no draw waits on one
   const applyInset = () => {
     const w = innerWidth, h = innerHeight;
     if (inset > 0 && w > 720) camera.setViewOffset(w, h, inset / 2, 0, w, h);
@@ -75,6 +76,13 @@ export function createViewport(container) {
     },
     onResize(fn) { listeners.push(fn); },
     resize,
-    render() { renderer.render(scene, camera); labelRenderer.render(scene, camera); },
+    // Hands every material's shaders to the driver at once, to be built side by side while the page goes on starting up.
+    // Drawing with a material whose shader is not built yet holds the page until it is, one material after another.
+    // If the driver never answers (a lost context does not), drawing starts anyway after the limit, as it used to.
+    warmUp(limit = 4000) {
+      const built = renderer.compileAsync(scene, camera).catch(() => {});
+      return Promise.race([built, new Promise(r => setTimeout(r, limit))]).then(() => { warm = true; });
+    },
+    render() { if (warm) renderer.render(scene, camera); labelRenderer.render(scene, camera); },
   };
 }
