@@ -32,7 +32,7 @@ test('about shows five contacts and no phone', async ({ page }) => {
   // the two publications that can be read are linked: the BioCAS paper in the site, the Advanced Science article by DOI
   await expect(page.locator('#card [data-list="publications"] a')).toHaveCount(2);
   await expect(page.locator('#card [data-list="publications"] li').nth(3).locator('a')).toHaveAttribute('href', 'https://doi.org/10.1002/advs.202001497');
-  expect(t).toContain('GPA 3.82/4.0 (Major 3.96/4.0)'); expect(t).toContain('Mar 2027 (expected)'); expect(t).toContain('2 ASIC tape-outs and 6 publications');
+  expect(t).toContain('GPA 3.82/4.0 (Major 3.96/4.0)'); expect(t).toContain('Mar 2027 (expected)'); expect(t).toContain('Achieved 2 ASIC tape-outs.');   // the one-page résumé's summary
   await expect(page.locator('#card .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
   expect(t).toContain('c8chiu@ucsd.edu'); expect(t).not.toMatch(/\d{3}\)?[ -]\d{3}-\d{4}/); });
 test('unknown deep links fall back to overview without errors', async ({ page }) => {   // Review Focus 4
