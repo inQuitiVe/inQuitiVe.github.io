@@ -7,7 +7,7 @@ Source: `.claude/dev/held/gcn-design-report.pdf` (Word export, 2023-12-05, 17 pa
 - Design flow (draft [5], p. 10, marked "要重畫?"): redraw it as a figure? Left out for now.
 
 ## Inside the draft
-- Pin table vs prose: the pin table lists `o_rdy` (O, 1); the prose describes an `o_valid` signal that "marks the end of the output" and never mentions `o_rdy`. The report uses the table's name with the prose's description.
+- Pin table vs prose: the pin table lists `o_rdy` (O, 1); the prose describes an `o_valid` signal that "marks the end of the output" and never mentions `o_rdy`. Eric, 2026-12-10: use `o_valid`. The report's pin table says `o_valid`, with no footnote.
 - Supply voltage: the spec table gives a 1.8 V supply; the measurement plan, step (3), sets the bench supply to 3.3 V DC on the chip's power pins. The report states 1.8 V and gives no voltage in the test plan. Whether 3.3 V is an I/O supply is not stated in the draft and is not guessed.
 - Chip size: the spec column reads "< 1500x1500" µm², the result column 1500x1500, and the layout page 1500.24 x 1499.78 µm², which exceeds the target by 0.24 µm in one dimension. The report gives 1.5 mm x 1.5 mm and the layout-page figures; the target is not printed.
 - Power: in the spec table, Pre-sim(tt) and Post-sim(tt) are one merged cell (1.8 V, 100 MHz, 1500x1500, 23.9 mW, 40). The report labels 23.9 mW "post-layout simulation, TT", which the merged cell supports; the layout page says "Power Dissipation: 23.9mW" without a corner.

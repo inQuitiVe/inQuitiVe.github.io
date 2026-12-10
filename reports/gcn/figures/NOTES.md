@@ -20,7 +20,7 @@ Ports fp1[15..0], fp2[15..0] in; result[15..0] out.
 - The two muxes share one select line, which comes from the product bus; which bit is not legible. Drawn as "select, from the product".
 - result_sig: XOR of fp1[15] and fp2[15].
 - result[15..0] assembled from result_sig, result_exp (label "0:4") and result_manti (label "0:9").
-No bias subtraction is visible; none is drawn or described.
+No bias subtraction is visible; none is drawn, and the text says the schematic shows none (Eric, 2026-12-10).
 
 ## FP16_add (draft p. 8, Fig. 10): unreadable at native resolution; not drawn.
 ## Architecture (draft p. 9, Fig. 11): I-Buffer; Scheduler1 containing W-MEM; two PEs fed by Scheduler1; their outputs join the Scheduler1 -> Scheduler2 arrow; Scheduler2 containing I-Buf and O-Buf; two PEs in a loop with Scheduler2; inputs "Input data, Data addr, weight"; output "Output matrix (column-wise)".

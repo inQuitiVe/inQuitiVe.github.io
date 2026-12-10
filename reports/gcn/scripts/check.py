@@ -50,7 +50,7 @@ for path, src in text.items():
 # Review Focus 1: the draft's values, as typed in LaTeX
 REQUIRED = ["67.06", "67.69", "11.3", "22.6", "4.9", "14.6", "16.2", "37.2", "1500.24", "1499.78", "23.9",
             "100~MHz", "1.8~V", "SB40", "40 pads", "0.18", "clk", "rst",
-            r"i\_req", r"i\_cmd", r"i\_data", r"o\_rdy", r"o\_result", r"o\_data"]
+            r"i\_req", r"i\_cmd", r"i\_data", r"o\_valid", r"o\_result", r"o\_data"]
 for value in REQUIRED:
     if value not in allsrc:
         problems.append(f"missing value from the draft: {value}")
@@ -80,6 +80,7 @@ review = [
     (r"passed DRC", "I1: the draft says the remaining DRC flags are allowed, not that DRC passed"),
     (r"indices from 0", "M2: Fig. 3 labels rows 1-2; no 0-based indices in it"),
     (r"PE \(\$\+\$\)", "I5: the draft labels the stage-2 PEs plain 'PE'"),
+    (r"o\\_rdy|o_rdy", "Eric, 2026-12-10: the end-of-output pin is o_valid, the name the design report's text uses"),
 ]
 for pat, msg in review:
     for x, s in alltext.items():
@@ -90,6 +91,15 @@ if "design report" in "".join(alltext.values()) and not re.search(r"design repor
     problems.append("I3: 'the design report' is used but the Introduction never says what it is")
 if not re.search(r"does not show how", text("sections/pe.tex")):
     problems.append("I4: pe.tex must say the schematic does not show how Mult0's eleventh input bit is formed")
+# figure review, Eric 2026-12-10: Fig. 4 labels the multiplexer inputs its caption names; Fig. 3(b) shows XW rows 1-2 only;
+# the text says the FP16_multi schematic subtracts no exponent bias
+pefig = text("figures/pe.tex")
+if len(re.findall(r"\{0\}", pefig)) < 2 or len(re.findall(r"\{1\}", pefig)) < 2:
+    problems.append("figures/pe.tex: label inputs 0 and 1 of both multiplexers, as the caption names them")
+if re.search(r"\\matrix \(R\)[^;]*\\vdots", text("figures/dataflow.tex")):
+    problems.append("figures/dataflow.tex: XW in (b) is rows 1-2 only; no dots under it")
+if not re.search(r"no subtraction of the exponent bias", text("sections/pe.tex")):
+    problems.append("sections/pe.tex: say that the FP16_multi schematic shows no subtraction of the exponent bias")
 arch = text("figures/arch.tex")
 if re.search(r"\(u2\) \|- \(p2a\.west\)", arch) and re.search(r"\(p2a\.east\) -\| \(d2\)", arch):
     problems.append("I5: arch.tex draws a Scheduler 2 -> PE path the draft does not show")

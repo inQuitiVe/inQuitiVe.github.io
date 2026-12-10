@@ -16,12 +16,11 @@ Signal & I/O & Width & Description\\
 \texttt{i\_cmd} & I & 1 & Switches the input between the\\
  & & & feature and the weight matrix\\
 \texttt{i\_data} & I & 16 & Input value\\
-\texttt{o\_rdy} & O & 1 & Marks the end of the output$^{*}$\\
+\texttt{o\_valid} & O & 1 & Marks the end of the output\\
 \texttt{o\_result} & O & 1 & Marks when data are sent\\
 \texttt{o\_data} & O & 16 & Result, 16 bits per cycle\\
 \bottomrule
-\end{tabular}\\[2pt]
-\parbox{.92\columnwidth}{\scriptsize $^{*}$The signal that marks the end of the output is called \texttt{o\_valid} in the text of the design report and \texttt{o\_rdy} in its pin table.}
+\end{tabular}
 \end{table}
 
 Fig.~\ref{fig:layout} shows the layout. The chip is 1500.24~$\mu$m $\times$ 1499.78~$\mu$m and has 40 pads. The DRC errors that remain are all of kinds that are allowed, and LVS is clean. Table~\ref{tab:spec} summarizes the specifications: at 100~MHz and 1.8~V, the chip dissipates 23.9~mW in post-layout simulation at the typical (TT) corner. The die is bonded into an SB40 package (Fig.~\ref{fig:bonding}). The chip was taped out in TSMC 0.18-$\mu$m process, and packaged chips have come back from fabrication (Fig.~\ref{fig:chips}).

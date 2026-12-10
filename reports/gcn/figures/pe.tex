@@ -24,4 +24,9 @@
 \draw[bus] (8.05,0.6) |- (2.75,2.5) |- ([yshift=1.2mm]pm.west);
 \draw[bus] (pm.north) ++(0,0.3) node[sig, above]{InnerAccum\_ctr} -- (pm.north);
 \draw[bus] (om.south) ++(0,-0.45) node[sig, below]{AddPsum\_ctr} -- (om.south);
+% input numbers, as in the schematic: 0 at the upper input, 1 at the lower one, on the box's left corners
+\node[lbl, inner sep=.4pt, anchor=south west] at (pm.north west) {0};
+\node[lbl, inner sep=.4pt, anchor=north west] at (pm.south west) {1};
+\node[lbl, inner sep=.4pt, anchor=south west] at (om.north west) {0};
+\node[lbl, inner sep=.4pt, anchor=north west] at (om.south west) {1};
 \end{tikzpicture}
