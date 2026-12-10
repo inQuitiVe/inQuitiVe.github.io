@@ -55,11 +55,11 @@ test('with nothing carried, the empty sign over the walker leaves the lanes behi
 const watch = page => page.evaluate(() => {
   window.__watch = ms => new Promise(done => {
     const calls = [], t0 = performance.now(); let last = -1, back = 0, train = null;
-    const tick = () => {
+    const sample = window.__sample = () => {
       train = __chipflow.lanes().find(l => l.highlighted)?.train ?? train;
       if (train) { if (train.d < last - 1e-6) back++; last = train.d; if (train.stop && calls.at(-1) !== train.stop) calls.push(train.stop); }
-      if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done({ calls, back, train });
     };
+    const tick = () => { sample(); if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done({ calls, back, train }); };
     tick();
   });
 });
@@ -84,7 +84,9 @@ test('the project card marks the stop the train is calling at', async ({ page })
 
 test('following a chip, its train leaves the stop the walker stands at and waits at the next', async ({ page }) => {
   await open(page, '#verif'); await watch(page);
-  await page.evaluate(() => { __chipflow.setSpeed(2); window.__r = __watch(6000); });
+  // the train is also looked at as the click is handled: it stands 0.7 s at the stop it leaves (0.35 s at this speed),
+  // and on the software renderer the frame after the click can take that long, so frames alone may miss it there
+  await page.evaluate(() => { __chipflow.setSpeed(2); window.__r = __watch(6000); document.addEventListener('click', () => __sample(), { once: true }); });
   await page.click('#card [data-project="attn"] [data-follow]');
   const r = await page.evaluate(() => __r), s = await page.evaluate(() => __chipflow.state());
   expect(r.calls).toEqual(['verif', 'syn']); expect(r.back).toBe(0);
