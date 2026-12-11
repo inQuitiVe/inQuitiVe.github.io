@@ -6,7 +6,7 @@ import { spurOnLaneSide } from '../lib/lanes.js';
 import { footprintRect, LAYOUT } from '../lib/layout.js';
 import { STATIONS, SPURS, STOPS } from '../../data.js';
 
-const BLOCK = 0xe7ddc9, HEDGE = 0x7f90b4;   // the second row's paving, and the hedge behind it
+const BLOCK = 0x9dbda6, HEDGE = 0x527c66;   // the second row's paving, and the hedge behind it
 const CART_STRIPES = [0x7398c6, 0xe19c6f, 0x8db285, 0xcb7a72];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
 

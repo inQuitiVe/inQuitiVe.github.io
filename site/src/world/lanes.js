@@ -5,23 +5,23 @@
 // from the stop the walker stands at to the next, where it waits.
 import * as THREE from 'three';
 import { laneProjects } from '../lib/content.js';
-import { laneRanges, spurOnLaneSide, leftLane, lineRoute, routeAt } from '../lib/lanes.js';
+import { laneRanges, spurOnLaneSide, leftLane, lineRoute, routeAt, stopTaps } from '../lib/lanes.js';
 import { trainAt, trainRun } from '../lib/train.js';
 import { laneOffset, LANE_HALF, offsetPoint } from '../lib/path.js';
 import { ribbonGeometry } from './roadMesh.js';
 
-const Y = 0.035, DIM = 0.25;
+const Y = 0.035, DIM = 0.25, TAP_HALF = 0.11, COPPER = 0xc2855a;
 // the train: one car, a little wider than its lane. Seen from over the whole die it is drawn BIG times the size, to be found at all
 const CAR = { l: 1.9, w: 0.66, h: 0.56 }, BIG = 1.7;
 const FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), ONE = new THREE.Vector3(1, 1, 1);
 const m4 = new THREE.Matrix4(), v = new THREE.Vector3();
 
 // A straight strip of lane width from a to b (points in the ground plane).
-function strip(a, b) {
-  const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l * LANE_HALF, nz = dx / l * LANE_HALF;
+function strip(a, b, half = LANE_HALF, y = Y) {
+  const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l * half, nz = dx / l * half;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([
-    a.x + nx, Y, a.z + nz, a.x - nx, Y, a.z - nz, b.x + nx, Y, b.z + nz, b.x - nx, Y, b.z - nz], 3));
+    a.x + nx, y, a.z + nz, a.x - nx, y, a.z - nz, b.x + nx, y, b.z + nz, b.x - nx, y, b.z - nz], 3));
   g.setIndex([0, 2, 1, 1, 2, 3]);
   g.computeVertexNormals();
   return g;
@@ -45,7 +45,7 @@ function joined(parts) {
 
 export function createLaneMeshes(road, { reducedMotion = false } = {}) {
   const group = new THREE.Group();
-  const markerGeo = new THREE.CircleGeometry(0.3, 24), ringGeo = new THREE.RingGeometry(0.3, 0.4, 24);
+  const markerGeo = new THREE.RingGeometry(0.11, 0.3, 24), ringGeo = new THREE.RingGeometry(0.3, 0.4, 24);   // a stop is a via: a land with a hole
 
   const turns = spurOnLaneSide(road, 'fpga');
   let onRight = 0;
@@ -53,7 +53,7 @@ export function createLaneMeshes(road, { reducedMotion = false } = {}) {
     const left = leftLane(road, p.id);
     const off = left.pieces.length ? 0 : laneOffset(onRight++), r = laneRanges(road, p.id, off);
     const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.85, transparent: true });
-    const white = new THREE.MeshBasicMaterial({ color: 0xfbfaf7, transparent: true });
+    const white = new THREE.MeshBasicMaterial({ color: 0xf3e6bd, transparent: true });
     const parts = [], add = geo => parts.push(geo);   // a lane is drawn as one mesh, however many pieces it has
     if (r.main) { add(ribbonGeometry(road.main, r.main[0], r.main[1], off - LANE_HALF, off + LANE_HALF, Y)); }
     if (r.spur) {
@@ -76,6 +76,11 @@ export function createLaneMeshes(road, { reducedMotion = false } = {}) {
     }
     return { id: p.id, off, mat, white, route };
   });
+
+  // what ties the lines to a station: a copper trace under the stops there, across the lanes and on to the
+  // station's plot. Stops in line with each other share one trace; where the road lies between, it crosses it.
+  const taps = stopTaps(road, lanes.map(l => l.route)).map(t => strip(t.from, t.to, TAP_HALF, Y + 0.002));
+  if (taps.length) { const m = new THREE.Mesh(joined(taps), new THREE.MeshStandardMaterial({ color: COPPER, roughness: 0.5, metalness: 0.3 })); m.receiveShadow = true; group.add(m); }
 
   // the train: a body in a light tint of its line's colour under a pale roof, its length along the way it faces.
   // Nothing in it is see-through, so it sorts with the solid things; it comes and goes by growing and shrinking.

@@ -123,8 +123,16 @@ export function plotEdge(kit, w, d, color = kit.P.bld2) {
 // The lot's leads: gold feet all round it, as round a package. Parts, in the lot's own frame; fuse them with gold().
 export function plotLeads(kit, w, d) {
   const { box, at, P } = kit, out = [];
-  for (let n = Math.floor(w / 0.7), k = 0; k < n; k++) for (const z of [0.07, -d - 0.07]) out.push(at(box(0.22, 0.08, 0.28, P.pad, 0), -w / 2 + w * (k + 0.5) / n, 0.04, z));
-  for (let n = Math.floor(d / 0.7), k = 0; k < n; k++) for (const s of [-1, 1]) out.push(at(box(0.28, 0.08, 0.22, P.pad, 0), s * (w / 2 + 0.07), 0.04, -d * (k + 0.5) / n));
+  for (let n = Math.floor(w / 0.6), k = 0; k < n; k++) for (const z of [0.12, -d - 0.12]) out.push(at(box(0.3, 0.1, 0.42, P.pad, 0), -w / 2 + w * (k + 0.5) / n, 0.05, z));
+  for (let n = Math.floor(d / 0.6), k = 0; k < n; k++) for (const s of [-1, 1]) out.push(at(box(0.42, 0.1, 0.3, P.pad, 0), s * (w / 2 + 0.12), 0.05, -d * (k + 0.5) / n));
+  return out;
+}
+// The lot's silkscreen: a white outline printed on the board round the leads, and the dot that marks pin 1.
+export function plotSilk(kit, w, d, o = 0.44, t = 0.06, h = 0.1) {
+  const { box, at } = kit, c = 0xeef3ec, out = [];
+  for (const z of [o, -d - o]) out.push(at(box(w + 2 * o + t, h, t, c, 0), 0, h / 2, z));
+  for (const s of [-1, 1]) out.push(at(box(t, h, d + 2 * o, c, 0), s * (w / 2 + o), h / 2, -d / 2));
+  out.push(at(box(0.24, h, 0.24, c, 0), -w / 2 - o - 0.3, h / 2, o - 0.12));
   return out;
 }
 // Traces on the lot: each path is a run of [x, z] points, drawn as a flat gold line that ends in a via.
