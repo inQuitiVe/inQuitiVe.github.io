@@ -57,3 +57,14 @@ export function toWorld(f, lx, lz) {
   const c = Math.cos(f.rotY), s = Math.sin(f.rotY);
   return { x: f.x + lx * c + lz * s, z: f.z - lx * s + lz * c };
 }
+
+// The white outline printed round a lot, in the station's frame: flat bars as { x, z, w, d } (middle and size),
+// and last the dot that marks pin 1. The side towards the road is left unprinted, as a board's printing stops
+// short of its copper: the lanes and their traces come in there.
+export function silkBars(w, d, o = 0.44, t = 0.06) {
+  return [
+    { x: 0, z: -d - o, w: w + 2 * o + t, d: t },
+    ...[-1, 1].map(s => ({ x: s * (w / 2 + o), z: -(d + o) / 2, w: t, d: d + o })),
+    { x: -w / 2 - o - 0.3, z: -0.3, w: 0.24, d: 0.24 },
+  ];
+}
