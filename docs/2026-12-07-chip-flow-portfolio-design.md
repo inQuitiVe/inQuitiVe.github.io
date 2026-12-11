@@ -129,7 +129,7 @@ Eric 已確認表中所有格子都是他本人做的。
 | RTL / HLS | Memory-selection & BIST generator — 記憶體面積 −20%、工時 −90% | Airoha 2024–25 |
 | Place & Route | MBFF optimization — CTS buffer −37.9%、TNS 七個設計都改善（最多 84%） | OpenROAD |
 | Place & Route | Macro placement — 力導向擺置，通過全部 CAD Contest 基準 | CAD Contest |
-| Sign-off | IR-drop predictors — 靜態比傳統 EDA 快 400× 以上；動態跨設計泛化 | NTU |
+| Sign-off | IR-drop predictors — 靜態比傳統 EDA 快 400× 以上；動態：PowerNet 加上 MAML 做跨設計預測，在 b19 和 MIPS 上與原本的 PowerNet 比較（2026-12-10 照報告改寫，不寫泛化） | NTU |
 
 ### 5.4 GitHub 連結對照（2026-12-07）
 
@@ -161,6 +161,7 @@ NTU 的報告與投影片都已刪除學號與 NTU email，姓名與指導教授
 | Fast-FIR RTL generator（工具） | `fir-architecture-slides.pdf` | NTU 投影片〈FIR hardware Architecture Analysis〉（與楊翔淳），連結名稱註明 NTU |
 | Macro placement（工具） | `macro-placement-report.pdf` | NTU EE3012 期末報告，2022 CAD Contest Problem D |
 | IR-drop predictors（工具；連結名稱「Time-related IR-drop study」，報告談的是 vectored、time-related IR drop，不是靜態預測器） | `ir-drop-static-report.pdf` | NTU EE 4049 專題報告〈ML-Based Time-Related IR Drop Prediction〉 |
+| IR-drop predictors（工具；連結名稱「Cross-design IR-drop study」，排在 Time-related 之後、GitHub 之前。2026-12-10 Eric 要求加回。報告裡 MAML 版在 b19 和 MIPS 上都比原本的 PowerNet 差；Eric 同意把卡片上 dynamic 那句改寫成報告做了什麼，不寫泛化） | `ir-drop-dynamic-report.pdf` | NTU EE 4049 專題報告〈MAML-Based Cross-Design IR Drop Prediction〉（學號與 NTU email 已刪，姓名與指導教授保留） |
 | About › Research › MicroSystem Research Lab，以及 `cnn` 卡片 | `floatsd4-pe-report.pdf`、`floatsd4-yolo-report.pdf` | NTU EE 4049 專題報告（FloatSD4 MAC/PE；FloatSD4 on YOLOv5/YOLOR） |
 
 About › Publications 另有一個外部連結：Advanced Science 2020 那篇連到 `https://doi.org/10.1002/advs.202001497`（Crossref 驗證過）。

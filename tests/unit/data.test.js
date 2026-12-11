@@ -108,7 +108,8 @@ test('links match spec §5.4', () => {
     demod: ['https://github.com/jimmy312495/2023_CVSD_FINAL', 'assets/docs/ml-demodulator-report.pdf'],
     dpsa: [gh('ECE284-Final-VLSI-Scream')], 'fpga-game': [gh('DCLAB-Final')],
     'CIM DSE framework': [gh('Full-Stack-Accelerator-Optimization')], 'Macro placement': [gh('111-2_EDAFinal'), 'assets/docs/macro-placement-report.pdf'],
-    'IR-drop predictors': ['assets/docs/ir-drop-static-report.pdf', gh('MAML-PowerNet')],
+    // Eric, 2026-12-10: the dynamic predictor's NTU report is back, with student IDs and e-mails taken out
+    'IR-drop predictors': ['assets/docs/ir-drop-static-report.pdf', 'assets/docs/ir-drop-dynamic-report.pdf', gh('MAML-PowerNet')],
     'Fast-FIR RTL generator': ['assets/docs/fir-architecture-slides.pdf'],
     // Eric, 2026-12-08: his own paper and reports, kept in the site, and the Viterbi decoder's repository
     bci: ['assets/docs/eegdeep-biocas2026.pdf'],
@@ -162,8 +163,13 @@ test('descriptions agree with the linked paper and reports', () => {
   // the systolic array's README: Conv-BN fusion "reduce[s] computation by 4.3%" — a cut in computation, not an end-to-end efficiency gain (Eric, 2026-12-08: the figure is this project's own)
   assert.doesNotMatch(PROJECTS.dpsa.notes.rtl, /end-to-end efficiency/);
   assert.match(PROJECTS.dpsa.notes.rtl, /Conv-BN fusion cuts computation by 4\.3%/);
-  // the NTU report is on vector-based, time-related IR drop; it is not the static predictor
-  assert.deepEqual(tool('IR-drop predictors').links.map(l => l.label), ['Time-related IR-drop study · Report (PDF)', 'Dynamic predictor · GitHub']);
+  // the first NTU report is on vector-based, time-related IR drop; it is not the static predictor.
+  // The second is named for what it studies: MAML-based, cross-design IR-drop prediction
+  assert.deepEqual(tool('IR-drop predictors').links.map(l => l.label), ['Time-related IR-drop study · Report (PDF)', 'Cross-design IR-drop study · Report (PDF)', 'Dynamic predictor · GitHub']);
+  // Eric, 2026-12-10: the dynamic sentence says what the cross-design report did, not that it generalizes;
+  // there the MAML-based PowerNet's error was higher than plain PowerNet's on both designs
+  assert.match(tool('IR-drop predictors').note, /Dynamic: PowerNet, a CNN predictor, trained with model-agnostic meta-learning \(MAML\) for cross-design prediction and compared with plain PowerNet on b19 and MIPS\.$/);
+  assert.doesNotMatch(tool('IR-drop predictors').note, /generaliz/);
 });
 
 test('no placeholder text', () => {
@@ -280,7 +286,11 @@ test('memory selection and the MBIST generator are one project, told at the thre
 test('every picture is a file in the site, with its size and a description, at a stop its project touches', () => {
   const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).map(([at, f]) => ({ ...f, id, at })));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
-  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.pnr', 'gcn.tapeout', 'attn.pnr', 'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'dpsa.rtl', 'trails.arch', 'fpga-game.fpga']);
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.pnr', 'gcn.tapeout', 'attn.pnr', 'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'dpsa.rtl', 'cnn.arch', 'trails.arch', 'fpga-game.fpga']);
+  // Eric, 2026-12-10: an architecture picture for the GCN chip and for the FloatSD4 accelerator, each the diagram in its English report;
+  // the MAC's architecture is the one of the paper it follows, verified on Crossref (doi:10.1109/JETCAS.2021.3116044)
+  assert.match(PROJECTS.gcn.figs.arch.cap, /redrawn from the design report/);
+  assert.match(PROJECTS.cnn.figs.arch.cap, /follows Hsieh et al\., IEEE JETCAS 2021/);
   // Eric, 2026-12-09: the two GeneSys diagrams are his milestone-1 plan, revised afterwards; the captions say so
   for (const f of Object.values(PROJECTS.genesys.figs)) assert.match(f.cap, /as planned at milestone 1/);
   const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
