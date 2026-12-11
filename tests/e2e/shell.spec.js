@@ -34,6 +34,7 @@ test('a later tape-out arrival shows the end card', async ({ page }) => {
   await open(page); await page.evaluate(() => __chipflow.travelTo('tapeout'));
   await expect.poll(() => page.evaluate(() => __chipflow.state().view), { timeout: 20000 }).toBe('finale-done');
   await expect(page.locator('#endcard')).toBeVisible();
+  await expect(page.locator('#endcard .reach a')).toHaveCount(4); await expect(page.locator('#endcard .reach a').last()).toBeInViewport({ ratio: 1 });
   await page.click('#endcard >> text=Walk again'); await expect(page.locator('#card h2')).toHaveText('Architecture', WALK);
   await expect(page.locator('#endcard')).toBeHidden(); });
 

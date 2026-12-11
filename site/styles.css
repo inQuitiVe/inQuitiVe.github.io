@@ -235,6 +235,8 @@ body.card-open .toast { left: calc((100% - var(--card-w) - 24px) / 2); }
 .welcome .actions .primary:hover { background: var(--sun); filter: brightness(1.05); }
 .endcard { top: auto; bottom: 92px; transform: translateX(-50%); padding: 16px 18px; }
 .endcard .kick { margin: 0 0 12px; }
+.endcard .reach { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.endcard .reach a { color: var(--ink); text-underline-offset: 3px; }
 body.card-open .endcard { left: calc((100% - var(--card-w) - 24px) / 2); width: min(480px, calc(100% - var(--card-w) - 24px - 32px)); }
 .lost { position: fixed; left: 50%; top: 70px; z-index: 9; transform: translateX(-50%); padding: 10px 14px; font-size: 14px;
         background: var(--panel); border: 0; border-radius: var(--radius-s); box-shadow: var(--shadow); }
