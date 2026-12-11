@@ -144,40 +144,47 @@ export function schematicProblems(S = SCHEMATIC, N = NETLIST) {
   return out;
 }
 
-// --- the layout (Place & Route, Sign-off): the same six cells in two rows, wired through the channel between them.
-// M1 runs across, in the channel; M2 runs up and down, from the pins; a via wherever the two meet, and on each pin.
-const TRACK = [129, 143, 157, 171, 185];   // the channel's five tracks, top to bottom
-const PIN = [100, 214];                    // where each row's pins are: on the side that faces the channel
+// --- the layout (Place & Route, Sign-off): the same six cells in two rows, side by side as cells are placed, and wired
+// through the channel between the rows. M1 runs across, in the channel; M2 runs up and down, from the pins; a via
+// wherever the two meet, and on each pin. A pin of the upper row stands over the lower row's pin of the same input,
+// so one riser takes both.
+const TRACK = [124, 138, 152, 166, 180];   // the channel's five tracks, top to bottom
+const PIN = [88, 216];                     // where each row's pins are: towards the channel, clear of the power rail
+const SPAN = [52, 346];                    // where each row starts and ends
 const trunk = (y, x0, x1) => ({ layer: 'M1', x0, y0: y, x1, y1: y });
 const riser = (x, row, y) => ({ layer: 'M2', x0: x, y0: PIN[row], x1: x, y1: y });
 // a net on one track: its trunk from x0 to x1, and a riser to it from each pin, [x, row]
 const route = (net, y, x0, x1, pins) => ({
   net, segs: [trunk(y, x0, x1), ...pins.map(([x, row]) => riser(x, row, y))],
-  vias: pins.flatMap(([x, row]) => [{ x, y: PIN[row] }, { x, y }]),
+  vias: [...pins.map(([x, row]) => ({ x, y: PIN[row] })), ...[...new Set(pins.map(([x]) => x))].map(x => ({ x, y }))],
 });
 export const LAYOUT = {
-  space: 10,                               // lines of two nets on one layer keep this far apart
-  rows: [{ y: 50, h: 64, pin: PIN[0] }, { y: 200, h: 64, pin: PIN[1] }],   // the lower row is flipped, as rows are
-  rail: 8,                                 // each row's two power rails, along its top and bottom edge
+  space: 10,                               // shapes of two nets on one layer keep this far apart
+  span: SPAN,                              // each row is filled from end to end: cells abut, a filler takes what is left
+  // the lower row is flipped, as rows are: its ground rail faces the channel too
+  rows: [{ y: 46, h: 64, pin: PIN[0], rails: ['VDD', 'VSS'] }, { y: 194, h: 64, pin: PIN[1], rails: ['VSS', 'VDD'] }],
+  rail: 6,                                 // each row's two power rails, along its top and bottom edge: M1, as the pins are
+  pad: 10,                                 // a pin's size
   cells: [
-    { id: 'x1', row: 0, x: 28, w: 84, pins: { A: 42, B: 70, Y: 98 } },
-    { id: 'x2', row: 0, x: 126, w: 84, pins: { A: 140, B: 168, Y: 196 } },
-    { id: 'ff', row: 0, x: 224, w: 126, pins: { D: 238, CK: 280, Q: 336 } },
-    { id: 'a1', row: 1, x: 42, w: 84, pins: { A: 56, B: 84, Y: 112 } },
-    { id: 'a2', row: 1, x: 140, w: 84, pins: { A: 154, B: 182, Y: 210 } },
-    { id: 'o1', row: 1, x: 238, w: 84, pins: { A: 252, B: 294, Y: 308 } },
+    { id: 'x1', row: 0, x: 52, w: 84, pins: { A: 66, B: 94, Y: 122 } },
+    { id: 'x2', row: 0, x: 136, w: 84, pins: { A: 150, B: 178, Y: 206 } },
+    { id: 'ff', row: 0, x: 220, w: 126, pins: { D: 234, CK: 276, Q: 332 } },
+    { id: 'a1', row: 1, x: 52, w: 84, pins: { A: 66, B: 94, Y: 122 } },
+    { id: 'a2', row: 1, x: 136, w: 84, pins: { A: 150, B: 178, Y: 206 } },
+    { id: 'o1', row: 1, x: 220, w: 84, pins: { A: 234, B: 262, Y: 290 } },
   ],
-  ports: [{ net: 'p', x: 10, y: TRACK[0] }, { net: 'cin', x: 10, y: TRACK[2] }, { net: 'clk', x: 10, y: TRACK[3] }, { net: 'q', x: 410, y: TRACK[1] }, { net: 'cout', x: 410, y: TRACK[2] }],
+  fill: [{ row: 1, x: 304, w: 42 }],       // filler: no logic in it
+  ports: [{ net: 'clk', x: 50, y: TRACK[0] }, { net: 'p', x: 50, y: TRACK[2] }, { net: 'cin', x: 50, y: TRACK[4] }, { net: 'q', x: 352, y: TRACK[1] }, { net: 'cout', x: 352, y: TRACK[3] }],
   routes: [
-    route('p', TRACK[0], 10, 56, [[42, 0], [56, 1]]),
-    route('n1', TRACK[0], 98, 154, [[98, 0], [140, 0], [154, 1]]),
-    route('sum', TRACK[0], 196, 238, [[196, 0], [238, 0]]),
-    route('q', TRACK[1], 70, 410, [[70, 0], [84, 1], [336, 0]]),
-    route('cin', TRACK[2], 10, 182, [[168, 0], [182, 1]]),
-    route('c2', TRACK[2], 210, 252, [[210, 1], [252, 1]]),
-    route('cout', TRACK[2], 308, 410, [[308, 1]]),
-    route('clk', TRACK[3], 10, 280, [[280, 0]]),
-    route('c1', TRACK[4], 112, 294, [[112, 1], [294, 1]]),
+    route('clk', TRACK[0], 50, 276, [[276, 0]]),
+    route('q', TRACK[1], 94, 352, [[94, 0], [94, 1], [332, 0]]),
+    route('p', TRACK[2], 50, 66, [[66, 0], [66, 1]]),
+    route('n1', TRACK[2], 122, 150, [[122, 0], [150, 0], [150, 1]]),
+    route('sum', TRACK[2], 206, 234, [[206, 0], [234, 0]]),
+    route('c1', TRACK[3], 122, 262, [[122, 1], [262, 1]]),
+    route('cout', TRACK[3], 290, 352, [[290, 1]]),
+    route('cin', TRACK[4], 50, 178, [[178, 0], [178, 1]]),
+    route('c2', TRACK[4], 206, 234, [[206, 1], [234, 1]]),
   ],
 };
 export function pinAt(cellId, pin, L = LAYOUT) {
@@ -194,6 +201,17 @@ export function layoutProblems(L = LAYOUT, N = NETLIST) {
     if (Object.values(a.pins).some(x => x <= a.x || x >= a.x + a.w)) out.push(`${a.id}: a pin outside the cell`);
     for (const b of L.cells) if (a.id < b.id && a.row === b.row && a.x < b.x + b.w && b.x < a.x + a.w) out.push(`${a.id} overlaps ${b.id}`);
   }
+  // a pin is M1, and so is a power rail: they keep apart as any two nets on a layer do
+  for (const c of L.cells) {
+    const r = L.rows[c.row], lo = r.pin - L.pad / 2, hi = r.pin + L.pad / 2;
+    if (lo < r.y + L.rail + L.space || hi > r.y + r.h - L.rail - L.space) out.push(`${c.id}: its pins touch a power rail`);
+  }
+  // a row is whole: its cells and fillers stand side by side from one end of it to the other
+  L.rows.forEach((r, i) => {
+    let x = L.span[0];
+    for (const c of [...L.cells, ...L.fill].filter(c => c.row === i).sort((a, b) => a.x - b.x)) { if (c.x !== x) out.push(`row ${i}: a gap or an overlap at ${Math.min(x, c.x)}`); x = c.x + c.w; }
+    if (x !== L.span[1]) out.push(`row ${i}: ends at ${x}`);
+  });
   for (const r of L.routes) if (!T[r.net]) out.push(`${r.net}: not a net of the design`);
   for (const net of Object.keys(T)) {
     const r = L.routes.find(r => r.net === net);
@@ -229,7 +247,7 @@ export function layoutProblems(L = LAYOUT, N = NETLIST) {
 }
 
 // --- the rest ------------------------------------------------------------------------------------------------------------
-export const METAL = { M1: '#5f8fc9', M2: '#e08a52' };   // the two routing layers' colours, in the picture and on the platform
+export const METAL = { M1: '#5f8fc9', M2: '#a9629c' };   // the two routing layers' colours, in the picture and on the platform
 export const CHECKS = ['TIMING', 'DRC', 'LVS', 'IR'];   // what sign-off ticks off. No figures: none have been computed
 export const GEN = [8, 16, 32];                         // the widths the generator makes the same unit in
 export const FONT_MIN = 24;                             // the smallest lettering in a picture: 12 px on a desktop
