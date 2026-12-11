@@ -7,9 +7,11 @@ export { THREE };
 
 export const P = {
   bg: 0xe8e0d3, ground: 0xe9e9e8,                                   // the warm table the package lies on
-  floor: 0xa3b4d6, floorLine: 0x8a9cc4, board: 0x626a7c,            // silicon (a dusty blue), its power grid, the package
+  floor: 0x6f9c80, floorLine: 0x567f67, board: 0x626a7c,            // the die's ground (a board green), its pad openings, the package
   gold: 0xdcbc68,                                                   // pads, bond wires, plating
-  road: 0xb0aeaf, roadEdge: 0xf4eee2, roadDash: 0xf4eee2, walk: 0xe9e2d5,   // a warm grey road with cream lines
+  // the road is the die's widest trace: brass, with a darker edge and a row of vias down its middle; the channel
+  // the project lanes run in is a paler tone of the ground
+  road: 0xdccb98, roadEdge: 0xb7984a, roadVia: 0xb7984a, walk: 0xb7cfba,
   // bld / bld2 / roof / plot are the neutral wall, trim, roof and lot; each station gets its own set from its
   // stage colour (stations/index.js). neutral stays the same everywhere.
   bld: 0xf7f2e9, bld2: 0xe5dccd, roof: 0xd3c9b8, plot: 0xf4eddf, neutral: 0xede6d9, dark: 0x4a4744, metal: 0xcdd0d1, pad: 0xdcbc68, bad: 0xc9605c,

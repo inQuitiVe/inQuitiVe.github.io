@@ -4,6 +4,7 @@
 import { PROJECTS } from '../../data.js';
 import { FLOW, laneProjects, stagesOfProject } from './content.js';
 import { ROAD_HALF, offsetPoint } from './path.js';
+import { footprintRect } from './layout.js';
 
 const cross = (a, b) => a.x * b.z - a.z * b.x;
 // does the spur leave the main road on its right, the side the lanes run on?
@@ -101,4 +102,28 @@ export function routeAt(road, route, d) {
   const dir = Math.sign(q.s1 - q.s0) || 1, s = q.s0 + dir * Math.min(left, Math.abs(q.s1 - q.s0));
   const p = offsetPoint(road[q.track], s, q.off), t = road[q.track].tangentAt(s);
   return { x: p.x, z: p.z, heading: Math.atan2(t.x * dir, t.z * dir) };
+}
+
+// What ties the lines to a station: a straight trace under the stops there, across the lanes and on to the
+// station's plot. Stops in line with each other share one trace; where the road lies between, the trace crosses it.
+// routes are the lines' routes as drawn. → [{ id, from, to }], points in the ground plane.
+export function stopTaps(road, routes, inside = 0.12) {
+  const byStage = new Map(), out = [];
+  for (const route of routes) for (const s of route.stops) { if (!byStage.has(s.id)) byStage.set(s.id, []); byStage.get(s.id).push(routeAt(road, route, s.d)); }
+  for (const [id, qs] of byStage) {
+    const a = road.stationAt[id], p0 = road[a.track].pointAt(a.s), r = footprintRect(road, id);
+    const cx = (r.x0 + r.x1) / 2 - p0.x, cz = (r.z0 + r.z1) / 2 - p0.z;
+    const n = Math.abs(cx) > Math.abs(cz) ? { x: Math.sign(cx), z: 0 } : { x: 0, z: Math.sign(cz) };   // towards the plot
+    const rows = new Map();   // the stops by how far to the side of that line they are
+    for (const q of qs) { const u = Math.round((n.x ? q.z : q.x) * 20); if (!rows.has(u)) rows.set(u, []); rows.get(u).push(q); }
+    for (const row of rows.values()) {
+      const t = q => q.x * n.x + q.z * n.z, from = row.reduce((m, q) => (t(q) < t(m) ? q : m)), last = row.reduce((m, q) => (t(q) > t(m) ? q : m));
+      let reach = -1;   // how far past the stop nearest the plot the plot's edge is, if it lies straight ahead
+      for (let d = 0; d < 12; d += 0.05) { const x = last.x + n.x * d, z = last.z + n.z * d; if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { reach = d + inside; break; } }
+      if (reach < 0) continue;
+      const to = n.x ? { x: last.x + n.x * reach, z: from.z } : { x: from.x, z: last.z + n.z * reach };
+      out.push({ id, from: { x: from.x, z: from.z }, to });
+    }
+  }
+  return out;
 }

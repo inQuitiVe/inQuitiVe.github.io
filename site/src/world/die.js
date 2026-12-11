@@ -7,9 +7,9 @@ import { footprintRect } from '../lib/layout.js';
 import { cityBlocks, bondWires, PACKAGE, PITCH_X, PITCH_Z, INSET_X, INSET_Z } from '../lib/city.js';
 import { STOPS } from '../../data.js';
 
-// what the floorplan is built of, all close to the silicon's own blue so that only the stations carry colour:
+// what the floorplan is built of, all close to the ground's own green so that only the stations carry colour:
 // a block's cells, the lot it lies on, a macro's walls
-const BLOCK = 0x93a5cb, LOT = 0xb4c2e0, WALL = 0x8a9bc2;
+const BLOCK = 0x628f74, LOT = 0x86ae93, WALL = 0x557d66;
 // the board the package is soldered to: its solder mask, its traces, its silkscreen, and the tin of the leads
 const BOARD = 0x6f8c85, TRACE = 0x93b0a3, SILK = 0xe9efe7, TIN = 0xd3d6d8;
 const REACH = 9.5;   // how far the board reaches out past the package
@@ -31,7 +31,8 @@ export function createDie(road) {
   // the silicon's top face shows what is routed on it: cell rows with a rail along each edge, wider straps across
   // them with a via at every crossing, and the stubs of filler cells in between
   const TILE = 2 * PITCH_X, silicon = canvasTex(512, 512, (c, w) => {
-    const u = w / TILE, rnd = rng(3), line = 'rgba(92,110,162,', css = n => `#${n.toString(16).padStart(6, '0')}`;
+    const u = w / TILE, rnd = rng(3), line = 'rgba(196,228,204,',   // paler than the ground, as traces under a board's green mask are
+       css = n => `#${n.toString(16).padStart(6, '0')}`;
     c.fillStyle = css(P.floor); c.fillRect(0, 0, w, w);
     for (let i = 0; i < 260; i++) {                                    // metal fill: small pale tiles
       c.fillStyle = `rgba(255,255,255,${0.04 + rnd() * 0.06})`;
@@ -120,8 +121,8 @@ export function createDie(road) {
   g.add(cityMesh);
   const macros = blocks.filter(b => b.kind === 'macro');
   const array = new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(256, 256, (c, w) => {
-    const ink = 'rgba(70,80,120,';
-    c.fillStyle = '#f1f1f6'; c.fillRect(0, 0, w, w);
+    const ink = 'rgba(58,92,72,';
+    c.fillStyle = '#eef3ee'; c.fillRect(0, 0, w, w);
     c.fillStyle = ink + '0.2)'; c.fillRect(0, 0, w, 30); c.fillRect(0, 0, 30, w);                     // the decoders along two sides
     c.fillStyle = ink + '0.12)'; c.fillRect(30, w - 34, w - 30, 34);                                   // the sense amplifiers
     c.fillStyle = ink + '0.5)';
