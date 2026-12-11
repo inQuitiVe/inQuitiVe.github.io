@@ -8,7 +8,7 @@ import { createDemo } from './demo.js';
 import { plot, pedestal, ownMat, fuse, tint, signPlate, trim, seg, ease, traces, gold, PLOT_Y } from './parts.js';
 
 const W = 9, D = 7;
-const K = 0.015, MID = { x: 210, y: 157 };   // world units to one of the layout's, and the layout's middle
+const K = 0.0165, MID = { x: 199, y: 152 };   // world units to one of the layout's, and the layout's middle
 const LAST = 'ff';                            // the cell the crane brings
 
 export function build(kit) {
@@ -28,9 +28,10 @@ export function build(kit) {
   }
 
   // the two rows, each with a power rail along both edges
+  const SW = L.span[1] - L.span[0], SX = (L.span[0] + L.span[1]) / 2;
   for (const r of L.rows) {
-    still.push(at(box(400 * K, 0.03, r.h * K, P.bld2, 0), cx, top + 0.015, Z(r.y + r.h / 2)));
-    for (const y of [r.y + L.rail / 2, r.y + r.h - L.rail / 2]) still.push(at(box(392 * K, 0.04, L.rail * K, tint(M1, 0.45), 0), cx, top + 0.035, Z(y)));
+    still.push(at(box((SW + 8) * K, 0.03, r.h * K, P.bld2, 0), X(SX), top + 0.015, Z(r.y + r.h / 2)));
+    for (const y of [r.y + L.rail / 2, r.y + r.h - L.rail / 2]) still.push(at(box(SW * K, 0.04, L.rail * K, tint(M1, 0.45), 0), X(SX), top + 0.035, Z(y)));
   }
 
   // the cells, each with its pins on top; the crane's one is built about its own middle so that it can be carried
@@ -43,6 +44,8 @@ export function build(kit) {
   const last = L.cells.find(c => c.id === LAST), lr = L.rows[last.row];
   const tgt = { x: X(last.x + last.w / 2), z: Z(lr.y + lr.h / 2) };
   for (const c of L.cells) if (c !== last) still.push(...cellParts(c));
+  // the filler: a blank of the row's own colour, lower than a cell
+  for (const f of L.fill) { const r = L.rows[f.row]; still.push(at(box(f.w * K - 0.03, CH * 0.6, (r.h - 2 * L.rail) * K - 0.03, P.bld2, 0.03), X(f.x + f.w / 2), top + CH * 0.3, Z(r.y + r.h / 2))); }
   const block = fuse(kit, cellParts(last, tgt.x, tgt.z)); g.add(block);
 
   // the metal, a net at a time: its M1 trunk grows from one end, its M2 risers grow out of the trunk to the pins,

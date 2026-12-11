@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from '../../site/src/lib/thought.js';
 import { BUBBLE, SIGN } from '../../site/src/lib/bubble.js';
+import { stageById } from '../../site/src/lib/content.js';
+import { deltaE76 } from './color.js';
 
 const sv = readFileSync('tests/fixtures/mac.sv', 'utf8').split('\n').filter(l => l.trim());
 
@@ -68,6 +70,33 @@ test('the layout places those six cells and wires those nets: nothing dangles, l
   assert.match(broken(L => { L.routes = L.routes.filter(r => r.net !== 'n1'); }), /n1: no route/);
   assert.match(broken(L => { const s = route(L, 'q').segs.find(s => s.layer === 'M2'); s.x0 = s.x1 = s.x0 + 14; }), /q: /);
   assert.match(broken(L => { trunk(L, 'p').y0 = trunk(L, 'p').y1 = rows[0].y + 20; }), /p: M1 runs over a row of cells/);
+});
+
+test('the layout is placed as cells are: no pin on a power rail, each row filled from end to end, every wire that leaves it named', () => {
+  const L = T.LAYOUT, placed = i => [...L.cells, ...(L.fill ?? [])].filter(c => c.row === i).sort((a, b) => a.x - b.x);
+  // a pin and a power rail are both M1: they keep apart as two nets on a layer do
+  for (const c of L.cells) {
+    const r = L.rows[c.row];
+    assert.ok(r.pin - L.pad / 2 >= r.y + L.rail + L.space && r.pin + L.pad / 2 <= r.y + r.h - L.rail - L.space, `${c.id}: its pins stand clear of the rails`);
+  }
+  L.rows.forEach((r, i) => {
+    const row = placed(i);
+    assert.equal(row[0].x, L.span[0], `row ${i} starts where the rows start`);
+    row.slice(1).forEach((c, k) => assert.equal(c.x, row[k].x + row[k].w, `row ${i}: no gap before ${c.id ?? 'the filler'}`));
+    assert.equal(row.at(-1).x + row.at(-1).w, L.span[1], `row ${i} ends where the rows end`);
+    assert.deepEqual([...r.rails].sort(), ['VDD', 'VSS']);
+  });
+  assert.equal(L.rows[0].rails[1], L.rows[1].rails[0], 'the lower row is flipped: the rails that face the channel are one supply');
+  for (const c of L.cells.filter(c => c.id !== 'ff')) { const [a, b, y] = Object.values(c.pins); assert.equal(b - a, y - b, `${c.id}: its pins are evenly spaced`); }
+  assert.deepEqual(L.ports.map(p => p.net).sort(), [...T.NETLIST.inputs, ...T.NETLIST.outputs].sort());
+  // the legend's M2 is told from M1, and from the square beside the picture's title
+  assert.ok(deltaE76(T.METAL.M2, stageById('pnr').color) > 25, 'M2 is not the colour of the title\'s square');
+  assert.ok(deltaE76(T.METAL.M2, T.METAL.M1) > 25, 'M2 is not the colour of M1');
+  // and the check catches each of these
+  const broken = edit => { const B = structuredClone(L); edit(B); return T.layoutProblems(B).join('; '); };
+  assert.match(broken(B => { B.rail = 14; }), /x1: its pins touch a power rail/);
+  assert.match(broken(B => { B.fill = []; }), /row 1: ends at 304/);
+  assert.match(broken(B => { B.cells.find(c => c.id === 'x2').w -= 14; }), /row 0: a gap or an overlap at 206/);
 });
 
 test('the march test has read and rewritten every cell behind its pointer, and knows of a fault only once it has been there', () => {
@@ -164,7 +193,8 @@ test('the gate picture names the ports of the netlist, and sign-off its four che
   const { said } = drawn('signoff');
   assert.deepEqual(said.slice(1), T.CHECKS);
   for (const s of said) assert.doesNotMatch(s, /\d/);
-  assert.deepEqual(drawn('pnr').said.slice(1).sort(), ['AND', 'AND', 'DFF', 'M1', 'M2', 'OR', 'XOR', 'XOR']);
+  // the layout names its cells, its two metals, each row's two rails, and the wires that leave it: the netlist's ports
+  assert.deepEqual(drawn('pnr').said.slice(1).sort(), ['AND', 'AND', 'DFF', 'M1', 'M2', 'OR', 'XOR', 'XOR', ...T.LAYOUT.rows.flatMap(r => r.rails), ...T.NETLIST.inputs, ...T.NETLIST.outputs].sort());
 });
 
 test('the generator shows its three widths, the march test its cells as they stand, the board the last value in binary', () => {

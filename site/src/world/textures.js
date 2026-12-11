@@ -51,16 +51,21 @@ function symbol(g, c, accent) {
   if (c.type === 'DFF') { const [x, y] = c.pins.CK; line(g, [[x, y - 8], [x + 11, y], [x, y + 8]]); }   // the clock input's wedge
 }
 
-// The six cells in their two rows and the wiring between them, from lib/thought.js. `k` dims it; `labels` names the cells.
+// The six cells in their two rows and the wiring between them, from lib/thought.js. `k` dims it; `labels` names the
+// cells, the rails and the wires that leave the picture.
 function layout(g, { k = 1, labels = true } = {}) {
-  const L = LAYOUT, alpha = v => { g.globalAlpha = v * k; };
+  const L = LAYOUT, alpha = v => { g.globalAlpha = v * k; }, [x0, x1] = L.span;
   g.lineCap = 'butt';
-  for (const r of L.rows) { alpha(0.5); g.fillStyle = M1; g.fillRect(14, r.y, 392, L.rail); g.fillRect(14, r.y + r.h - L.rail, 392, L.rail); }
-  for (const c of L.cells) {
+  for (const r of L.rows) [r.y, r.y + r.h - L.rail].forEach((y, i) => {
+    alpha(0.5); g.fillStyle = M1; g.fillRect(x0, y, x1 - x0, L.rail);
+    if (labels) say(g, r.rails[i], x1 + 11, y + L.rail / 2 + 8, { alpha: 0.8 * k });
+  });
+  for (const c of [...L.cells, ...L.fill]) {
     const r = L.rows[c.row], top = r.y + L.rail, h = r.h - 2 * L.rail, low = r.pin > r.y + r.h / 2;   // low: its pins are at the bottom
-    alpha(0.08); g.fillStyle = P.ink; g.fillRect(c.x, top, c.w, h);
+    alpha(c.pins ? 0.08 : 0.02); g.fillStyle = P.ink; g.fillRect(c.x, top, c.w, h);
     alpha(1); g.strokeStyle = P.ink; g.lineWidth = 1.2; g.strokeRect(c.x, top, c.w, h);
-    g.fillStyle = M1; for (const x of Object.values(c.pins)) g.fillRect(x - 6, r.pin - 6, 12, 12);
+    if (!c.pins) { alpha(0.35); line(g, [[c.x, top + h], [c.x + c.w, top]]); continue; }   // a filler: struck through, nothing in it
+    g.fillStyle = M1; for (const x of Object.values(c.pins)) g.fillRect(x - L.pad / 2, r.pin - L.pad / 2, L.pad, L.pad);
     if (labels) say(g, NAME[NETLIST.cells.find(n => n.id === c.id).type], c.x + c.w / 2, low ? top + 24 : top + h - 6, { align: 'center', alpha: 0.8 * k });
   }
   alpha(1); g.lineWidth = 3.4;
@@ -69,6 +74,7 @@ function layout(g, { k = 1, labels = true } = {}) {
     for (const r of L.routes) for (const s of r.segs) if (s.layer === layer) line(g, [[s.x0, s.y0], [s.x1, s.y1]]);
   }
   g.fillStyle = P.ink; for (const r of L.routes) for (const v of r.vias) g.fillRect(v.x - 3.5, v.y - 3.5, 7, 7);
+  if (labels) for (const p of L.ports) say(g, p.net, p.x < x0 ? p.x - 4 : p.x + 5, p.y + 8, { align: p.x < x0 ? 'right' : 'left', alpha: k });
   g.globalAlpha = 1; g.lineCap = 'round';
 }
 
@@ -136,8 +142,8 @@ const DRAW = {
   },
   pnr(g, a) {
     frame(g, 'LAYOUT', a);
-    g.fillStyle = M1; g.fillRect(236, 19, 24, 9); say(g, 'M1', 266, 32);
-    g.fillStyle = M2; g.fillRect(318, 19, 24, 9); say(g, 'M2', 348, 32);
+    g.fillStyle = M1; g.fillRect(176, 19, 24, 9); say(g, 'M1', 206, 32);
+    g.fillStyle = M2; g.fillRect(258, 19, 24, 9); say(g, 'M2', 288, 32);
     layout(g);
   },
   // the same layout, checked: the four things sign-off looks at, each ticked. No figures: none have been computed
