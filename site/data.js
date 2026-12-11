@@ -103,6 +103,7 @@ export const PROJECTS = {
     },
     // pictures, each at the stop it belongs to
     figs: {
+      arch: { src: 'assets/fig/gcn-arch.webp', w: 1012, h: 312, alt: 'Block diagram of the sparse GCN accelerator: input data, addresses and weights enter an input buffer; Scheduler 1, which holds the weight memory, feeds two PEs whose results (XW, with their row index) go to Scheduler 2, which holds an input and an output buffer and works with two more PEs; the output leaves column by column', cap: 'The architecture, redrawn from the design report: Scheduler 1 and its two PEs compute XW; Scheduler 2 and two PEs that only add compute A·XW.' },
       pnr: { src: 'assets/fig/gcn-layout.webp', w: 600, h: 596, alt: 'Layout of the sparse GCN accelerator chip inside its pad ring', cap: 'Chip layout, from the tape-out design report.' },
       tapeout: { src: 'assets/fig/gcn-chips.webp', w: 720, h: 783, alt: 'Six packaged sparse GCN accelerator chips laid out in a foam-lined box', cap: 'Six of the taped-out chips, back from fabrication.' },
     },
@@ -200,6 +201,10 @@ export const PROJECTS = {
     notes: {
       arch: 'Quantized YOLOv5 and YOLOR to FloatSD4 weights in PyTorch with quantization-aware training, post-training calibration and retraining: YOLOR’s mAP@0.5 went from 0.701 to 0.699. The 5-stage MAC takes nine FP8 activations and SD4 weights and sums them to FP16, in a weight-stationary PE array; checked against a Python model and tuned in Design Compiler. CSR sparsity encoding and quantization: 70% less memory bandwidth and parameters with <1% accuracy loss.',
     },
+    // the diagram in the English report; the MAC's architecture is the one of the paper it follows (doi:10.1109/JETCAS.2021.3116044)
+    figs: {
+      arch: { src: 'assets/fig/cnn-mac.webp', w: 1418, h: 391, alt: 'Block diagram of the five-stage pipelined SD4 3×3 MAC: a 72-bit image input, a 36-bit weight input and a 5-bit exponent bias pass through a partial product generator and max-exponent stage, alignment, an adder tree, normalization and subnormal handling, with pipeline registers between the stages, to a 16-bit output', cap: 'The five-stage SD4 3×3 MAC: nine FP8 activations and nine SD4 weights in, one FP16 sum out. The architecture follows Hsieh et al., IEEE JETCAS 2021.' },
+    },
     links: [{ label: 'Accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }],
   },
   packet: {
@@ -284,7 +289,7 @@ export const TOOLS = {
     { name: 'Macro placement', where: 'CAD Contest Problem D', note: 'Force-directed macro placement that moves each macro within its displacement limit to cut wirelength; lower wirelength on two of the three contest cases.', links: [{ label: 'GitHub', href: gh('111-2_EDAFinal') }, { label: 'Report (PDF)', href: 'assets/docs/macro-placement-report.pdf' }] },
   ],
   signoff: [
-    { name: 'IR-drop predictors', where: 'NTU Laboratory of Dependable Systems', note: 'Static: an ensemble model more than 400× faster than conventional EDA analysis. Dynamic: a meta-learned CNN that generalizes across designs.', links: [{ label: 'Time-related IR-drop study · Report (PDF)', href: 'assets/docs/ir-drop-static-report.pdf' }, { label: 'Dynamic predictor · GitHub', href: gh('MAML-PowerNet') }] },
+    { name: 'IR-drop predictors', where: 'NTU Laboratory of Dependable Systems', note: 'Static: an ensemble model more than 400× faster than conventional EDA analysis. Dynamic: PowerNet, a CNN predictor, trained with model-agnostic meta-learning (MAML) for cross-design prediction and compared with plain PowerNet on b19 and MIPS.', links: [{ label: 'Time-related IR-drop study · Report (PDF)', href: 'assets/docs/ir-drop-static-report.pdf' }, { label: 'Cross-design IR-drop study · Report (PDF)', href: 'assets/docs/ir-drop-dynamic-report.pdf' }, { label: 'Dynamic predictor · GitHub', href: gh('MAML-PowerNet') }] },
   ],
 };
 
