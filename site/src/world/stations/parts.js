@@ -1,5 +1,7 @@
 // Pieces the stations share: the plot slab, the tool pedestal, own materials for parts that animate, easing,
 // and fuse() for turning many still parts into one mesh.
+import { silkBars } from '../../lib/layout.js';
+
 export const clamp01 = v => Math.min(1, Math.max(0, v));
 export const seg = (u, a, b) => clamp01((u - a) / (b - a));
 export const ease = u => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
@@ -127,13 +129,10 @@ export function plotLeads(kit, w, d) {
   for (let n = Math.floor(d / 0.6), k = 0; k < n; k++) for (const s of [-1, 1]) out.push(at(box(0.42, 0.1, 0.3, P.pad, 0), s * (w / 2 + 0.12), 0.05, -d * (k + 0.5) / n));
   return out;
 }
-// The lot's silkscreen: a white outline printed on the board round the leads, and the dot that marks pin 1.
-export function plotSilk(kit, w, d, o = 0.44, t = 0.06, h = 0.1) {
-  const { box, at } = kit, c = 0xeef3ec, out = [];
-  for (const z of [o, -d - o]) out.push(at(box(w + 2 * o + t, h, t, c, 0), 0, h / 2, z));
-  for (const s of [-1, 1]) out.push(at(box(t, h, d + 2 * o, c, 0), s * (w / 2 + o), h / 2, -d / 2));
-  out.push(at(box(0.24, h, 0.24, c, 0), -w / 2 - o - 0.3, h / 2, o - 0.12));
-  return out;
+// The lot's silkscreen: a white outline printed on the board round the leads, open towards the road, and the
+// dot that marks pin 1.
+export function plotSilk(kit, w, d, h = 0.1) {
+  return silkBars(w, d).map(b => kit.at(kit.box(b.w, h, b.d, 0xeef3ec, 0), b.x, h / 2, b.z));
 }
 // Traces on the lot: each path is a run of [x, z] points, drawn as a flat gold line that ends in a via.
 export function traces(kit, paths, y = PLOT_Y + 0.012, w = 0.07) {
