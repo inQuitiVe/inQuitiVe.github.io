@@ -22,6 +22,24 @@ test('passing stations raises a toast', async ({ page }) => {
 test('project view lists every stage and highlights the lane', async ({ page }) => {
   await open(page, '#p=bci'); await expect(page.locator('#card [data-stage-note]')).toHaveCount(8);
   expect((await page.evaluate(() => __chipflow.lanes())).find(l => l.highlighted).id).toBe('bci'); });
+test('a project card opens with its summary: labels, figures in bold and a strip of figures, above the list of its stops', async ({ page }) => {
+  const { PROJECTS } = await import('../../site/data.js');
+  await open(page, '#p=bci');
+  await expect(page.locator('#card .pj h2')).toHaveText(PROJECTS.bci.name);
+  await expect(page.locator('#card .pj .tags li')).toHaveText(PROJECTS.bci.tags);
+  await expect(page.locator('#card .pj .body p')).toHaveCount(PROJECTS.bci.about.length);
+  await expect(page.locator('#card .pj b.n').first()).toHaveText('2.48M');
+  expect(await page.locator('#card .pj').innerText()).not.toMatch(/[{}]/);   // the marks themselves are never shown
+  await expect(page.locator('#card .pj .facts li b')).toHaveText(PROJECTS.bci.facts.map(f => f[1]));
+  // the summary comes before the stops, and nothing in it is cut off or runs out of the card
+  const fit = () => page.evaluate(() => { const c = document.getElementById('card').getBoundingClientRect(), pj = document.querySelector('#card .pj').getBoundingClientRect();
+    return { above: pj.bottom <= document.querySelector('#card ol.stops').getBoundingClientRect().top, inside: pj.left >= c.left && pj.right <= c.right,
+             cut: [...document.querySelectorAll('#card .pj .facts li, #card .pj .tags li')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+  for (const id of Object.keys(PROJECTS)) { await page.evaluate(i => { location.hash = `#p=${i}`; }, id); await expect(page.locator('#card .pj h2')).toHaveText(PROJECTS[id].name);
+    expect(await fit(), id).toEqual({ above: true, inside: true, cut: 0 }); }
+  // a project with no figures to show has no strip
+  await page.evaluate(() => { location.hash = '#p=mips'; }); await expect(page.locator('#card .pj h2')).toHaveText(PROJECTS.mips.name); await expect(page.locator('#card .pj .facts')).toHaveCount(0);
+});
 test('about shows five contacts and no phone', async ({ page }) => {
   await open(page, '#about'); const t = await page.locator('#card').innerText();
   await expect(page.locator('#card .contact li')).toHaveCount(5);
@@ -122,9 +140,10 @@ test('the card is as big as the screen allows, and the picture still makes room 
   // the walker stands in the middle of what is left of the picture
   const x = await page.evaluate(() => { const p = __chipflow.state().pos; return __chipflow.toScreen(p.x, 0, p.z).x; });
   expect(Math.abs(x - (1440 - 634 - 24) / 2)).toBeLessThan(40);
-  // the longest project: at 352 px it took 1057 px of scrolling to read; now less than half of that
+  // the longest project: at 352 px it took 1057 px of scrolling to read. Two columns halved that; the summary now at the top of
+  // the card (labels, two paragraphs and a strip of figures) gives some of it back, and it is still well under what it was
   const scroll = () => page.evaluate(() => { const e = document.getElementById('card'); return e.scrollHeight - e.clientHeight; });
-  await at(1440, 860, '#p=bci'); expect(await scroll()).toBeLessThan(500);
+  await at(1440, 860, '#p=bci'); expect(await scroll()).toBeLessThan(600);
   // its stops read down the left column, then down the right
   const cols = await page.evaluate(() => [...document.querySelectorAll('#card ol.stops > li')].map(li => Math.round(li.getBoundingClientRect().left)));
   expect(new Set(cols).size).toBe(2); expect(cols).toEqual([...cols].sort((a, b) => a - b));

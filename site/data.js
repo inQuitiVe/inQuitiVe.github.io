@@ -74,6 +74,14 @@ export const PROJECTS = {
   bci: {
     name: 'EEG / BCI biochip', where: 'Taiwan Semiconductor Research Institute · 2023–24', color: '#BF4F7D',
     lane: ALL, fpga: true,
+    // the top of its card: labels, a paragraph or two with the figures to notice in {braces}, and a strip of figures.
+    // Nothing here is new: every figure is one its summary or its notes below already state (a unit test holds them together)
+    tags: ['TSMC 90 nm', 'EEG / BCI', 'Low-power', 'KC705 FPGA', 'BioCAS 2026'],
+    about: [
+      'EEGDeep is a low-power chip that classifies brain signals (EEG) in real time for brain–computer interfaces. Reordering the AI model’s layers cut the work from {2.48M} to {0.22M} operations, and one shared processing element serves every layer at {86.1%} MAC utilization.',
+      'Taped out in TSMC 90 nm on a {1.49 mm²} die. The silicon measures {4.15 mW}, {12.08 µJ} and {2.91 ms} per classification at {95.83%} accuracy: {6.9×} the normalized energy efficiency of prior work (TBioCAS 2022), at {62%} lower power.',
+    ],
+    facts: [['PROCESS', 'TSMC 90 nm'], ['DIE', '1.49 mm²'], ['POWER', '4.15 mW'], ['ENERGY / CLASS', '12.08 µJ'], ['ACCURACY', '95.83%']],
     summary: 'EEGDeep: a low-power chip that classifies brain signals (EEG) in real time for brain–computer interfaces.',
     notes: {
       arch: 'Reordering the AI model’s layers took the work from 2.48M to 0.22M operations, and one shared processing element (MAC, ELU, AvgPool) serves every layer at 86.1% MAC utilization.',
@@ -95,6 +103,12 @@ export const PROJECTS = {
   gcn: {
     name: 'Sparse GCN accelerator', where: 'ASIC tape-out project · TSMC 0.18 µm', color: '#2D6D7C',
     lane: ALL, fpga: false,
+    tags: ['TSMC 0.18 µm', 'Graph neural network', 'CSR sparse', 'FP16'],
+    about: [
+      'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data. It streams CSR-compressed feature matrices, skips all-zero rows, and aggregates without a multiplier, because adjacency is 0 or 1.',
+      'FP16 matched FP32 accuracy on Cora ({67.7%} vs. 67.1%). Taped out in TSMC 0.18 µm at {1.5 mm × 1.5 mm}: {100 MHz} and {23.9 mW} at 1.8 V, post-layout.',
+    ],
+    facts: [['PROCESS', 'TSMC 0.18 µm'], ['DIE', '1.5 × 1.5 mm'], ['CLOCK', '100 MHz'], ['POWER, POST-LAYOUT', '23.9 mW']],
     summary: 'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data.',
     notes: {
       arch: 'Streams CSR-compressed feature matrices and skips all-zero rows. Aggregation needs no multiplier because adjacency is 0 or 1, which cuts area and power; FP16 matched FP32 accuracy on Cora (67.7% vs. 67.1%).',
@@ -113,6 +127,12 @@ export const PROJECTS = {
   attn: {
     name: 'Dual-core attention accelerator', where: 'TSMC 65 nm', color: '#9B83DA',
     lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    tags: ['TSMC 65 nm', 'Transformer attention', 'Async FIFO', 'Two clock domains'],
+    about: [
+      'Hardware for the attention step inside Transformer models, with two cores working asynchronously. The cores sit in separate clock domains ({1.0 GHz} and {833 MHz}, TT corner), bridged by a Gray-code asynchronous FIFO, and a sparsity-aware Softmax engine skips the division on {35%} of rows.',
+      'A 6-stage pipelined long divider and a pipelined adder tree took {47.8%} off the cell area at the same 1 ns target. The post-route design closed timing with zero violations at {0.31 mm²} and {54 mW}.',
+    ],
+    facts: [['PROCESS', 'TSMC 65 nm'], ['CLOCKS', '1.0 GHz · 833 MHz'], ['AREA, POST-ROUTE', '0.31 mm²'], ['POWER, POST-ROUTE', '54 mW']],
     summary: 'Hardware for the attention step inside Transformer models, with two cores working asynchronously.',
     notes: {
       rtl: 'Two cores in asynchronous clock domains (1.0 GHz and 833 MHz, TT corner), bridged by a Gray-code asynchronous FIFO, with deterministic memory locking. Sparsity-aware Softmax engine that skips the division on 35% of rows. Unified 4-command control interface with mode-driven dataflow.',
@@ -129,6 +149,12 @@ export const PROJECTS = {
   demod: {
     name: 'Maximum-likelihood demodulator', where: 'Two-person course project · TSMC 0.13 µm', color: '#6F4679',
     lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    tags: ['TSMC 0.13 µm', '4 × 4 MIMO', '5G', 'ML detection', 'Fixed-point'],
+    about: [
+      'The demodulator of a 4 × 4 MIMO receiver for 5G: maximum-likelihood detection of QPSK symbols, taken from a Python fixed-point model all the way through place & route. It searches all {256} QPSK candidates: four subprocessors score four a cycle, so each resource element takes {64 cycles}.',
+      'The operands of each square were cut from 9 bits to 3, few enough for a multiplexer to replace the multiplier. The synthesis clock was swept from 12 ns to 35 ns against area × time × power, and {30 ns} chosen: {6th-highest} performance in the class.',
+    ],
+    facts: [['PROCESS', 'TSMC 0.13 µm'], ['SEARCH', '256 candidates'], ['PER ELEMENT', '64 cycles'], ['CLOCK', '30 ns']],
     summary: 'The demodulator of a 4 × 4 MIMO receiver for 5G: maximum-likelihood detection of QPSK symbols, taken from a Python fixed-point model all the way through place & route.',
     notes: {
       rtl: 'A full search over all 256 QPSK candidates: four subprocessors score four a cycle, so each resource element takes the 64 cycles between inputs. In any one cycle the four differ only in s₄, so the terms in s₁–s₃ are computed once and shared. The operands of each square were cut from 9 bits to 3, few enough for a multiplexer to replace the multiplier, and 1/√2 is approximated by 0.75. Only hard bits are output, so the minimum search shares registers between bits.',
@@ -141,6 +167,12 @@ export const PROJECTS = {
   genesys: {
     name: 'GeneSys NPU (systolic–vector)', where: 'Course project · UCSD CSE 240D', color: '#5B6F28',
     lane: ['arch', 'rtl', 'verif'], fpga: false,
+    tags: ['Systolic array', 'SIMD', 'LLM inference', 'RTL + compiler'],
+    about: [
+      'A neural-network processor that mixes a systolic array and vector (SIMD) units in one compute fabric. In LLM inference, element-wise kernels such as vector add, RMSNorm and softmax leave a systolic array idle, and GEMM leaves the vector units idle; sharing the MACs lets each kind of work use both.',
+      'SIMD rows are stacked to form the systolic array: one {32 × 32} multiplier in each lane serves both the 32-bit SIMD multiply and the 8-bit GEMM MAC, bit-exact to the two original paths. The mode follows the controller’s state, so the instruction set and the compiler stay as they were.',
+    ],
+    facts: [['FABRIC', 'Systolic + SIMD'], ['SHARED MULTIPLIER', '32 × 32'], ['SIMD', '32-bit'], ['GEMM MAC', '8-bit']],
     summary: 'A neural-network processor that mixes a systolic array and vector (SIMD) units in one compute fabric. In LLM inference, element-wise kernels such as vector add, RMSNorm and softmax leave a systolic array idle, and GEMM leaves the vector units idle; sharing the MACs lets each kind of work use both.',
     notes: {
       arch: 'Co-designed a reconfigurable systolic–vector architecture: weight-stationary GEMM and SIMD sharing one fabric, with multiple precision modes. SIMD rows are stacked to form the systolic array, with partial sums forwarded from row to row. The mode follows the controller’s state instead of a new mode-switch instruction, so the instruction set and the compiler stay as they were.',
@@ -157,6 +189,12 @@ export const PROJECTS = {
   croc: {
     name: 'RISC-V core arithmetic (Croc SoC)', where: 'Course project · IHP 130 nm', color: '#884040',
     lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    tags: ['IHP 130 nm', 'RISC-V', 'RV32M', 'OpenROAD', 'Yosys'],
+    about: [
+      'Hardware multiply and divide for the RISC-V core of the Croc SoC, built from generated arithmetic units and taken through place & route. The CVE2 core’s synthesized multiplier and ALU adder were replaced with a Booth–Dadda multiplier and a Han-Carlson prefix adder, behind a hand-written Baugh-Wooley wrapper for the signed 17 × 17-bit multiply.',
+      'The generated adder alone raised worst slack from 3.60 ns to {3.81 ns} at a 10 ns clock. After OpenROAD place & route: {zero} DRC violations and every path met, with {+1.20 ns} worst setup slack.',
+    ],
+    facts: [['PROCESS', 'IHP 130 nm'], ['CLOCK', '10 ns'], ['SETUP SLACK', '+1.20 ns'], ['DRC', '0 violations']],
     summary: 'Hardware multiply and divide for the RISC-V core of the Croc SoC, built from generated arithmetic units and taken through place & route.',
     notes: {
       rtl: 'Replaced the CVE2 core’s synthesized multiplier and ALU adder with VLSIFFRA-generated units (a Booth–Dadda multiplier and a Han-Carlson prefix adder), with a hand-written Baugh-Wooley wrapper for the core’s signed 17 × 17-bit multiply, so the core runs RV32M multiply and divide in hardware.',
@@ -174,6 +212,11 @@ export const PROJECTS = {
   viterbi: {
     name: 'Viterbi decoder', where: 'Course project', color: '#886030',
     lane: ['rtl', 'verif'], fpga: false,
+    tags: ['SystemVerilog', 'Convolutional code', 'Xcelium'],
+    about: [
+      'Recovers data sent over a noisy channel by decoding a convolutional code. A Viterbi decoder in SystemVerilog for a rate-1/2 code: {eight} branch-metric and {eight} add-compare-select units, ping-pong trellis memories and two traceback units. Bit errors were injected in Xcelium, evenly spaced, at random and in bursts, to find how many errors in a row the decoder still corrects.',
+    ],
+    facts: [['CODE', 'Rate 1/2'], ['BRANCH METRIC', '8 units'], ['ADD-COMPARE-SELECT', '8 units'], ['TRACEBACK', '2 units']],
     summary: 'Recovers data sent over a noisy channel by decoding a convolutional code.',
     notes: {
       rtl: 'A Viterbi decoder in SystemVerilog for a rate-1/2 convolutional code: eight branch-metric and eight add-compare-select units, ping-pong trellis memories and two traceback units.',
@@ -184,6 +227,12 @@ export const PROJECTS = {
   dpsa: {
     name: 'Dual-precision systolic array', where: 'Project', color: '#E4B0D5',
     lane: ['rtl'], fpga: false,
+    tags: ['Systolic array', '2/4-bit precision', 'Clock gating', 'FPGA'],
+    about: [
+      'A configurable matrix-multiply engine for 2- and 4-bit neural networks: output- and weight-stationary dataflows, with Conv-BN, activations and max-pool fused into the pipeline, in fully parameterized RTL with scalable tiling.',
+      'Clock gating in every MAC gates the registers on zero operands ({86%} activation sparsity), cutting FPGA dynamic power by up to {88%}. Conv-BN fusion cuts computation by {4.3%}, and Huffman-coded activations need {36%} fewer bits.',
+    ],
+    facts: [['PRECISION', '2 / 4-bit'], ['DYNAMIC POWER', 'up to −88%'], ['COMPUTATION', '−4.3%'], ['ACTIVATION BITS', '−36%']],
     summary: 'A configurable matrix-multiply engine for 2- and 4-bit neural networks.',
     notes: {
       rtl: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (Conv-BN fusion cuts computation by 4.3%). Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC gates the activation, weight and partial-sum registers on zero operands (86% activation sparsity), cutting FPGA dynamic power by up to 88%; Huffman-coded activations need 36% fewer bits.',
@@ -197,6 +246,12 @@ export const PROJECTS = {
   cnn: {
     name: 'Multiplier-less CNN accelerator', where: 'NTU MicroSystem Research Lab', color: '#8D9197',
     lane: ['arch'], fpga: false,
+    tags: ['FloatSD4', 'YOLOv5 / YOLOR', 'Quantization-aware training', 'Design Compiler'],
+    about: [
+      'A CNN accelerator with no multipliers: weights in FloatSD4, a 4-bit format that turns multiplication into addition. Its MAC and PE array were written in Verilog, and the format was carried to YOLOv5 and YOLOR object detection.',
+      'The {5-stage} MAC takes nine FP8 activations and SD4 weights and sums them to FP16, in a weight-stationary PE array. After quantization-aware training, YOLOR’s mAP@0.5 went from 0.701 to {0.699}; CSR sparsity encoding and quantization give {70%} less memory bandwidth and parameters with {<1%} accuracy loss.',
+    ],
+    facts: [['WEIGHTS', 'FloatSD4, 4-bit'], ['MAC', '5 stages'], ['YOLOR mAP@0.5', '0.699'], ['MEMORY BANDWIDTH', '−70%']],
     summary: 'A CNN accelerator with no multipliers: weights in FloatSD4, a 4-bit format that turns multiplication into addition. Its MAC and PE array were written in Verilog, and the format was carried to YOLOv5 and YOLOR object detection.',
     notes: {
       arch: 'Quantized YOLOv5 and YOLOR to FloatSD4 weights in PyTorch with quantization-aware training, post-training calibration and retraining: YOLOR’s mAP@0.5 went from 0.701 to 0.699. The 5-stage MAC takes nine FP8 activations and SD4 weights and sums them to FP16, in a weight-stationary PE array; checked against a Python model and tuned in Design Compiler. CSR sparsity encoding and quantization: 70% less memory bandwidth and parameters with <1% accuracy loss.',
@@ -210,6 +265,12 @@ export const PROJECTS = {
   packet: {
     name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE77B0',
     lane: ['rtl'], fpga: false,
+    tags: ['10G-PON gateway SoC', 'Lossless Ethernet', 'Flow control', 'Taped out'],
+    about: [
+      'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 10G-PON gateway SoC: the admission module sits in the {850 MHz} traffic manager of a gateway–switch convergence IP, alongside 270/540 MHz packet-processing domains.',
+      'IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, built on buffer watermarks and headroom. Taken through lint, CDC and synthesis.',
+    ],
+    facts: [['SOC', '10G-PON gateway'], ['CLOCK', '850 MHz'], ['IEEE', '802.3x · 802.1Qbb · 802.1Qau']],
     summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 10G-PON gateway SoC.',
     notes: {
       rtl: 'RTL of the admission module in the 850 MHz traffic manager of a gateway–switch convergence IP, alongside 270/540 MHz packet-processing domains. IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, built on buffer watermarks and headroom; meets throughput and packet-loss targets across product generations. Taken through lint, CDC and synthesis.',
@@ -220,6 +281,12 @@ export const PROJECTS = {
   triopt: {
     name: 'TriOpt', where: 'Qualcomm · 2026', color: '#AE5430', kind: 'tool',
     lane: ['arch'], fpga: false, auto: true, side: 'left',
+    tags: ['AI accelerator', 'Lowering + scheduling', 'Design-space exploration', 'Cost model'],
+    about: [
+      'A hardware-aware lowering and scheduling framework for Qualcomm’s AI accelerator, with its own design-space explorer and visualizer. Operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together, scored by an O(1) analytical cost model that is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks.',
+      'In the production firmware flow: {−40%} execution cycles and {−30%} energy on a large attention-projection case study.',
+    ],
+    facts: [['EXECUTION CYCLES', '−40%'], ['ENERGY', '−30%'], ['COST MODEL', 'O(1), analytical']],
     summary: 'A hardware-aware lowering and scheduling framework for Qualcomm’s AI accelerator, with its own design-space explorer and visualizer. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.',
     notes: {
       arch: 'Hardware-aware lowering and scheduling for Qualcomm’s AI accelerator: operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together. Its O(1) analytical cost model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.',
@@ -230,6 +297,12 @@ export const PROJECTS = {
   trails: {
     name: 'Trails', where: 'UCSD SEELAB · 2025–', color: '#24A878', kind: 'tool',
     lane: ['arch'], fpga: false, auto: true, side: 'left',
+    tags: ['Compute-in-memory', 'Design-space exploration', 'Performance bounds', 'DATE 2027 submission'],
+    about: [
+      'Early-stage evaluation and design-space exploration for compute-in-memory chips (FastCIM): bounds on data movement find the performance and energy bottlenecks without a mapping search. Co-first author of the DATE 2027 submission.',
+      'The estimator is {16×} faster than exhaustive mapping search (22.6 s → {1.4 s} per design), with a latency lower bound within {9%} of the fastest simulated execution. The exploration framework sweeps the system topology and the component parameters, and scores each candidate with these bounds.',
+    ],
+    facts: [['VS. MAPPING SEARCH', '16× faster'], ['PER DESIGN', '1.4 s'], ['LATENCY BOUND', 'within 9%']],
     summary: 'Early-stage evaluation and design-space exploration for compute-in-memory chips (FastCIM): bounds on data movement find the performance and energy bottlenecks without a mapping search. Co-first author of the DATE 2027 submission.',
     notes: {
       arch: 'The performance estimator: it models how data moves on the chip to find performance and energy bottlenecks, 16× faster than exhaustive mapping search (22.6 s → 1.4 s per design), with a latency lower bound within 9% of the fastest simulated execution.',
@@ -243,6 +316,12 @@ export const PROJECTS = {
   mbist: {
     name: 'Memory selection & MBIST generator', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
     lane: ['rtl'], fpga: false, auto: true, bist: true, side: 'left',
+    tags: ['MBIST', 'Memory selection', 'RTL generation', 'PPA cost function'],
+    about: [
+      'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic. Engineers file their memory needs through one unified interface; the tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
+      '{−20%} total memory area and {−90%} engineering effort across hundreds of production memories. Presented to 100+ engineers.',
+    ],
+    facts: [['MEMORY AREA', '−20%'], ['ENGINEERING EFFORT', '−90%'], ['SCALE', 'Hundreds of memories']],
     summary: 'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.',
     notes: {
       auto: 'Engineers file their memory needs through one unified interface. The tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
@@ -254,6 +333,10 @@ export const PROJECTS = {
   mips: {
     name: '5-stage pipelined MIPS CPU', where: 'Course project', color: '#6A6F78',
     lane: ['rtl'], fpga: false,
+    tags: ['Verilog', 'MIPS', '5-stage pipeline'],
+    about: [
+      'A classic processor, built from scratch: a 5-stage pipelined MIPS CPU in Verilog and assembly, with hazard detection and pipeline control for multicycle instructions. Highest grade in the class.',
+    ],
     summary: 'A classic processor, built from scratch.',
     notes: { rtl: 'A 5-stage pipelined MIPS CPU in Verilog and assembly, with hazard detection and pipeline control for multicycle instructions. Highest grade in the class.' },
     links: [],
@@ -261,6 +344,10 @@ export const PROJECTS = {
   'fpga-game': {
     name: 'Voice-controlled FPGA parkour game', where: 'Project', color: '#CF9260',
     lane: [], fpga: true,
+    tags: ['FPGA', 'FFT', 'Real-time graphics'],
+    about: [
+      'A platformer you play with your voice: pitch sets how high you jump, loudness sets how fast you run. Fast-FFT voice analysis, real-time graphics generation and hardware/software game-control logic on an FPGA.',
+    ],
     summary: 'A platformer you play with your voice: pitch sets how high you jump, loudness sets how fast you run.',
     notes: {
       fpga: 'Fast-FFT voice analysis, real-time graphics generation and hardware/software game-control logic on an FPGA.',
