@@ -10,6 +10,10 @@ const links = list => {
 };
 // a picture: fitted to the card, loaded when it comes into view; pressing it opens the full picture in a new tab
 const figure = f => (f ? `<figure class="fig"><a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.w}" height="${f.h}" loading="lazy" decoding="async"></a><figcaption>${esc(f.cap)}</figcaption></figure>` : '');
+// a project's labels; its figures as a strip; and a sentence with the figures to notice set in bold ({4.15 mW} in the text)
+const tags = p => `<ul class="tags">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+const facts = p => (p.facts?.length ? `<ul class="facts">${p.facts.map(([l, v]) => `<li><span class="mono">${esc(l)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : '');
+const marked = t => esc(t).replace(/\{([^{}]+)\}/g, '<b class="n">$1</b>');
 const kickNum = st => (st.n == null ? `BRANCH OFF ${stageLabel(st.from).slice(0, 2)}` : `STAGE ${String(st.n).padStart(2, '0')} / 07`);
 // the next stop this chip makes after `stageId`, in flow order
 const nextFor = (pid, stageId) => { const s = stagesOfProject(pid); const i = s.indexOf(stageId); return i >= 0 ? s[i + 1] ?? null : null; };
@@ -35,10 +39,12 @@ function stageHtml(id) {
 
 function projectHtml(id) {
   const p = PROJECTS[id];
-  // the summary is said once at the top; each stop shows its own note where it has one
+  // the top of the card is the project's summary: its labels, what it is and what came of it, and its figures in a strip;
+  // each stop below shows its own note where it has one
   const stop = s => `<li data-stage-note="${s}" style="--c:${stageById(s).color}"><button type="button" data-go="${s}"><i></i>${esc(stageLabel(s))}</button>${p.notes[s] ? `<p class="note">${esc(p.notes[s])}</p>` : ''}${figure(p.figs?.[s])}</li>`;
   return `<div class="kick mono"><span>${p.kind === 'tool' ? 'TOOL' : 'CHIP'} · ${esc(spanLabel(id))}</span><i class="sw" style="--c:${p.color}"></i></div>
-    <h2>${esc(p.name)}</h2><p class="q">${esc(p.where)}</p><p class="lay" style="--accent:${p.color}">${esc(p.summary)}</p>
+    <div class="pj" style="--c:${p.color}"><h2>${esc(p.name)}</h2><p class="q">${esc(p.where)}</p>${tags(p)}
+      <div class="body">${p.about.map(t => `<p>${marked(t)}</p>`).join('')}</div>${facts(p)}</div>
     <div class="sec mono"><span>STAGE BY STAGE</span><span>${stagesOfProject(id).length}</span></div>
     <ol class="stops">${stagesOfProject(id).map(stop).join('')}</ol>${links(p.links)}
     <div class="pn"><button type="button" data-nav="projects">← All projects</button></div>`;

@@ -352,3 +352,32 @@ test('the first screen says what he works on, and names the three featured chips
   // they come before the buttons: what he built, then the ways in
   assert.ok(intro.indexOf('class="feat"') < intro.indexOf('class="actions"'));
 });
+
+test('every project card opens with a summary: labels, a paragraph or two with its figures marked, and a strip of figures, none of them new', () => {
+  const WORDS = { zero: '0', two: '2', eight: '8' };
+  const nums = t => t.match(/\d+(?:\.\d+)?/g) ?? [];
+  for (const [id, p] of Object.entries(PROJECTS)) {
+    // what the project already says of itself: its summary and its notes at each stop
+    const src = [p.name, p.where, p.summary, ...Object.values(p.notes)].join(' ');
+    const have = new Set([...nums(src), ...Object.entries(WORDS).filter(([w]) => new RegExp(`\\b${w}\\b`, 'i').test(src)).map(([, d]) => d)]);
+    assert.ok(Array.isArray(p.tags) && p.tags.length >= 3 && p.tags.length <= 5, `${id}: three to five labels`);
+    for (const t of p.tags) assert.ok(t.length >= 2 && t.length <= 28, `${id}: label "${t}"`);
+    assert.equal(new Set(p.tags).size, p.tags.length, `${id}: a label twice`);
+    assert.ok(Array.isArray(p.about) && p.about.length >= 1 && p.about.length <= 2, `${id}: one or two paragraphs`);
+    for (const t of p.about) {
+      assert.ok(t.length >= 80 && t.length <= 460 && /\.$/.test(t), `${id}: paragraph "${t.slice(0, 40)}…"`);
+      assert.doesNotMatch(t.replace(/\{[^{}]+\}/g, ''), /[{}]/, `${id}: an unclosed mark`);
+      // a marked figure is one the project's own text states, in the same words
+      for (const [, f] of t.matchAll(/\{([^{}]+)\}/g)) assert.ok(src.includes(f), `${id}: "${f}" is not in its notes`);
+    }
+    const facts = p.facts ?? [];
+    assert.ok(facts.length === 0 || (facts.length >= 3 && facts.length <= 5), `${id}: no strip, or three to five figures`);
+    for (const [l, v] of facts) { assert.ok(l.length <= 20 && v.length <= 30, `${id}: ${l}`); assert.doesNotMatch(l + v, /[{}]/); }
+    assert.equal(new Set(facts.map(f => f[0])).size, facts.length, `${id}: a heading twice`);
+    // and no number anywhere in the summary that its notes do not hold
+    for (const t of [...p.tags, ...p.about, ...facts.flat()]) for (const n of nums(t)) assert.ok(have.has(n), `${id}: ${n} in "${t.slice(0, 50)}" is not in its notes`);
+  }
+  // a figure that is not silicon says so in its heading
+  assert.match(PROJECTS.gcn.facts.find(f => f[1] === '23.9 mW')[0], /POST-LAYOUT/);
+  for (const v of ['0.31 mm²', '54 mW']) assert.match(PROJECTS.attn.facts.find(f => f[1] === v)[0], /POST-ROUTE/);
+});

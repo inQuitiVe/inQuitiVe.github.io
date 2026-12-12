@@ -141,6 +141,27 @@ ul.chips .bar { align-self: stretch; border-radius: 2px; background: var(--c); }
 .card .fig img { display: block; width: auto; height: auto; max-width: 100%; max-height: 240px; margin: 0 auto; }
 .card .fig figcaption { margin-top: 5px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
 ol.stops .fig { margin-left: 16px; }
+/* a project's summary, at the top of its card: labels, a paragraph or two with the figures in bold, and a strip of its figures
+   like a line of a datasheet. The labels and the strip stand on the project's colour greyed into the paper. */
+.card .pj { margin: 0 0 22px; }
+.card .pj .q { margin: 0 0 12px; }
+.card .pj ul.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.card .pj ul.tags > li { padding: 3px 10px; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; border-radius: 6px; background: color-mix(in oklab, var(--c) 15%, #ece6db); }
+.card .pj .body p { margin: 0; font-size: 14px; line-height: 1.7; }
+.card .pj .body p + p { margin-top: 8px; }
+.card .pj b.n { font-weight: 600; white-space: nowrap; }
+.card .pj .facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 16px 0 0; overflow: hidden; border-radius: var(--radius-s); background: color-mix(in oklab, var(--c) 11%, #ece6db); }
+.card .pj .facts li { min-width: 0; padding: 10px 12px 11px; border-left: 1px solid rgba(34, 38, 42, 0.09); }
+.card .pj .facts li:first-child { border-left: 0; }
+.card .pj .facts span { display: block; font-size: 9.5px; letter-spacing: 0.1em; color: var(--muted); }
+.card .pj .facts b { display: block; margin-top: 3px; font-size: 14.5px; font-weight: 600; }
+/* in a narrow card, and in the phone's drawer, the strip is set two to a row */
+@media (max-width: 1359px) {
+  .card .pj .facts { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); grid-auto-columns: auto; }
+  .card .pj .facts li { border-left: 0; }
+  .card .pj .facts li:nth-child(even) { border-left: 1px solid rgba(34, 38, 42, 0.09); }
+  .card .pj .facts li:nth-child(n+3) { border-top: 1px solid rgba(34, 38, 42, 0.09); }
+}
 /* Eric's photo on About: beside the name, the text running round it */
 .card .me { float: right; width: 42%; max-width: 168px; height: auto; margin: 10px 0 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--line); }
 .card .me ~ .sec { clear: both; }
