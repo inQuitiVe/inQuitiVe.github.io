@@ -7,9 +7,9 @@ const WALK = { timeout: 30000 };
 test('résumé is one click from the landing screen', async ({ page }) => {
   await open(page); const a = page.locator('a#resume'); await expect(a).toBeVisible();
   await expect(a).toHaveAttribute('href', 'assets/resume.pdf'); });
-test('start the walk opens Architecture', async ({ page }) => {
+test('start the walk opens the introduction', async ({ page }) => {
   await open(page); await page.click('#intro >> text=Start the walk');
-  await expect(page.locator('#card h2')).toHaveText('Architecture', WALK); });
+  await expect(page.locator('#card h2')).toHaveText('Eric Chiu', WALK); });
 test('no horizontal overflow at 375 px and card is a bottom drawer', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 }); await open(page, '#syn');
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -59,11 +59,11 @@ for (const [w, h] of [[768, 1024], [375, 812]]) {
 }
 test('keyboard on the landing card hands focus to the stage card', async ({ page }) => {   // review11 I4
   await open(page); await page.focus('#intro [data-act="start"]'); await page.keyboard.press('Enter');
-  await expect(page.locator('#card h2')).toHaveText('Architecture', WALK);
+  await expect(page.locator('#card h2')).toHaveText('Eric Chiu', WALK);
   expect(await page.evaluate(() => !!document.activeElement.closest('#card'))).toBe(true);
   await page.keyboard.press('ArrowDown');
   await page.waitForFunction(() => !__chipflow.state().travelling);
-  expect(await page.evaluate(() => __chipflow.state().stageId)).toBe('arch'); });
+  expect(await page.evaluate(() => __chipflow.state().stageId)).toBe('start'); });
 test('a landscape phone keeps the die a usable size with the drawer open', async ({ page }) => {   // review11 I5
   desktopOnly();
   await page.setViewportSize({ width: 667, height: 375 }); await open(page, '#projects'); await page.waitForTimeout(800);
@@ -83,10 +83,10 @@ test('the landing buttons work before the 3D view has loaded', async ({ page }) 
   await page.route('**/src/main.js', async r => { await held; await r.continue(); });
   await page.goto('/?test=1', { waitUntil: 'commit' });              // the page never finishes loading while the script is held
   await page.click('#intro >> text=Start the walk');                 // nothing but the page's own HTML is there yet
-  expect(new URL(page.url()).hash).toBe('#arch');
+  expect(new URL(page.url()).hash).toBe('#start');
   release();
   await page.waitForFunction(() => window.__chipflow); await page.evaluate(() => window.__chipflow.ready);
-  await expect(page.locator('#card h2')).toHaveText('Architecture', WALK);
+  await expect(page.locator('#card h2')).toHaveText('Eric Chiu', WALK);
   await expect(page.locator('#intro')).toBeHidden();
 });
 test('Browse projects on the landing card is a link to the projects list', async ({ page }) => {

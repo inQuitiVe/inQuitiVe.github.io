@@ -281,7 +281,7 @@ function pickStation(ray) {
 }
 
 const intro = createIntro(document.getElementById('intro'), {
-  onStart: () => navigate({ view: 'stage', id: 'arch' }),
+  onStart: () => navigate({ view: 'stage', id: 'start' }),
   onBrowse: () => navigate({ view: 'projects' }),
   onOpen: id => navigate({ view: 'project', id }),
 });
