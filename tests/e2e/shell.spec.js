@@ -111,7 +111,7 @@ test('an error while the 3D view starts up points to the text version', async ({
 // ten seconds on the first screen: what he works on, and three chips with their figures, each one press from its card
 test('the first screen names what he works on and three chips, clear of the bar above and the flow below', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#intro .keys li')).toHaveText(['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications']);
+  await expect(page.locator('#intro .keys li')).toHaveText(['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs']);
   const rows = page.locator('#intro .feat a');
   await expect(rows.locator('b')).toHaveText(['EEG / BCI biochip', 'Sparse GCN accelerator', 'Dual-core attention accelerator']);
   await expect(rows.nth(0)).toContainText('TSMC 90 nm silicon · 4.15 mW · 95.83% accuracy · IEEE BioCAS 2026');

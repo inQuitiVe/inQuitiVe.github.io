@@ -265,15 +265,15 @@ export const PROJECTS = {
   packet: {
     name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE77B0',
     lane: ['rtl'], fpga: false,
-    tags: ['10G-PON gateway SoC', 'Lossless Ethernet', 'Flow control', 'Taped out'],
+    tags: ['50G-PON gateway SoC', 'Lossless Ethernet', 'Flow control', 'C++ HLS', 'Taped out'],
     about: [
-      'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 10G-PON gateway SoC: the admission module sits in the {850 MHz} traffic manager of a gateway–switch convergence IP, alongside 270/540 MHz packet-processing domains.',
-      'IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, built on buffer watermarks and headroom. Taken through lint, CDC and synthesis.',
+      'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 50G-PON gateway SoC: the ingress admission spec for its {850 MHz} traffic manager, co-designed, with the counters behind its nested watermarks redesigned and a control-packet backfill tier added.',
+      'IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet. He ported the block on his own to C++ HLS for maintainability, and took the generated RTL through lint, CDC and synthesis.',
     ],
-    facts: [['SOC', '10G-PON gateway'], ['CLOCK', '850 MHz'], ['IEEE', '802.3x · 802.1Qbb · 802.1Qau']],
-    summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 10G-PON gateway SoC.',
+    facts: [['SOC', '50G-PON gateway'], ['CLOCK', '850 MHz'], ['IEEE', '802.3x · 802.1Qbb · 802.1Qau']],
+    summary: 'The block in a network gateway chip that decides which packets get in, and when. Part of a taped-out 50G-PON gateway SoC.',
     notes: {
-      rtl: 'RTL of the admission module in the 850 MHz traffic manager of a gateway–switch convergence IP, alongside 270/540 MHz packet-processing domains. IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet, built on buffer watermarks and headroom; meets throughput and packet-loss targets across product generations. Taken through lint, CDC and synthesis.',
+      rtl: 'The ingress admission spec for the 850 MHz traffic manager, co-designed: the counters behind its nested watermarks redesigned and a control-packet backfill tier added. IEEE 802.3x PAUSE, 802.1Qbb priority-based flow control and 802.1Qau congestion notification for lossless Ethernet. He ported the block, flow control included, on his own to C++ HLS for maintainability, and took the generated RTL through lint, CDC and synthesis.',
     },
     links: [],
   },
@@ -281,15 +281,15 @@ export const PROJECTS = {
   triopt: {
     name: 'TriOpt', where: 'Qualcomm · 2026', color: '#AE5430', kind: 'tool',
     lane: ['arch'], fpga: false, auto: true, side: 'left',
-    tags: ['AI accelerator', 'Lowering + scheduling', 'Design-space exploration', 'Cost model'],
+    tags: ['Modem AI accelerator', 'Design-space exploration', 'DMA/compute overlap', 'Cycle model'],
     about: [
-      'A hardware-aware lowering and scheduling framework for Qualcomm’s AI accelerator, with its own design-space explorer and visualizer. Operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together, scored by an O(1) analytical cost model that is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks.',
-      'In the production firmware flow: {−40%} execution cycles and {−30%} energy on a large attention-projection case study.',
+      'A cross-layer design-space exploration framework for Qualcomm’s Modem AI accelerator. Tiling, DMA/compute overlap and residency, and per-core TCM mapping are optimized together, scored by an O(1) closed-form cycle model that is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks.',
+      'In the production firmware flow: {−40%} cycles and {−30%} modeled energy against production code on an attention-projection case. Its overlap visualizer lets designers weigh features such as memory swizzling before RTL.',
     ],
-    facts: [['EXECUTION CYCLES', '−40%'], ['ENERGY', '−30%'], ['COST MODEL', 'O(1), analytical']],
-    summary: 'A hardware-aware lowering and scheduling framework for Qualcomm’s AI accelerator, with its own design-space explorer and visualizer. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.',
+    facts: [['CYCLES', '−40%'], ['MODELED ENERGY', '−30%'], ['CYCLE MODEL', 'O(1), closed-form']],
+    summary: 'A cross-layer design-space exploration framework for Qualcomm’s Modem AI accelerator. In the production firmware flow: −40% cycles and −30% modeled energy against production code on an attention-projection case.',
     notes: {
-      arch: 'Hardware-aware lowering and scheduling for Qualcomm’s AI accelerator: operator decomposition, DMA scheduling, memory residency and TCM mapping are optimized together. Its O(1) analytical cost model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% execution cycles and −30% energy on a large attention-projection case study.',
+      arch: 'A cross-layer design-space exploration framework for Qualcomm’s Modem AI accelerator: tiling, DMA/compute overlap and residency, and per-core TCM mapping are optimized together. Its O(1) closed-form cycle model is orders of magnitude faster than the production simulator and matches its cycle counts on selected benchmarks. In the production firmware flow: −40% cycles and −30% modeled energy against production code on an attention-projection case. Its overlap visualizer lets designers weigh features such as memory swizzling before RTL.',
       auto: 'The design-space explorer for TriOpt’s three-layer optimization: hierarchical search and balanced-tile optimization with configurable design knobs and pluggable heuristics. Multi-fidelity optimization settles the trade-off between the fidelity of its several estimators and their evaluation time. A visualizer draws the input pattern and the knob choices made for it.',
     },
     links: [],
@@ -369,7 +369,7 @@ export const TOOLS = {
     { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: the tool picks the optimized Fast-FIR equations and derives synthesizable parameters and coefficients from the input–output spec. >90% less development time, −25% area, −35% power vs. the original IP.', links: [{ label: 'FIR architecture study, NTU (slides, PDF)', href: 'assets/docs/fir-architecture-slides.pdf' }] },
   ],
   bist: [
-    { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A parameterized self-test wrapper for TCAMs, the lookup memories inside network chips. One design covers many memory sizes and parallelism settings: it shares one pattern generator across differently shaped macros and uses repipelining and logic sharing, for about 80% less BIST logic area.', links: [] },
+    { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A self-test wrapper for TCAMs, the lookup memories inside network chips, re-architected from a vendor design into 2–3K lines of parameterized RTL (from 10K+). A few parameters set how many TCAMs, of up to two shapes, share one test engine, instead of hand edits for every TCAM size; with registers repipelined onto narrower signals, one engine for eight TCAMs cut BIST area by 80%.', links: [] },
   ],
   pnr: [
     { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware 2/4-bit flip-flop clustering in an end-to-end OpenROAD flow, evaluated on seven designs: 66.5% clustering, 51.5% fewer clock sinks, 37.9% fewer CTS buffers, and TNS better on all seven, by up to 84%, with logical equivalence preserved.', links: [{ label: 'Report (PDF)', href: 'assets/docs/mbff-report.pdf' }] },
@@ -391,8 +391,8 @@ export const FEATURED = [
 export const PERSON = {
   name: 'Eric Chiu',
   role: 'Hardware engineer · architecture → tape-out',
-  // the first screen's line of what he works on; the tape-out count is the summary's own, the publication count the list's below
-  keywords: ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications'],
+  // the first screen's line of what he works on; the tape-out count is the summary's own (Eric, 2026-12-12: no publication count)
+  keywords: ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs'],
   // the 2026-12-09 one-page résumé's summary, the PDF the site links (Eric, 2026-12-10)
   summary: 'Digital IC design engineer with 1 year of full-time ASIC experience at MediaTek Group and a Qualcomm Modem AI Hardware internship, focused on area/power-efficient, PPA-driven RTL design and microarchitecture for networking and AI accelerator SoCs, from RTL through synthesis, P&R, sign-off, and silicon validation. Achieved 2 ASIC tape-outs.',
   education: [

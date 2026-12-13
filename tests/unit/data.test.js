@@ -80,8 +80,12 @@ test('TriOpt and Trails are tool projects on the left of the road, each telling 
   const { triopt, trails } = PROJECTS;
   for (const p of [triopt, trails]) { assert.equal(p.kind, 'tool'); assert.equal(p.side, 'left'); assert.deepEqual(Object.keys(p.notes), ['arch', 'auto']); assert.ok(p.summary.length > 40); }
   assert.equal(triopt.name, 'TriOpt'); assert.equal(triopt.where, 'Qualcomm · 2026');
-  assert.match(triopt.notes.arch, /operator decomposition, DMA scheduling, memory residency and TCM mapping/);
-  assert.match(triopt.notes.arch, /−40% execution cycles and −30% energy/);
+  // the 2026-12-12 résumé: a cross-layer DSE framework for the Modem AI accelerator; energy is modeled, and set against production code
+  assert.match(triopt.notes.arch, /cross-layer design-space exploration framework for Qualcomm’s Modem AI accelerator/);
+  assert.match(triopt.notes.arch, /tiling, DMA\/compute overlap and residency, and per-core TCM mapping/);
+  assert.match(triopt.notes.arch, /O\(1\) closed-form cycle model/);
+  assert.match(triopt.notes.arch, /−40% cycles and −30% modeled energy against production code/);
+  assert.match(triopt.notes.arch, /memory swizzling before RTL/);
   assert.match(triopt.notes.auto, /three-layer optimization/);
   assert.match(triopt.notes.auto, /design knobs/);
   assert.match(triopt.notes.auto, /[Mm]ulti-fidelity optimization.*fidelity.*evaluation time/);
@@ -220,12 +224,12 @@ test('six publications, each with a title, a venue and its authors', () => {
 
 test('numbers the résumé dropped or changed are not on the site', () => {
   const s = JSON.stringify({ PROJECTS, TOOLS, PERSON });
-  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area|70% fewer/);
+  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area|70% fewer|10G-PON|270\/540|headroom|product generations|6 publications/);
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
-  assert.match(PROJECTS.triopt.notes.arch, /−40% execution cycles and −30% energy/);
+  assert.match(PROJECTS.triopt.notes.arch, /−40% cycles and −30% modeled energy/);
   assert.match(PROJECTS.trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
   assert.match(PROJECTS.trails.notes.arch, /within 9%/);
-  assert.match(tool('TCAM BIST wrapper'), /80% less BIST logic area/);
+  assert.match(tool('TCAM BIST wrapper'), /cut BIST area by 80%/);
   // 80.5% was the résumé's TNS figure; the report linked beside it shows that is one design (ibex_v1), so the card gives the range's top instead
   assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
   assert.equal(PROJECTS.mips.name, '5-stage pipelined MIPS CPU');
@@ -261,10 +265,11 @@ test('project notes carry the résumé\'s later details', () => {
   assert.equal(PROJECTS.bci.notes.fpga, 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.');
   assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
   assert.match(PROJECTS.dpsa.notes.rtl, /activation, weight and partial-sum registers.*FPGA dynamic power by up to 88%/);
-  assert.match(PROJECTS.packet.notes.rtl, /850 MHz traffic manager.*270\/540 MHz/);
-  assert.match(PROJECTS.packet.notes.rtl, /buffer watermarks and headroom/);
-  assert.match(PROJECTS.packet.notes.rtl, /lint, CDC and synthesis/);
-  assert.match(tool('TCAM BIST wrapper'), /one pattern generator.*repipelining and logic sharing.*80% less BIST logic area/);
+  // the 2026-12-12 résumé: a 50G-PON SoC; he co-designed the admission spec and ported the block to C++ HLS
+  assert.match(PROJECTS.packet.summary, /taped-out 50G-PON gateway SoC/);
+  assert.match(PROJECTS.packet.notes.rtl, /850 MHz traffic manager.*nested watermarks.*control-packet backfill tier/);
+  assert.match(PROJECTS.packet.notes.rtl, /C\+\+ HLS.*generated RTL through lint, CDC and synthesis/);
+  assert.match(tool('TCAM BIST wrapper'), /2–3K lines of parameterized RTL.*10K\+.*one test engine.*eight TCAMs.*cut BIST area by 80%/);
 });
 
 // Eric, 2026-12-08: memory selection and the MBIST generator are one project, with RTL of its own.
@@ -342,11 +347,11 @@ test('the first screen says what he works on, and names the three featured chips
   const { readFileSync } = await import('node:fs');
   const html = readFileSync('site/index.html', 'utf8');
   const intro = html.slice(html.indexOf('<section id="intro"'), html.indexOf('</section>', html.indexOf('<section id="intro"')));
-  assert.deepEqual(PERSON.keywords, ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs', '6 publications']);
+  // Eric, 2026-12-12: no publication count on the first screen
+  assert.deepEqual(PERSON.keywords, ['AI accelerators', 'RTL', 'Verification', 'Physical design', '2 ASIC tape-outs']);
   assert.deepEqual([...intro.matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]), PERSON.keywords);
-  // the tape-out count is the summary's own; the publication count is the About list's (Eric, 2026-12-10: keep the tag)
+  // the tape-out count is the summary's own
   assert.match(PERSON.summary, /2 ASIC tape-outs/);
-  assert.equal(PERSON.keywords.at(-1), `${PERSON.publications.length} publications`);
   const rows = [...intro.matchAll(/<li style="--c:(#[0-9A-Fa-f]{6})"><a data-act="open" data-id="([a-z-]+)" href="#p=([a-z-]+)"><b>([^<]+)<\/b><span>([^<]+)<\/span><\/a><\/li>/g)];
   assert.deepEqual(rows.map(m => [m[1], m[2], m[3], m[4], m[5]]), FEATURED.map(f => [PROJECTS[f.id].color, f.id, f.id, PROJECTS[f.id].name, f.fact]));
   // they come before the buttons: what he built, then the ways in
