@@ -1,14 +1,17 @@
 // The protagonist: a cartoon sea lion modelled on a soft toy: a dark slate plush coat all over, an upright
 // egg-shaped body with no neck to speak of, big round white eyes with large black pupils set wide on the head,
 // small round ears, a wide snout with a shiny black nose, and a pale tongue hanging out at one side.
-// The design’s current form floats above the head in a thought bubble.
+// A gull rides on top of its head, as gulls do on sea lions hauled out on a pier.
+// The design’s current form floats above them both in a thought bubble.
 import { THREE, P, mat, fuse } from './kit.js';
 import { thoughtTexture } from './textures.js';
 import { BUBBLE } from '../lib/bubble.js';
+import { buildGull, GULL_TALL } from './gull.js';
 
 const C = { coat: 0x4b5561, belly: 0x596571, flipper: 0x424b56, nose: 0x15171a, tongue: 0xdcc6e8, mouth: 0x2f363e };
 const GLOW = 0.3;                    // a little of its own light keeps the coat readable on the shaded side
 const SCALE = 1.3, HEAD_Y = 1.6, HEAD_Z = 0.3, HEAD_R = 0.6;
+const GULL = { scale: 1.0, y: 0.55, z: 0.1, yaw: -0.6, tall: GULL_TALL };   // its size, where it stands on the head, and which way it faces
 const FACE_CAMERA = -0.3;            // standing still, the sea lion turns towards the camera, a little into the light
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const sleek = c => mat(c, { roughness: 0.9, emissive: c, emissiveIntensity: GLOW });   // plush: matt, no shine
@@ -90,11 +93,15 @@ export function createPerson() {
   const { head, eyes } = buildHead();
   head.position.set(0, HEAD_Y, HEAD_Z); head.rotation.x = -0.2;   // nose up a little, towards the raised camera
   upper.add(head);
+  // the gull stands on the crown of the head and rides its every tilt; it is set upright against the head's own lean
+  const { gull, gullHead, wings } = buildGull();
+  gull.scale.setScalar(GULL.scale); gull.position.set(0, GULL.y, GULL.z); gull.rotation.set(0.2, GULL.yaw, 0);
+  head.add(gull);
   model.traverse(m => { if (m.isMesh) m.castShadow = !m.material.transparent && !m.userData.noShadow; });
 
-  // the design's current form floats just above the head, always upright and facing the camera; kept small and
-  // low so it never covers the station's demo behind the walker
-  const top = (HEAD_Y + HEAD_R) * SCALE + 0.12;
+  // the design's current form floats just above the gull on the head, always upright and facing the camera; kept
+  // small and low so it never covers the station's demo behind the walker
+  const top = (HEAD_Y + GULL.y + GULL.tall * GULL.scale) * SCALE - 0.2;   // the small bubbles come down behind the gull's head
   // it is a thought bubble: the cloud and its small bubbles are in the picture, the rest of the picture is clear. The
   // clear part is cut away rather than blended, so the bubble is drawn with the solid things and never sorts against
   // the see-through lanes
@@ -104,7 +111,9 @@ export function createPerson() {
   // nothing is carried yet: no thought, so no bubble is drawn at all
   sprite.visible = false;
 
-  let phase = 0, artifact = null, heading = 0, yaw = null, still = 0, clock = 0;
+  let phase = 0, artifact = null, heading = 0, yaw = null, still = 0, clock = 0, going = 0, lift = 0;
+  // where the gull looks while the sea lion stands: [turn, tilt] of its head, a new one every couple of seconds
+  const LOOKS = [[0.9, 0.1], [-0.5, -0.2], [0.3, 0.25], [1.2, -0.1], [-0.2, 0]];
   const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k; // the short way round
   return {
     group: root,
@@ -136,6 +145,16 @@ export function createPerson() {
       if (!moving) head.rotation.z = Math.sin(clock * 0.9) * 0.07 * Math.min(1, still);   // a slow, curious tilt of the head
       const blink = clock % 3.4 < 0.11;
       for (const e of eyes) e.scale.y = blink ? 0.1 : 1;
+      // the gull: as the sea lion sets off it throws its wings open to keep its footing, then rides with them half
+      // out, looking the way they are going; standing, it folds them and looks about in quick turns, as birds do
+      going = moving ? going + dt : 0;
+      lift += ((moving ? 1 : 0) - lift) * (1 - Math.exp(-dt * 9));
+      const start = Math.exp(-going * 2.2), open = lift * (0.22 + 0.75 * start + Math.sin(clock * 26) * 0.3 * start + Math.sin(phase) * 0.05);
+      wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * open; });
+      const [lookY, lookZ] = moving ? [-GULL.yaw, 0] : LOOKS[Math.floor(clock / 1.9) % LOOKS.length];
+      const k = 1 - Math.exp(-dt * 14);
+      gullHead.rotation.y += (lookY - gullHead.rotation.y) * k; gullHead.rotation.z += (lookZ - gullHead.rotation.z) * k;
+      gull.position.y = GULL.y + (moving ? Math.abs(Math.cos(phase)) * 0.02 : 0);
     },
   };
 }
