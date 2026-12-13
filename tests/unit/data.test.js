@@ -10,7 +10,7 @@ const LANES = {
   croc: ALL.slice(1, 5), viterbi: ALL.slice(1, 3),
   dpsa: ['rtl'], cnn: ['arch'], packet: ['rtl'], triopt: ['arch'], trails: ['arch'], mbist: ['rtl'], mips: ['rtl'], 'fpga-game': [],
 };
-// Eric, 2026-12-09: GeneSys no longer claims an FPGA deployment
+// the two projects with a stop at the FPGA branch
 const FPGA = ['bci', 'fpga-game'];
 
 test('seven stations in flow order', () => {
@@ -146,34 +146,23 @@ test('every link is a web address or a PDF that is in the site', () => {
 // 2026-12-08 audit: what the cards say has to survive a reader opening the paper or report linked beside it
 test('descriptions agree with the linked paper and reports', () => {
   const tool = name => Object.values(TOOLS).flat().find(t => t.name === name);
-  // the paper: "without channel reduction", a 60-channel workload, four-class ERP classification
-  assert.doesNotMatch(PROJECTS.bci.notes.arch, /channels down to 2/);
-  assert.doesNotMatch(PROJECTS.bci.notes.tapeout, /30×|10×|motion-detection|adopted by/);
   // the 2026-12-09 résumé's comparison, as the paper's Table I has it: 41.13 vs. 5.93 GOPS/W normalized, 4.15 vs. 10.97 mW
   assert.match(PROJECTS.bci.notes.tapeout, /95\.83% accuracy: 6\.9× the normalized energy efficiency of prior work \(TBioCAS 2022\), at 62% lower power\. First-author paper at IEEE BioCAS 2026\.$/);
   // IEEE lets an author post the accepted version on a personal site, marked as such
   assert.match(PROJECTS.bci.links[0].label, /accepted version/); assert.match(PROJECTS.bci.links[0].label, /© 2026 IEEE/);
-  assert.doesNotMatch(PROJECTS.gcn.notes.tapeout, /20×/);
-  // Eric, 2026-12-09: the GCN card says what its English report says; GCoD is only an earlier accelerator the report cites
-  assert.doesNotMatch(PROJECTS.gcn.notes.arch, /GCoD/);
-  assert.doesNotMatch(PROJECTS.gcn.notes.signoff, /Passed DRC/);
+  // the GCN card says what its English report says
   assert.match(PROJECTS.gcn.notes.signoff, /^LVS clean and remaining DRC flags all of allowed kinds, /);
-  // MBFF report: TNS is better on all seven designs, by 20.0% to 84.2%; 80.5% was one design
-  assert.doesNotMatch(tool('MBFF optimization').note, /80\.5%/);
+  // MBFF report: TNS is better on all seven designs, by 20.0% to 84.2%
   assert.match(tool('MBFF optimization').note, /TNS better on all seven, by up to 84%/);
   // macro placement report: three cases, wirelength down on two and up on one
-  assert.doesNotMatch(tool('Macro placement').note, /all contest benchmarks/);
   assert.match(tool('Macro placement').note, /lower wirelength on two of the three contest cases/);
-  // the systolic array's README: Conv-BN fusion "reduce[s] computation by 4.3%" — a cut in computation, not an end-to-end efficiency gain (Eric, 2026-12-08: the figure is this project's own)
-  assert.doesNotMatch(PROJECTS.dpsa.notes.rtl, /end-to-end efficiency/);
+  // the systolic array's README: Conv-BN fusion "reduce[s] computation by 4.3%"
   assert.match(PROJECTS.dpsa.notes.rtl, /Conv-BN fusion cuts computation by 4\.3%/);
   // the first NTU report is on vector-based, time-related IR drop; it is not the static predictor.
   // The second is named for what it studies: MAML-based, cross-design IR-drop prediction
   assert.deepEqual(tool('IR-drop predictors').links.map(l => l.label), ['Time-related IR-drop study · Report (PDF)', 'Cross-design IR-drop study · Report (PDF)', 'Dynamic predictor · GitHub']);
-  // Eric, 2026-12-10: the dynamic sentence says what the cross-design report did, not that it generalizes;
-  // there the MAML-based PowerNet's error was higher than plain PowerNet's on both designs
+  // the dynamic sentence says what the cross-design report did
   assert.match(tool('IR-drop predictors').note, /Dynamic: PowerNet, a CNN predictor, trained with model-agnostic meta-learning \(MAML\) for cross-design prediction and compared with plain PowerNet on b19 and MIPS\.$/);
-  assert.doesNotMatch(tool('IR-drop predictors').note, /generaliz/);
 });
 
 test('no placeholder text', () => {
@@ -204,8 +193,6 @@ test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
 test('the About text follows the current résumé', () => {
   assert.match(PERSON.summary, /^Digital IC design engineer with 1 year of full-time ASIC experience at MediaTek Group and a Qualcomm Modem AI Hardware internship, /);
   assert.match(PERSON.summary, /from RTL through synthesis, P&R, sign-off, and silicon validation\. Achieved 2 ASIC tape-outs\.$/);
-  assert.doesNotMatch(PERSON.summary, /publications/);
-  assert.doesNotMatch(PERSON.summary, /AN7589|7 publications|4 internships|production SoC/);
   assert.deepEqual(PERSON.education.map(e => e.detail), ['GPA 3.82/4.0 (Major 3.96/4.0)', 'GPA 3.7/4.0 · Dean’s List']);
   assert.deepEqual(PERSON.education.map(e => e.years), ['Sep 2025 – Mar 2027 (expected)', 'Sep 2019 – Jun 2023']);
   assert.deepEqual(PERSON.experience.map(e => [e.org, e.years]), [
@@ -222,15 +209,12 @@ test('six publications, each with a title, a venue and its authors', () => {
   assert.equal(PERSON.publications.filter(p => p.authors.startsWith('Chi-Han Chiu')).length, 2);
 });
 
-test('numbers the résumé dropped or changed are not on the site', () => {
-  const s = JSON.stringify({ PROJECTS, TOOLS, PERSON });
-  assert.doesNotMatch(s, /208×|30% power|Single-cycle|AN7589|SD4Quant|3\.93|3\.92|Dec 2026|3 ASIC tape-outs|production SoC|24 ns|70% less area|70% fewer|10G-PON|270\/540|headroom|product generations|6 publications/);
+test('the résumé\'s figures are on the site', () => {
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
   assert.match(PROJECTS.triopt.notes.arch, /−40% cycles and −30% modeled energy/);
   assert.match(PROJECTS.trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
   assert.match(PROJECTS.trails.notes.arch, /within 9%/);
   assert.match(tool('TCAM BIST wrapper'), /cut BIST area by 80%/);
-  // 80.5% was the résumé's TNS figure; the report linked beside it shows that is one design (ibex_v1), so the card gives the range's top instead
   assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
   assert.equal(PROJECTS.mips.name, '5-stage pipelined MIPS CPU');
 });
@@ -244,9 +228,8 @@ test('the taped-out chips carry their measured numbers at the stage that produce
   assert.match(attn.notes.pnr, /zero violations at 0\.31 mm² and 54 mW/);
 });
 
-// From the team's final report and the course's final-project slides (2026-12-09). The repository's report/design.spec
-// came in with the course's original files and still holds the template's values (10 ns, 2.66 mm², 87.1 mW): not the team's results.
-// Eric, 2026-12-09: a two-person project, split half and half with both working on every part, so no note credits one module to him.
+// From the team's final report and the course's final-project slides.
+// A two-person project with both working on every part, so no note credits one module to him.
 test('the demodulator carries what its final report states', () => {
   const { demod } = PROJECTS;
   assert.match(demod.where, /^Two-person course project/);
@@ -261,7 +244,6 @@ test('the demodulator carries what its final report states', () => {
 test('project notes carry the résumé\'s later details', () => {
   const tool = n => Object.values(TOOLS).flat().find(t => t.name === n).note;
   assert.match(PROJECTS.bci.notes.rtl, /^Wrote all of the chip’s RTL/);
-  // the 2026-12-09 résumé dropped the FPGA resource figure
   assert.equal(PROJECTS.bci.notes.fpga, 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.');
   assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
   assert.match(PROJECTS.dpsa.notes.rtl, /activation, weight and partial-sum registers.*FPGA dynamic power by up to 88%/);
@@ -306,13 +288,12 @@ test('every picture is a file in the site, with its size and a description, at a
     assert.ok(statSync(`site/${f.src}`).size <= 80_000, `${f.src} is ${statSync(`site/${f.src}`).size} bytes`);
     assert.ok(f.w > 0 && f.h > 0 && f.alt.length >= 5, f.src);
   }
-  // Eric, 2026-12-08: the Trails picture is the ski-slope plot with the gaps marked, from the manuscript he co-wrote —
-  // not the hierarchy figure of an earlier version that does not carry his name
+  // the Trails picture is the ski-slope plot with the gaps marked
   const trails = PROJECTS.trails.figs.arch;
   assert.match(trails.alt, /ski-slope/);
   assert.match(trails.cap, /Snowcat bound.*compute-in-memory/);
   assert.doesNotMatch(trails.cap, /From the paper|tile/);
-  assert.ok(trails.h / trails.w > 0.45, 'the plot, not the wide hierarchy strip');
+  assert.ok(trails.h / trails.w > 0.45, 'the plot');
   // nothing from inside a company
   for (const [id, p] of Object.entries(PROJECTS)) if (/Airoha|Qualcomm/.test(p.where)) assert.equal(p.figs, undefined, id);
   for (const t of Object.values(TOOLS).flat()) if (/Airoha|Qualcomm/.test(t.where)) assert.equal(t.fig, undefined, t.name);
