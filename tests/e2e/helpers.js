@@ -7,14 +7,16 @@ export async function open(page, hash = '') {
   await page.waitForFunction(() => window.__chipflow);
   await page.evaluate(() => window.__chipflow.ready);
   await page.evaluate(() => window.__chipflow.setSpeed?.(8));
-  // Tests run on a software renderer, where the picture's resolution sets the frame time: at half resolution frames
-  // take about half as long, which keeps walks and demo timings inside their limits. Nothing here reads pixels.
+  // On a software renderer (CHIPFLOW_GL=swiftshader) the picture's resolution sets the frame time: at half resolution
+  // frames take about half as long, which keeps walks and demo timings inside their limits. Nothing here reads pixels.
   await page.evaluate(() => window.__chipflow.renderer?.setPixelRatio(0.5));
 }
 
-export async function expectLabelsInViewport(page, n) {
+// The picture is framed over the first frames after the page is ready, so the check is repeated until it holds
+export const expectLabelsInViewport = (page, n) => expect(() => labelsInViewport(page, n)).toPass({ timeout: 10000 });
+async function labelsInViewport(page, n) {
   const labels = page.locator('.lbl[data-stage]');
-  await expect(labels).toHaveCount(n);
+  await expect(labels).toHaveCount(n, { timeout: 1000 });
   const vp = page.viewportSize();
   const boxes = await labels.evaluateAll(els => els.map(e => {
     const r = e.getBoundingClientRect();
