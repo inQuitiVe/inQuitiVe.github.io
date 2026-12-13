@@ -1,15 +1,19 @@
-// ④ Synthesis: a cell library and a mapper. The RTL goes into the mapper on a sheet of paper; the mapper takes cells
-// from the library's shelves and sets them out, wired up, on the board at the far end: the netlist of lib/thought.js,
-// as the thought bubble draws it. Demo: the sheet goes in, six cells come off the shelves and down the belt one by
-// one, then the wires join them.
+// ④ Synthesis: a cell library and a mapper. The RTL goes into the mapper on a sheet of paper, and the board at the far
+// end shows what a synthesis tool does with it, in the tool's own three steps. Translate: the logic is drawn in gates
+// of no library, wired from the first (GENERIC in lib/thought.js). Optimise: the gate that builds p ^ q a second time
+// is struck out and its load taken to the first. Map: a cell from the library's shelves comes down the belt for each
+// gate that is left. What stands at the end is the netlist of lib/thought.js, as the thought bubble draws it.
 import { stageById } from '../../lib/content.js';
-import { NETLIST, SCHEMATIC, RTL_LINES } from '../../lib/thought.js';
+import { NETLIST, SCHEMATIC, GENERIC, GENERIC_SCHEMATIC, RTL_LINES } from '../../lib/thought.js';
 import { createDemo } from './demo.js';
-import { plot, fuse, tint, screen, signPlate, trim, traces, leads, fins, gold, put, seg, ease, PLOT_Y } from './parts.js';
+import { plot, fuse, tint, ownMat, screen, signPlate, trim, traces, leads, fins, gold, put, seg, ease, PLOT_Y } from './parts.js';
 
 const W = 9, D = 6;
 const SHELF = ['DFF', 'XOR2', 'OR2', 'AND2'];   // the library, bottom shelf first
 const PIC = { w: 420, h: 270 };                // the schematic's drawing units: the thought bubble's picture
+const GHOST = 0xb9b5ab;                        // a gate that is not yet any library's cell
+// when each step runs, as parts of the demonstration: the sheet goes in first and comes back last
+const STEP = { sheet: [0.02, 0.1], translate: [0.1, 0.4], optimise: [0.42, 0.6], map: 0.52, back: 0.92 };
 
 // A cell as a schematic draws it, cut from a slab w wide, h tall and d thick, inputs on the left: the parts of one,
 // all about the same origin.
@@ -133,31 +137,60 @@ export function build(kit) {
   ]));
   g.add(fuse(kit, still));
 
-  // its wires: every line of the schematic, and a dot where one branches off another
-  const T = 0.045, lines = [];
-  for (const { lines: runs, dots } of SCHEMATIC.wires) {
-    for (const pts of runs) for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = local(...pts[i - 1]), [bx, by] = local(...pts[i]);
-      lines.push(at(box(Math.abs(bx - ax) + T, Math.abs(by - ay) + T, 0.03, P.ink, 0), (ax + bx) / 2, (ay + by) / 2, 0.03));
-    }
-    for (const d of dots) lines.push(at(box(0.11, 0.11, 0.04, P.ink, 0), ...local(...d), 0.035));
-  }
-  const wires = fuse(kit, lines); wires.position.copy(B); wires.rotation.x = tilt; wires.castShadow = false; g.add(wires);
+  // its wires: every line of the two drawings, as bars of one instanced mesh. A line both drawings have is there
+  // from translation on; one only the first has goes when the logic is optimised, and one only the second has comes then.
+  const T = 0.045, bars = [];
+  const runs = S => S.wires.flatMap(w => w.lines.flatMap(l => l.slice(1).map((q, i) => [l[i], q])));
+  const dots = S => S.wires.flatMap(w => w.dots.map(d => [d, d]));
+  const tag = b => JSON.stringify(b), has = (list, b) => list.some(x => tag(x) === tag(b));
+  const first = [...runs(GENERIC_SCHEMATIC), ...dots(GENERIC_SCHEMATIC)], last = [...runs(SCHEMATIC), ...dots(SCHEMATIC)];
+  for (const b of first) bars.push({ a: local(...b[0]), b: local(...b[1]), dot: b[0] === b[1], when: has(last, b) ? 'both' : 'first' });
+  for (const b of last) if (!has(first, b)) bars.push({ a: local(...b[0]), b: local(...b[1]), dot: b[0] === b[1], when: 'last' });
+  const wires = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), kit.mat(P.ink), bars.length);
+  wires.position.copy(B); wires.rotation.x = tilt; wires.castShadow = false; g.add(wires);
+  const M = new THREE.Matrix4(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
+  // bar i from (x0, y0) to (x1, y1), at `thick` of its full thickness; 0 puts it away
+  const bar = (i, x0, y0, x1, y1, thick, dot) => {
+    const t = (dot ? 0.11 : T) * thick;
+    if (thick <= 0) S3.setScalar(1e-5); else S3.set(Math.abs(x1 - x0) + t, Math.abs(y1 - y0) + t, dot ? 0.04 : 0.03);
+    wires.setMatrixAt(i, M.compose(V.set((x0 + x1) / 2, (y0 + y1) / 2, dot ? 0.035 : 0.03), Q0, S3));
+  };
 
-  // the six cells of the netlist, in its order: off a shelf, into the mapper, down the belt, up onto the board
+  // the gates as they are first drawn, of no library: thin and grey, one where each cell will stand, and x3
+  const edge = [local(44, 0)[0], local(PIC.w, 0)[0]];   // the drawing is unrolled from its inputs to its outputs
+  const ghosts = GENERIC.cells.map(({ id, type }) => {
+    const sc = GENERIC_SCHEMATIC.cells[id], spare = !SCHEMATIC.cells[id];
+    const parts = cellParts(kit, type, sc.w * k, sc.h * k, 0.05, GHOST), m = spare ? kit.fuse(parts, ownMat(kit, GHOST)) : fuse(kit, parts);   // x3 changes colour
+    m.position.copy(onBoard(sc.x + sc.w / 2, sc.y + sc.h / 2, 0.045)); m.rotation.x = tilt; m.castShadow = false; g.add(m);
+    return { id, m, spare, x: local(sc.x, 0)[0] };
+  });
+  const grey = new THREE.Color(GHOST), struck = new THREE.Color(P.bad);
+
+  // the six cells of the netlist, in its order: off a shelf, into the mapper, down the belt, up onto its gate on the board
   const stock = Object.fromEntries(SHELF.map((t, i) => [t, new THREE.Vector3(rx + 0.5, shelfY(i) + 0.06 + ch / 2, rz + 0.3)]));
   const inlet = new THREE.Vector3(left, y0 + 1.9, mz), outlet = new THREE.Vector3(right + 0.3, beltTop + 0.08, lane.front), end = new THREE.Vector3(b1 - 0.35, beltTop + 0.08, lane.front);
-  const LEN = 0.3;
+  const LEN = 0.22;   // how long a cell is on its way, and 0.04 between one cell and the next: the last lands at 0.94
   const cells = NETLIST.cells.map(({ id, type }, j) => {
     const sc = SCHEMATIC.cells[id], m = fuse(kit, cellParts(kit, type, sc.w * k, sc.h * k, 0.14, A));
     g.add(m);
-    return { m, type, home: onBoard(sc.x + sc.w / 2, sc.y + sc.h / 2, 0.1), from: stock[type], a: 0.14 + 0.1 * j, placed: false };
+    return { id, m, type, home: onBoard(sc.x + sc.w / 2, sc.y + sc.h / 2, 0.1), from: stock[type], a: STEP.map + 0.04 * j, placed: false };
   });
 
+  let gates = 0, wired = false;
   const pose = u => {
-    if (u < 0.14) { sheet.visible = true; sheet.scale.setScalar(1); sheetAt(ease(seg(u, 0.02, 0.14))); }
-    else if (u < 0.9) sheet.visible = false;
-    else { const r = ease(seg(u, 0.9, 1)); sheet.visible = r > 0; sheet.scale.setScalar(Math.max(r, 0.001)); sheetAt(0); }
+    if (u < STEP.sheet[1]) { sheet.visible = true; sheet.scale.setScalar(1); sheetAt(ease(seg(u, ...STEP.sheet))); }
+    else if (u < STEP.back) sheet.visible = false;
+    else { const r = ease(seg(u, STEP.back, 1)); sheet.visible = r > 0; sheet.scale.setScalar(Math.max(r, 0.001)); sheetAt(0); }
+    // translate: the drawing comes from the left, lines growing and each gate standing up as the edge passes it
+    const f = edge[0] + (edge[1] - edge[0]) * seg(u, ...STEP.translate);
+    // optimise: x3 is marked, then goes, and its lines with it; then the line that takes its place comes down from n1
+    const o = seg(u, ...STEP.optimise), gone = ease(seg(o, 0.45, 0.8)), come = ease(seg(o, 0.65, 1));
+    bars.forEach(({ a, b, dot, when }, i) => {
+      if (when === 'last') return bar(i, a[0], a[1], a[0] + (b[0] - a[0]) * come, a[1] + (b[1] - a[1]) * come, come > 0 ? 1 : 0, dot);
+      const x0 = Math.min(a[0], b[0]), x1 = Math.min(Math.max(a[0], b[0]), f);
+      bar(i, x0, a[1], x1, b[1], f > x0 ? (when === 'first' ? 1 - gone : 1) : 0, dot);
+    });
+    wires.instanceMatrix.needsUpdate = true;
     for (const c of cells) {
       const t = (u - c.a) / LEN, m = c.m;
       c.placed = t >= 1;
@@ -167,11 +200,21 @@ export function build(kit) {
       else if (t < 0.75) { m.position.lerpVectors(outlet, end, seg(t, 0.4, 0.75)); m.rotation.x = flat; }
       else { const q = ease(seg(t, 0.75, 1)); m.position.lerpVectors(end, c.home, q); m.position.y += Math.sin(q * Math.PI) * 0.7; m.rotation.x = flat + (tilt - flat) * q; }
     }
-    wires.visible = u >= 0.96;
-    stripes.position.x = u >= 1 ? 0 : (seg(u, 0.2, 0.96) * 6 * PITCH) % PITCH;
+    gates = 0;
+    for (const gh of ghosts) {
+      const up = ease(seg(f, gh.x, gh.x + 0.3)) * (gh.spare ? 1 - gone : 1);
+      gh.m.visible = up > 0 && !cells.find(c => c.id === gh.id)?.placed;   // a cell stands on it once it is mapped
+      gh.m.scale.setScalar(Math.max(up, 0.001));
+      if (gh.spare) gh.m.material.color.lerpColors(grey, struck, seg(o, 0, 0.2));
+      if (gh.m.visible) gates++;
+    }
+    wired = u >= STEP.optimise[1];
+    stripes.position.x = u >= 1 ? 0 : (seg(u, STEP.map, 0.96) * 6 * PITCH) % PITCH;
   };
   const demo = createDemo(pose);
-  // what stands finished on the board: the tests compare it with the netlist
-  const state = () => ({ cells: cells.filter(c => c.placed).map(c => c.type), wired: wires.visible });
+  wires.computeBoundingSphere();   // of the finished drawing: the bars move, the board they are on does not
+  // what stands on the board: the cells that have been mapped (the tests compare them with the netlist), whether the
+  // wiring is the optimised netlist's yet, and how many gates still wait for a cell
+  const state = () => ({ cells: cells.filter(c => c.placed).map(c => c.type), wired, gates });
   return { group: g, height: y0 + 4.5, playDemo: demo.playDemo, update: demo.update, reset: demo.reset, state };
 }

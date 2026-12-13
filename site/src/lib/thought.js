@@ -105,6 +105,32 @@ export const SCHEMATIC = {
     { net: 'cout', lines: [[[360, 218], [410, 218]]], dots: [] },
   ],
 };
+// --- the same bit before it is optimised (Synthesis shows the three steps a tool takes: translate, optimise, map).
+// Translated as it stands, the sum and the carry are each worked out on their own from p, q and cin:
+// sum = p ^ q ^ cin, cout = p & q | (p ^ q) & cin. So p ^ q is built twice, in gates that are not yet any library's.
+// Optimising shares it: the second one, x3, goes and a2 takes n1 instead. What is left is NETLIST, gate for gate,
+// and mapping gives each gate a cell of the library.
+export const GENERIC = {
+  ...NETLIST,
+  cells: [
+    ...NETLIST.cells.map(c => (c.id === 'a2' ? { ...c, pins: { ...c.pins, A: 'n2' } } : c)),
+    { id: 'x3', type: 'XOR2', pins: { A: 'p', B: 'q', Y: 'n2' } },
+  ],
+};
+// its drawing: SCHEMATIC with x3 in the gap under x1, a line to it from p and from q, and its output taken to a2
+const also = (net, lines, dots) => { const w = SCHEMATIC.wires.find(w => w.net === net); return { net, lines: [...w.lines, ...lines], dots: [...w.dots, ...dots] }; };
+export const GENERIC_SCHEMATIC = {
+  cells: { ...SCHEMATIC.cells, x3: gate('XOR2', 116, 174) },
+  ports: SCHEMATIC.ports,
+  wires: [
+    ...SCHEMATIC.wires.filter(w => !['p', 'q', 'n1'].includes(w.net)),
+    also('p', [[[80, 164], [116, 164]]], [[80, 164]]),
+    also('q', [[[96, 184], [116, 184]]], [[96, 184]]),
+    { net: 'n1', lines: [[[160, 94], [206, 94]]], dots: [] },   // to x2 only: no branch down to a2 yet
+    { net: 'n2', lines: [[[160, 174], [168, 174], [168, 160], [206, 160]]], dots: [] },
+  ],
+};
+
 // What is wrong with a gate drawing, as sentences; none if it draws the netlist and nothing else. Every end of a line
 // is on a pin or port of its own net or on another line of it (with a dot); every pin and port is reached; lines of
 // two nets may cross but never touch; no line runs through a gate.

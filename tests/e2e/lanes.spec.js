@@ -99,7 +99,7 @@ test('what the walker carries floats in a thought bubble: a cloud, not a rectang
   await open(page, '#rtl');
   await page.evaluate(() => __chipflow.renderer.setPixelRatio(1));
   await expect.poll(() => page.evaluate(() => __chipflow.state().artifact)).toBe('rtl');
-  await expect.poll(() => page.evaluate(() => !!__chipflow.sign())).toBe(true);   // on a phone it waits for the building's demonstration
+  await expect.poll(() => page.evaluate(() => !!__chipflow.sign())).toBe(true);   // it waits for the building's demonstration
   await page.evaluate(() => __chipflow.setSpeed(0));   // nothing moves between the two pictures
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => __chipflow.sign());
@@ -141,18 +141,17 @@ test('the code in the thought bubble fits its picture, in the site\'s font and i
 });
 
 // Eric, 2026-12-09: on a phone the bubble sits right over the building, so the building plays its demonstration first
-// and the bubble comes when that is done. On a desktop the two stand apart and nothing waits.
-test('on a phone the thought bubble waits for the building to finish its demonstration', async ({ page }) => {
+// and the bubble comes when that is done. 2026-12-12: on a desktop it covers the demonstration too, so it waits there as well.
+test('the thought bubble waits for the building to finish its demonstration', async ({ page }) => {
   await open(page);
-  const phone = page.viewportSize().width <= 720;
   // At 3× a frame is at most 3 s of the site's clock (it never counts more than 1 s of real time), which is less than
   // the 3.2 s demonstration: however slow the machine, the demonstration cannot end in the frame it begins in.
   await page.evaluate(() => __chipflow.setSpeed(3));
   // arrive, and stop the clock before the next frame: the demonstration has begun and cannot go on
   const atArrival = await page.evaluate(async () => { await __chipflow.travelTo('syn'); __chipflow.setSpeed(0); return !!__chipflow.sign(); });
-  expect(atArrival).toBe(!phone);
+  expect(atArrival).toBe(false);
   await page.waitForTimeout(400);   // it is the demonstration that is waited for, not a length of time
-  expect(await page.evaluate(() => !!__chipflow.sign())).toBe(!phone);
+  expect(await page.evaluate(() => !!__chipflow.sign())).toBe(false);
   await page.evaluate(() => __chipflow.setSpeed(8));
   await expect.poll(() => page.evaluate(() => !!__chipflow.sign())).toBe(true);
   expect(await page.evaluate(() => __chipflow.state().artifact)).toBe('syn');

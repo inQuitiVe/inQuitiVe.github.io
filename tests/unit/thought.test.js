@@ -51,6 +51,25 @@ test('the gates are one bit of the adder and its flip-flop: every net has one dr
   }
 });
 
+// 2026-12-12: Synthesis shows the tool's three steps, so the bit also exists as it is before it is optimised.
+test('before it is optimised the bit has one gate more, p ^ q built twice, and computes the same sums; its drawing wires it', () => {
+  const G = T.GENERIC, S = T.GENERIC_SCHEMATIC, ids = c => c.map(x => x.id);
+  assert.deepEqual(ids(G.cells), [...ids(T.NETLIST.cells), 'x3'], 'the netlist\'s gates, in its order, and x3');
+  const x1 = G.cells.find(c => c.id === 'x1'), x3 = G.cells.find(c => c.id === 'x3');
+  assert.deepEqual([x3.type, x3.pins.A, x3.pins.B], [x1.type, x1.pins.A, x1.pins.B], 'x3 is x1 over again');
+  // optimising is one change: a2 takes x1's output and x3 goes
+  const shared = { ...G, cells: G.cells.filter(c => c !== x3).map(c => (c.id === 'a2' ? { ...c, pins: { ...c.pins, A: x1.pins.Y } } : c)) };
+  assert.deepEqual(shared, T.NETLIST);
+  for (const p of [0, 1]) for (const q of [0, 1]) for (const cin of [0, 1]) {
+    assert.deepEqual(T.evalAdder({ p, q, cin }, G), T.evalAdder({ p, q, cin }), `${p}+${q}+${cin}`);
+    assert.deepEqual(T.evalAdder({ p, q, cin }, G), { sum: (p + q + cin) & 1, cout: (p + q + cin) >> 1 });
+  }
+  assert.deepEqual(T.schematicProblems(S, G), []);
+  // a gate both drawings have stands in one place, so mapping can set a cell down on it
+  for (const [id, c] of Object.entries(T.SCHEMATIC.cells)) assert.deepEqual(S.cells[id], c, id);
+  assert.match(T.schematicProblems(T.SCHEMATIC, G).join('; '), /x3: not drawn/);
+});
+
 test('the layout places those six cells and wires those nets: nothing dangles, layers change at a via, nets do not touch', () => {
   const { cells, routes, rows } = T.LAYOUT;
   assert.deepEqual(cells.map(c => c.id).sort(), T.NETLIST.cells.map(c => c.id).sort());

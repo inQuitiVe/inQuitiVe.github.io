@@ -97,8 +97,9 @@ const recentre = document.getElementById('recentre');
 recentre.addEventListener('click', () => rig.recentre());
 
 let tapeoutVisit = 0; // arrivals at tape-out so far: only the latest one may go on to the finale
-// On a phone the thought bubble sits right over the building (Eric, 2026-12-09), so there the building shows its
-// demonstration first and the bubble waits for it. Leaving the station brings the bubble straight back.
+// Standing in a station's ring, the thought bubble sits right over the building (Eric, 2026-12-09 on a phone,
+// 2026-12-12 on every screen), so the building shows its demonstration first and the bubble waits for it. Leaving
+// the station brings the bubble straight back.
 let signHold = 0;
 const releaseSign = () => { signHold++; person.sign.visible = !!person.artifact; };
 const controls = createControls({ road, person, rects, viewport, reducedMotion }, {
@@ -119,11 +120,9 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
     }
     const shown = playDemo(id, demoSeen.has(id) ? 'short' : 'full');
     demoSeen.add(id);
-    if (innerWidth <= 720) {
-      const hold = ++signHold;
-      person.sign.visible = false;
-      shown.then(() => { if (hold === signHold) releaseSign(); });
-    }
+    const hold = ++signHold;
+    person.sign.visible = false;
+    shown.then(() => { if (hold === signHold) releaseSign(); });
     if (id !== 'tapeout') return;
     // After the tape-out demo the finale plays, once: as soon as the walker stands still in the ring with the camera
     // on them (someone walking in with the keys is still stepping when the demo starts). Leaving the ring, the
