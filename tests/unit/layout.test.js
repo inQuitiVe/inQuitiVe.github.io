@@ -26,10 +26,11 @@ test('no footprint overlaps another, the road or a lane, and all stay on the die
 });
 test('laneRanges', () => {
   const d = laneRanges(road, 'attn'); near(d.main[0], 60.137); near(d.main[1], road.stationAt.pnr.s); assert.equal(d.spur, null);
-  assert.equal(laneRanges(road, 'dpsa').main, null);   // one stage: no lane
+  assert.equal(laneRanges(road, 'dpsa').main, null);   // two stops, but no line of its own
   const g = laneRanges(road, 'genesys'); near(g.main[1], road.stationAt.verif.s); assert.equal(g.spur, null);   // ends at Verification, no FPGA stop
   const b = laneRanges(road, 'bci'); near(b.main[1], road.stationAt.tapeout.s); assert.deepEqual(b.spur, [0, 8.5]);
-  assert.equal(laneRanges(road, 'mips').main, null);
+  assert.equal(laneRanges(road, 'packet').main, null);   // one stage: no lane
+  assert.equal(laneRanges(road, 'cnn').main, null);   // two stops, but no line of its own
 });
 
 test('the FPGA branch leaves on the side the lanes run on, so a lane turns up it where the two meet', () => {

@@ -8,8 +8,9 @@ const links = list => {
   const ok = (list ?? []).filter(l => l.href);
   return ok.length ? `<div class="links">${ok.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>` : '';
 };
-// a picture: fitted to the card, loaded when it comes into view; pressing it opens the full picture in a new tab
-const figure = f => (f ? `<figure class="fig"><a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.w}" height="${f.h}" loading="lazy" decoding="async"></a><figcaption>${esc(f.cap)}</figcaption></figure>` : '');
+// a picture: fitted to the card, loaded when it comes into view; pressing it opens the full picture in a new tab.
+// A stop can have more than one: a list of them, shown one under the other
+const figure = f => (Array.isArray(f) ? f.map(figure).join('') : f ? `<figure class="fig"><a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.w}" height="${f.h}" loading="lazy" decoding="async"></a><figcaption>${esc(f.cap)}</figcaption></figure>` : '');
 // a project's labels; its figures as a strip; and a sentence with the figures to notice set in bold ({4.15 mW} in the text)
 const tags = p => `<ul class="tags">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
 const facts = p => (p.facts?.length ? `<ul class="facts">${p.facts.map(([l, v]) => `<li><span class="mono">${esc(l)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : '');

@@ -8,10 +8,10 @@ const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
 const LANES = {
   bci: ALL, gcn: ALL, attn: ALL.slice(1, 5), demod: ALL.slice(1, 5), genesys: ALL.slice(0, 3),
   croc: ALL.slice(1, 5), viterbi: ALL.slice(1, 3),
-  dpsa: ['rtl'], cnn: ['arch'], packet: ['rtl'], triopt: ['arch'], trails: ['arch'], mbist: ['rtl'], mips: ['rtl'], 'fpga-game': [],
+  dpsa: ['rtl'], cnn: ['arch', 'rtl'], packet: ['rtl'], triopt: ['arch'], trails: ['arch'], mbist: ['rtl'], 'fpga-game': [],
 };
-// the two projects with a stop at the FPGA branch
-const FPGA = ['bci', 'fpga-game'];
+// the three projects with a stop at the FPGA branch
+const FPGA = ['bci', 'dpsa', 'fpga-game'];
 
 test('seven stations in flow order', () => {
   assert.deepEqual(STATIONS.map(s => s.id), ALL);
@@ -90,7 +90,6 @@ test('TriOpt and Trails are tool projects on the left of the road, each telling 
   assert.match(triopt.notes.auto, /design knobs/);
   assert.match(triopt.notes.auto, /[Mm]ulti-fidelity optimization.*fidelity.*evaluation time/);
   assert.match(triopt.notes.auto, /visualizer.*input pattern.*knob/);
-  assert.equal(triopt.figs, undefined);   // nothing from inside a company
   assert.equal(trails.name, 'Trails'); assert.equal(trails.where, 'UCSD SEELAB · 2025–');
   assert.match(trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s per design\)/);
   assert.match(trails.notes.arch, /within 9%/);
@@ -216,7 +215,8 @@ test('the résumé\'s figures are on the site', () => {
   assert.match(PROJECTS.trails.notes.arch, /within 9%/);
   assert.match(tool('TCAM BIST wrapper'), /cut BIST area by 80%/);
   assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
-  assert.equal(PROJECTS.mips.name, '5-stage pipelined MIPS CPU');
+  // Eric, 2026-12-12: the MIPS CPU is not on the site for now: it has no picture to show
+  assert.equal(PROJECTS.mips, undefined);
 });
 
 test('the taped-out chips carry their measured numbers at the stage that produced them', () => {
@@ -271,9 +271,19 @@ test('memory selection and the MBIST generator are one project, told at the thre
 
 // Eric, 2026-12-08: pictures from his own reports, repositories and papers, his photo of the GCN chips, and his photo on About.
 test('every picture is a file in the site, with its size and a description, at a stop its project touches', () => {
-  const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).map(([at, f]) => ({ ...f, id, at })));
+  // a stop has one picture, or a list of them
+  const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).flatMap(([at, f]) => [f].flat().map(g => ({ ...g, id, at }))));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
-  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.pnr', 'gcn.tapeout', 'attn.pnr', 'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'dpsa.rtl', 'cnn.arch', 'trails.arch', 'fpga-game.fpga']);
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.rtl', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.rtl', 'gcn.pnr', 'gcn.tapeout', 'attn.rtl', 'attn.rtl', 'attn.verif', 'attn.syn', 'attn.pnr', 'demod.rtl', 'demod.verif', 'demod.syn',
+    'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'viterbi.rtl', 'viterbi.verif', 'dpsa.rtl', 'dpsa.fpga', 'cnn.arch', 'cnn.rtl', 'packet.rtl', 'triopt.arch', 'triopt.auto', 'trails.arch', 'mbist.auto', 'mbist.rtl', 'mbist.bist', 'fpga-game.fpga']);
+  // Eric, 2026-12-12: a stop is worth making when it has a picture. These come from his paper and reports, or are drawn from
+  // numbers in them and in his repositories; a caption that says "Drawn from" names where the numbers are
+  for (const [id, at] of [['attn', 'syn'], ['demod', 'verif'], ['viterbi', 'verif'], ['dpsa', 'fpga']]) assert.match(PROJECTS[id].figs[at].cap, /Drawn from /, `${id}.${at}`);
+  assert.match(PROJECTS.viterbi.figs.rtl.cap, /drawn from its RTL/);
+  // Eric, 2026-12-12: the attention accelerator has two pictures at RTL: the two cores, drawn from the RTL, and the interface of the report
+  assert.deepEqual(PROJECTS.attn.figs.rtl.map(f => f.src), ['assets/fig/attn-cores.webp', 'assets/fig/attn-iface.webp']);
+  assert.match(PROJECTS.attn.figs.rtl[0].cap, /Drawn from the RTL/);
+  assert.match(PROJECTS.dpsa.notes.fpga, /Cyclone 10 GX.*125 MHz.*4\.2% more registers, 7\.6% more LUTs, 6\.7% more DSP blocks and 12\.2% more power/);
   // Eric, 2026-12-10: an architecture picture for the GCN chip and for the FloatSD4 accelerator, each the diagram in its English report;
   // the MAC's architecture is the one of the paper it follows, verified on Crossref (doi:10.1109/JETCAS.2021.3116044)
   assert.match(PROJECTS.gcn.figs.arch.cap, /redrawn from the design report/);
@@ -281,7 +291,7 @@ test('every picture is a file in the site, with its size and a description, at a
   // Eric, 2026-12-09: the two GeneSys diagrams are his milestone-1 plan, revised afterwards; the captions say so
   for (const f of Object.values(PROJECTS.genesys.figs)) assert.match(f.cap, /as planned at milestone 1/);
   const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
-  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework']);
+  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework', 'Fast-FIR RTL generator', 'TCAM BIST wrapper', 'MBFF optimization', 'Macro placement', 'IR-drop predictors']);
   for (const f of [...ofProjects, ...ofTools.map(t => t.fig), PERSON.photo]) {
     assert.match(f.src, /^assets\/(fig\/[a-z-]+|eric)\.webp$/);
     assert.ok(existsSync(`site/${f.src}`), f.src);
@@ -294,9 +304,12 @@ test('every picture is a file in the site, with its size and a description, at a
   assert.match(trails.cap, /Snowcat bound.*compute-in-memory/);
   assert.doesNotMatch(trails.cap, /From the paper|tile/);
   assert.ok(trails.h / trails.w > 0.45, 'the plot');
-  // nothing from inside a company
-  for (const [id, p] of Object.entries(PROJECTS)) if (/Airoha|Qualcomm/.test(p.where)) assert.equal(p.figs, undefined, id);
-  for (const t of Object.values(TOOLS).flat()) if (/Airoha|Qualcomm/.test(t.where)) assert.equal(t.fig, undefined, t.name);
+  // Eric, 2026-12-12: nothing from inside a company still, but the work done there has pictures now: concept drawings made for
+  // the site from what its own text says, each saying so in its caption
+  const company = [...ofProjects.filter(f => /Airoha|Qualcomm/.test(PROJECTS[f.id].where)), ...ofTools.filter(t => /Airoha|Qualcomm/.test(t.where)).map(t => t.fig)];
+  assert.deepEqual(company.map(f => f.src.replace(/^assets\/fig\/|\.webp$/g, '')), ['packet-admission', 'triopt-layers', 'triopt-explorer', 'mbist-select', 'mbist-wrapper', 'mbist-groups', 'fir-flow', 'tcam-bist']);
+  for (const f of company) { assert.match(f.cap, /Concept drawing made for this site\.$/, f.src); assert.match(f.alt, /^Concept diagram/, f.src); }
+  for (const f of [...ofProjects, ...ofTools.map(t => t.fig)]) if (!company.includes(f)) assert.doesNotMatch(f.cap, /Concept drawing/, f.src);
 });
 
 test('what the three projects said under Architecture is kept, at RTL', () => {

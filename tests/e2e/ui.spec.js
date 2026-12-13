@@ -38,7 +38,7 @@ test('a project card opens with its summary: labels, figures in bold and a strip
   for (const id of Object.keys(PROJECTS)) { await page.evaluate(i => { location.hash = `#p=${i}`; }, id); await expect(page.locator('#card .pj h2')).toHaveText(PROJECTS[id].name);
     expect(await fit(), id).toEqual({ above: true, inside: true, cut: 0 }); }
   // a project with no figures to show has no strip
-  await page.evaluate(() => { location.hash = '#p=mips'; }); await expect(page.locator('#card .pj h2')).toHaveText(PROJECTS.mips.name); await expect(page.locator('#card .pj .facts')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#p=fpga-game'; }); await expect(page.locator('#card .pj h2')).toHaveText(PROJECTS['fpga-game'].name); await expect(page.locator('#card .pj .facts')).toHaveCount(0);
 });
 test('about shows five contacts and no phone', async ({ page }) => {
   await open(page, '#about'); const t = await page.locator('#card').innerText();
@@ -115,9 +115,13 @@ test('a project shows its picture at the stage it belongs to, and on its own car
   await expect(page.locator('#card [data-project="gcn"] figure img')).toHaveAttribute('src', 'assets/fig/gcn-layout.webp');   // every chip's layout is here
   await page.click('#card [data-project="bci"] [data-open]');
   await expect(page.locator('#card [data-stage-note="arch"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-model.webp');
+  await expect(page.locator('#card [data-stage-note="rtl"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-pe.webp');
   await expect(page.locator('#card [data-stage-note="pnr"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-layout.webp');
   await expect(page.locator('#card [data-stage-note="tapeout"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-board.webp');
-  await expect(page.locator('#card figure')).toHaveCount(3);
+  await expect(page.locator('#card figure')).toHaveCount(4);
+  // a stop can have two pictures: the attention accelerator's RTL has the two cores and the interface
+  await page.evaluate(() => { location.hash = '#p=attn'; });
+  await expect(page.locator('#card [data-stage-note="rtl"] figure img')).toHaveCount(2);
 });
 
 test('a tool shows its picture where it stands, and About shows Eric', async ({ page }) => {
@@ -143,7 +147,8 @@ test('the card is as big as the screen allows, and the picture still makes room 
   // the longest project: at 352 px it took 1057 px of scrolling to read. Two columns halved that; the summary now at the top of
   // the card (labels, two paragraphs and a strip of figures) gives some of it back, and it is still well under what it was
   const scroll = () => page.evaluate(() => { const e = document.getElementById('card'); return e.scrollHeight - e.clientHeight; });
-  await at(1440, 860, '#p=bci'); expect(await scroll()).toBeLessThan(600);
+  // (2026-12-12: 640 px, with the picture its RTL stop now has)
+  await at(1440, 860, '#p=bci'); expect(await scroll()).toBeLessThan(700);
   // its stops read down the left column, then down the right
   const cols = await page.evaluate(() => [...document.querySelectorAll('#card ol.stops > li')].map(li => Math.round(li.getBoundingClientRect().left)));
   expect(new Set(cols).size).toBe(2); expect(cols).toEqual([...cols].sort((a, b) => a - b));
@@ -169,10 +174,10 @@ test('the project list leads with three featured chips, each with a picture and 
   await expect(feat.nth(0).locator('img')).toHaveAttribute('src', 'assets/fig/eegdeep-board.webp');
   await expect(feat.nth(1)).toContainText('TSMC 0.18 µm tape-out · 100 MHz · 23.9 mW post-layout');
   await expect(feat.nth(2)).toContainText('RTL → PnR');
-  // every project is listed once: the three above, the other twelve below
-  await expect(page.locator('#card [data-project]')).toHaveCount(15);
-  await expect(page.locator('#card ul.chips [data-project]')).toHaveCount(12);
-  expect(await page.locator('#card [data-project]').evaluateAll(els => new Set(els.map(e => e.dataset.project)).size)).toBe(15);
+  // every project is listed once: the three above, the other eleven below
+  await expect(page.locator('#card [data-project]')).toHaveCount(14);
+  await expect(page.locator('#card ul.chips [data-project]')).toHaveCount(11);
+  expect(await page.locator('#card [data-project]').evaluateAll(els => new Set(els.map(e => e.dataset.project)).size)).toBe(14);
   await expect(page.locator('#card [data-tool]')).toHaveCount(6);
   // the pictures are drawn (not a broken image), at a size that reads, and nothing runs off the side of the card
   await feat.nth(2).scrollIntoViewIfNeeded();

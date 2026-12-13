@@ -15,8 +15,9 @@ const touches = (p, stageId) => (BRANCH[stageId] ? p[stageId] === true : p.lane.
 
 export const projectsAt = stageId => Object.keys(PROJECTS).filter(id => touches(PROJECTS[id], stageId)).map(withId);
 
+// a project with two stops or more has a line on the map, unless its entry says `line: false`
 export const laneProjects = () =>
-  Object.keys(PROJECTS).filter(id => PROJECTS[id].lane.length + SPURS.filter(b => PROJECTS[id][b.id] === true).length >= 2).map(withId);
+  Object.keys(PROJECTS).filter(id => PROJECTS[id].line !== false && PROJECTS[id].lane.length + SPURS.filter(b => PROJECTS[id][b.id] === true).length >= 2).map(withId);
 
 export const stagesOfProject = id => FLOW.filter(s => touches(PROJECTS[id], s));
 

@@ -29,7 +29,7 @@ test('a line with no branch is a single stretch that ends at its last stop', () 
   assert.deepEqual(g.pieces.map(p => p.track), ['main']); continuous(g); near(g.stops.at(-1).d, g.length);
   const a = lineRoute(road, 'attn', laneOffset(2));
   assert.deepEqual(a.stops.map(s => s.id), ['rtl', 'verif', 'syn', 'pnr']); assert.equal(a.pieces.length, 1);
-  assert.equal(lineRoute(road, 'mips', 0), null);
+  assert.equal(lineRoute(road, 'packet', 0), null); assert.equal(lineRoute(road, 'dpsa', 0), null); assert.equal(lineRoute(road, 'cnn', 0), null);
 });
 
 test('the line on the left of the road runs from the AUTO branch to the BIST branch', () => {
