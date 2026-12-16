@@ -83,7 +83,7 @@ function projectsHtml() {
 function aboutHtml(kick = 'ABOUT', foot = '') {
   const P = PERSON;
   const role = e => `<li><div class="nm">${esc(e.org)}</div><div class="sub">${esc(e.role)} · ${esc(e.years)}</div>${links(e.links)}</li>`;
-  return `<div class="kick mono"><span>${kick}</span></div><img class="me" src="${esc(P.photo.src)}" alt="${esc(P.photo.alt)}" width="${P.photo.w}" height="${P.photo.h}" decoding="async"><h2>${esc(P.name)}</h2><p class="q">${esc(P.role)}</p>
+  return `<div class="kick mono"><span>${kick}</span></div><img class="me" src="${esc(P.photo.src)}" alt="${esc(P.photo.alt)}" width="${P.photo.w}" height="${P.photo.h}" decoding="async"><h2>${esc(P.name)}</h2><p class="q">${P.role.split(' · ').map(t => `<span class="nw">${esc(t)}</span>`).join(' · ')}</p>
     <p class="lay">${esc(P.summary)}</p>
     <div class="sec mono"><span>NOW</span></div><p class="plain">${esc(P.now)}</p>
     <div class="sec mono"><span>CONTACT</span></div>

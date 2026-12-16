@@ -9,7 +9,11 @@ const PORT = 8126, URL = `http://127.0.0.1:${PORT}/?test=1`;
 const POSTER_MAX = 150_000;
 
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', 'site'], { stdio: 'ignore' });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// drawn on the GPU, as the tests are (CHIPFLOW_GL=swiftshader draws on the CPU instead: there the wide poster's screenshot
+// can outlast Playwright's 30 s)
+const SOFT = process.env.CHIPFLOW_GL === 'swiftshader';
+const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])];
+const browser = await chromium.launch({ args: SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : GPU });
 try {
   for (let i = 0; i < 50; i++) { try { await fetch(URL); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
 
@@ -19,7 +23,7 @@ try {
     await page.waitForFunction(() => window.__chipflow);
     await page.evaluate(() => window.__chipflow.ready);
     await page.addStyleTag({ content: `${hide} { display: none !important; } #app { transition: none !important; }` });
-    await page.waitForTimeout(600); // let the camera settle and the labels lay out
+    await page.waitForTimeout(1500); // let the camera settle and the labels lay out (on the GPU, 600 ms left a band of table round the link preview)
     return page;
   }
 

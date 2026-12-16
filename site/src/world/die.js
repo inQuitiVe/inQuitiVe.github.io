@@ -12,7 +12,8 @@ import { STOPS } from '../../data.js';
 const BLOCK = 0x628f74, LOT = 0x86ae93, WALL = 0x557d66;
 // the board the package is soldered to: its solder mask, its traces, its silkscreen, and the tin of the leads
 const BOARD = 0x6f8c85, TRACE = 0x93b0a3, SILK = 0xe9efe7, TIN = 0xd3d6d8;
-const REACH = 9.5;   // how far the board reaches out past the package
+const REACH = 9.5;   // how far the traces fan out past the package
+const BOARD_REACH = 200;   // how far the board reaches: past every edge of a tall phone's screen, so no table shows round it
 
 const MARK_Z = -7;   // where along the east ledge the marking is
 
@@ -196,7 +197,7 @@ export function createDie(road) {
 
   // ---- the board the package is soldered to
   const BY = -1.2;   // the board's top face
-  const pcb = at(box(PW + 2 * REACH, 0.1, PD + 2 * REACH, BOARD, 0.35), cx, BY - 0.05, cz); pcb.castShadow = false; table.add(pcb);
+  const pcb = at(box(PW + 2 * BOARD_REACH, 0.1, PD + 2 * BOARD_REACH, BOARD, 0.35), cx, BY - 0.05, cz); pcb.castShadow = false; table.add(pcb);
   // leads all round, evenly: out of the package's side, down, and a foot soldered to a land
   const leads = [], even = (a, b) => { const n = Math.round((b - a) / 1.5); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
   for (const x of even(PX0 + 2.6, PX1 - 2.6)) leads.push({ x, z: PZ0, dx: 0, dz: -1, t: x - cx }, { x, z: PZ1, dx: 0, dz: 1, t: x - cx });

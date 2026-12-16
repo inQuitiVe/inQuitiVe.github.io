@@ -81,6 +81,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
 /* ---------- chrome: top nav, card, stepper, toast ---------- */
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* a phrase that must not break inside, such as "architecture → tape-out" at its hyphen */
+.nw { white-space: nowrap; }
 nav.top { position: fixed; top: 16px; right: 24px; z-index: 6; display: flex; gap: 18px; align-items: center; font-size: 13.5px; font-weight: 500;
           padding: 5px 5px 5px 18px; background: var(--panel); border-radius: 999px; box-shadow: var(--shadow); }
 nav.top a, nav.top button { font: inherit; color: var(--ink); text-decoration: none; background: none; border: 0; padding: 4px 0; cursor: pointer; }
@@ -217,7 +219,10 @@ body.card-open .toast { left: calc((100% - var(--card-w) - 24px) / 2); }
   nav.top { top: 10px; right: 10px; gap: 13px; font-size: 13px; padding-left: 14px; }
   nav.top .cta { padding: 6px 11px; }
   /* the drawer takes what the picture can spare (it needs 300 px), up to about two thirds of the screen, and never less than 55% */
-  .card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: max(55vh, min(64vh, calc(100vh - 300px))); padding: 18px 18px 84px; border-radius: 18px 18px 0 0;
+  /* the stepper floats over the drawer's foot: a solid band there (a border, which does not scroll) ends the text above
+     the stepper, instead of letting it run on underneath */
+  .card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: max(55vh, min(64vh, calc(100vh - 300px))); padding: 18px 18px 14px; border-radius: 18px 18px 0 0;
+          border-bottom: 70px solid var(--panel);
           box-shadow: 0 -10px 30px rgba(34, 38, 42, 0.12); }
   .card:not([hidden]) { animation-name: drawer-in; }
   .card h2 { font-size: 22px; }
