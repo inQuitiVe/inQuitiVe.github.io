@@ -20,7 +20,7 @@ test('passing stations raises a toast', async ({ page }) => {
   await open(page, '#arch'); await page.click('[data-step="syn"]');
   await expect(page.locator('#toast')).toContainText('Passing 03 Verification'); });
 test('project view lists every stage and highlights the lane', async ({ page }) => {
-  await open(page, '#p=bci'); await expect(page.locator('#card [data-stage-note]')).toHaveCount(8);
+  await open(page, '#p=bci'); await expect(page.locator('#card [data-stage-note]')).toHaveCount(7);   // every stage but Verification, and the FPGA branch (Eric, 2026-12-15)
   expect((await page.evaluate(() => __chipflow.lanes())).find(l => l.highlighted).id).toBe('bci'); });
 test('a project card opens with its summary: labels, figures in bold and a strip of figures, above the list of its stops', async ({ page }) => {
   const { PROJECTS } = await import('../../site/data.js');
