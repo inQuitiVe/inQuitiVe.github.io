@@ -277,6 +277,9 @@ body.card-open .endcard { left: calc((100% - var(--card-w) - 24px) / 2); width: 
   .welcome h1 { font-size: 28px; }
   .welcome { padding: 22px 20px 20px; }
   .welcome .feat { margin-bottom: 16px; }
+  /* three ways in do not fit one row on a phone: the walk takes the first row, the other two share the second */
+  #intro .actions > * { flex: 1 1 0; text-align: center; }
+  #intro .actions .primary { flex-basis: 100%; }
   .endcard, body.card-open .endcard { left: 50%; top: auto; bottom: calc(max(var(--drawer-h, 0px), 64px) + 8px); width: calc(100% - 24px); }
 }
 @media (prefers-reduced-motion: reduce) { #app { transition: none; } }

@@ -89,11 +89,12 @@ test('the landing buttons work before the 3D view has loaded', async ({ page }) 
   await expect(page.locator('#card h2')).toHaveText('Eric Chiu', WALK);
   await expect(page.locator('#intro')).toBeHidden();
 });
-test('Browse projects on the landing card is a link to the projects list', async ({ page }) => {
-  await page.route('**/src/main.js', r => r.abort());
-  await page.goto('/');
-  await page.click('#intro >> text=Browse projects');
-  expect(new URL(page.url()).hash).toBe('#projects');
+test('Text version on the landing card opens the text page, once the 3D view has loaded too', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#intro .actions a')).toHaveText(['Start the walk →', 'Text version', 'Résumé ↗']);
+  await page.click('#intro >> text=Text version');
+  await expect(page).toHaveURL(/portfolio\.html$/);
+  await expect(page.locator('.hero h1')).toHaveText('Eric Chiu');
 });
 test('a 3D view that fails to load points to the text version', async ({ page }) => {
   await page.route('**/src/main.js', r => r.abort());
