@@ -151,3 +151,20 @@ test('no zoom during the finale', async ({ page }) => {
   await page.evaluate(() => __chipflow.travelTo('pnr'));
   expect(await zoom(page)).toBe(1);
 });
+
+// Eric, 2026-12-15: the loading picture stays on screen a moment after the 3D view is ready, to fade out; it must not
+// take the wheel, a drag or a click meant for the view in that moment. The view's fade-in ends 0.1 s before the picture
+// is hidden, and from then the view no longer paints over it
+test('once the view has faded in, the loading picture no longer takes the pointer', async ({ page }) => {
+  const at = spot(page);
+  await page.addInitScript(({ x, y }) => {
+    window.__underAfterFade = new Promise(done => new MutationObserver((_, o) => {
+      if (!document.querySelector('.ready')) return;
+      o.disconnect();
+      requestAnimationFrame(() => Promise.all(document.getElementById('app').getAnimations().map(a => a.finished))
+        .then(() => done(document.elementFromPoint(x, y)?.className)));
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ['class'] }));
+  }, at);
+  await open(page);
+  expect(await page.evaluate(() => window.__underAfterFade)).not.toBe('poster');
+});

@@ -126,9 +126,11 @@ export function createCard(el, { go, openProject, follow, nav, close }) {
       const render = RENDER[route.view];
       if (!render) return this.hide();
       const key = `${route.view}:${route.id ?? ''}`;
+      // shown before it is scrolled to the top: a hidden card ignores scrollTop, and the next station's card opened
+      // as far down as the last one had been read (Eric, 2026-12-15)
+      el.hidden = false;
       if (key !== shown) { el.innerHTML = CLOSE + render(route); el.scrollTop = 0; el.querySelector('h2')?.setAttribute('tabindex', '-1'); shown = key; }
       el.dataset.view = route.view;
-      el.hidden = false;
     },
     hide() { el.hidden = true; shown = null; },
     // the stop of a project's list where its train stands now (null: between stops)

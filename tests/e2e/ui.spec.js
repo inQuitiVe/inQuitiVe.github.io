@@ -190,3 +190,17 @@ test('the project list leads with three featured chips, each with a picture and 
   await feat.nth(1).locator('img').click();
   await expect(page.locator('#card h2')).toHaveText('Sparse GCN accelerator');
 });
+
+// Eric, 2026-12-15: the walk the site is shown off with: jump to a station, read down its chips, follow one out. The card
+// at the next station starts at its top, however far the last one was scrolled.
+test('following a chip from the foot of a scrolled card opens the next station\'s card at its top', async ({ page }) => {
+  await open(page, '#verif');
+  const card = page.locator('#card');
+  await expect(card.locator('h2')).toHaveText('Verification', WALK);
+  await card.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect.poll(() => card.evaluate(el => el.scrollTop)).toBeGreaterThan(100);
+  await card.locator('[data-project="croc"] [data-follow]').click();
+  await expect(card.locator('h2')).toHaveText('Synthesis', WALK);
+  await expect(card).toBeVisible();
+  expect(await card.evaluate(el => el.scrollTop)).toBe(0);
+});
