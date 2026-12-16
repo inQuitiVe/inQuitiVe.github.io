@@ -36,7 +36,10 @@ test('TriOpt and Trails each go from ARCH to the AUTO branch', () => {
   assert.equal(spanLabel('bci'), 'ARCH → T/O + FPGA'); assert.equal(spanLabel('cnn'), 'ARCH → RTL');
 });
 test('stagesOfProject puts fpga after verif', () =>
-  assert.deepEqual(stagesOfProject('bci'), ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']));
+  assert.deepEqual(stagesOfProject('bci'), ['arch', 'rtl', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']));
+// Eric, 2026-12-15: only the chips whose verification is on the site stop at Verification
+test('projectsAt verif lists the four projects with verification of their own', () =>
+  assert.deepEqual(projectsAt('verif').map(p => p.id), ['attn', 'genesys', 'croc', 'viterbi']));
 test('spanLabel', () => {
   assert.equal(spanLabel('gcn'), 'ARCH → T/O'); assert.equal(spanLabel('bci'), 'ARCH → T/O + FPGA');
   assert.equal(spanLabel('attn'), 'RTL → PnR'); assert.equal(spanLabel('genesys'), 'ARCH → VERIF');

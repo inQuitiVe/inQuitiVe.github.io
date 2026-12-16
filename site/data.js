@@ -66,6 +66,8 @@ export const SPURS = [
 export const STOPS = [START, ...STATIONS, ...SPURS];
 
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
+// Taped-out chips call at every stage but Verification: neither report has pre-silicon verification of its own (Eric, 2026-12-15).
+const TAPED = ALL.filter(s => s !== 'verif');
 const gh = repo => `https://github.com/inQuitiVe/${repo}`;
 
 // Chips and designs: drawn as lanes along the road through every stage they touched. A project stops at a branch
@@ -73,7 +75,7 @@ const gh = repo => `https://github.com/inQuitiVe/${repo}`;
 export const PROJECTS = {
   bci: {
     name: 'EEG / BCI biochip', where: 'Taiwan Semiconductor Research Institute · 2023–24', color: '#BF4F7D',
-    lane: ALL, fpga: true,
+    lane: TAPED, fpga: true,
     // the top of its card: labels, a paragraph or two with the figures to notice in {braces}, and a strip of figures.
     // Nothing here is new: every figure is one its summary or its notes below already state (a unit test holds them together)
     tags: ['TSMC 90 nm', 'EEG / BCI', 'Low-power', 'KC705 FPGA', 'BioCAS 2026'],
@@ -103,7 +105,7 @@ export const PROJECTS = {
   },
   gcn: {
     name: 'Sparse GCN accelerator', where: 'ASIC tape-out project · TSMC 0.18 µm', color: '#2D6D7C',
-    lane: ALL, fpga: false,
+    lane: TAPED, fpga: false,
     tags: ['TSMC 0.18 µm', 'Graph neural network', 'CSR sparse', 'FP16'],
     about: [
       'A chip that runs graph neural networks quickly on sparse, mostly-empty graph data. It streams CSR-compressed feature matrices, skips all-zero rows, and aggregates without a multiplier, because adjacency is 0 or 1.',
@@ -157,7 +159,7 @@ export const PROJECTS = {
   },
   demod: {
     name: 'Maximum-likelihood demodulator', where: 'Two-person course project · TSMC 0.13 µm', color: '#6F4679',
-    lane: ['rtl', 'verif', 'syn', 'pnr'], fpga: false,
+    lane: ['rtl', 'syn', 'pnr'], fpga: false,   // no Verification stop: the fixed-point word-length study was not verification (Eric, 2026-12-15)
     tags: ['TSMC 0.13 µm', '4 × 4 MIMO', '5G', 'ML detection', 'Fixed-point'],
     about: [
       'The demodulator of a 4 × 4 MIMO receiver for 5G: maximum-likelihood detection of QPSK symbols, taken from a Python fixed-point model all the way through place & route. It searches all {256} QPSK candidates: four subprocessors score four a cycle, so each resource element takes {64 cycles}.',
@@ -167,14 +169,12 @@ export const PROJECTS = {
     summary: 'The demodulator of a 4 × 4 MIMO receiver for 5G: maximum-likelihood detection of QPSK symbols, taken from a Python fixed-point model all the way through place & route.',
     notes: {
       rtl: 'A full search over all 256 QPSK candidates: four subprocessors score four a cycle, so each resource element takes the 64 cycles between inputs. In any one cycle the four differ only in s₄, so the terms in s₁–s₃ are computed once and shared. The operands of each square were cut from 9 bits to 3, few enough for a multiplexer to replace the multiplier, and 1/√2 is approximated by 0.75. Only hard bits are output, so the minimum search shares registers between bits.',
-      verif: 'A Python fixed-point model set the word lengths: 9-bit ŷ (S3.5) and 6-bit R (S1.4) from the 20-bit S3.16 inputs, confirmed against the course’s error-rate limits (< 0.12 at 10 dB SNR, < 0.01 at 15 dB).',
       syn: 'Swept the synthesis clock period from 12 ns to 35 ns against area × time × power, the course’s performance score, and chose 30 ns.',
       pnr: 'Carried through place & route; 6th-highest performance in the class, scored on area × time × power.',
     },
     // pictures, each at the stop it belongs to
     figs: {
       rtl: { src: 'assets/fig/demod-core.webp', w: 1018, h: 307, alt: 'Block diagram: a multiplexer picks the terms in s₁ to s₃ for the counter’s candidate, y − r gives the shared part A_half, and four subprocessors A_sub1 to A_sub4 each add their own s₄ term and put out one 9-bit distance', cap: 'The core of the distance module: the shared part is computed once and four subprocessors finish one candidate each. From the final report.' },
-      verif: { src: 'assets/fig/demod-ber.webp', w: 1100, h: 550, alt: 'Line chart for six test patterns: the share of outputs that differ from the golden hard bits against the fraction bits kept for R and ŷ, from 0 to 15; it falls from about 94% at 0 bits and is flat from about 5 bits on, at 6% to 8% for the three 10 dB patterns and at 0.6% or less for the three 15 dB patterns', cap: 'The fixed-point model’s sweep of the word length: past about five fraction bits, more bits no longer lower the error. Drawn from the log of the team’s Python simulation.' },
       syn: { src: 'assets/fig/demod-atp.webp', w: 1200, h: 742, alt: 'Bar chart of area × time × power for synthesis periods of 12, 20, 25, 30 and 35 ns: 25 ns is the highest and 30 ns the lowest, with the other three close to it', cap: 'Area × time × power for five synthesis periods; 30 ns is the lowest. From the final report.' },
     },
     links: [{ label: 'GitHub', href: 'https://github.com/jimmy312495/2023_CVSD_FINAL' }, { label: 'Report (PDF)', href: 'assets/docs/ml-demodulator-report.pdf' }],

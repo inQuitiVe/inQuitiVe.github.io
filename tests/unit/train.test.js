@@ -12,13 +12,13 @@ const continuous = r => ends(r).slice(1).forEach((e, k) => { near(e[0].x, ends(r
 // A line is one route: every stop of the project in flow order, on one unbroken path.
 test('a line through the FPGA branch goes up the branch and comes back down to carry on', () => {
   const r = lineRoute(road, 'bci', laneOffset(0));
-  assert.deepEqual(r.stops.map(s => s.id), ['arch', 'rtl', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);
+  assert.deepEqual(r.stops.map(s => s.id), ['arch', 'rtl', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);   // it passes Verification without stopping (Eric, 2026-12-15)
   assert.deepEqual(r.pieces.map(p => p.track), ['main', 'fpga', 'fpga', 'main']);
   continuous(r);
   r.stops.slice(1).forEach((s, k) => assert.ok(s.d > r.stops[k].d, `${s.id} comes after ${r.stops[k].id}`));
   assert.equal(r.stops[0].d, 0); near(r.stops.at(-1).d, r.length);
   // the FPGA stop is the far end of the branch
-  const at = routeAt(road, r, r.stops[3].d); near(at.z, 0, 0.01);
+  const at = routeAt(road, r, r.stops[2].d); near(at.z, 0, 0.01);
   // each stop is beside its station
   for (const s of r.stops.filter(x => x.id !== 'fpga')) { const p = routeAt(road, r, s.d), q = road.main.pointAt(road.stationAt[s.id].s); near(Math.hypot(p.x - q.x, p.z - q.z), laneOffset(0)); }
 });

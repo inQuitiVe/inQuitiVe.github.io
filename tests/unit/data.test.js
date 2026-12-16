@@ -5,8 +5,10 @@ import { existsSync, statSync } from 'node:fs';
 import { deltaE76, chroma, lightness } from './color.js';
 
 const ALL = ['arch', 'rtl', 'verif', 'syn', 'pnr', 'signoff', 'tapeout'];
+// Eric, 2026-12-15: BCI, GCN and the demodulator make no Verification stop; nothing they did there was verification
+const TAPED = ALL.filter(s => s !== 'verif');
 const LANES = {
-  bci: ALL, gcn: ALL, attn: ALL.slice(1, 5), demod: ALL.slice(1, 5), genesys: ALL.slice(0, 3),
+  bci: TAPED, gcn: TAPED, attn: ALL.slice(1, 5), demod: ['rtl', 'syn', 'pnr'], genesys: ALL.slice(0, 3),
   croc: ALL.slice(1, 5), viterbi: ALL.slice(1, 3),
   dpsa: ['rtl'], cnn: ['arch', 'rtl'], packet: ['rtl'], triopt: ['arch'], trails: ['arch'], mbist: ['rtl'], 'fpga-game': [],
 };
@@ -235,7 +237,7 @@ test('the demodulator carries what its final report states', () => {
   assert.match(demod.where, /^Two-person course project/);
   assert.match(demod.notes.rtl, /all 256 QPSK candidates.*64 cycles/);
   assert.match(demod.notes.rtl, /from 9 bits to 3.*multiplexer.*0\.75/);
-  assert.match(demod.notes.verif, /9-bit ŷ \(S3\.5\) and 6-bit R \(S1\.4\).*< 0\.12 at 10 dB SNR, < 0\.01 at 15 dB/);
+  assert.equal(demod.notes.verif, undefined); assert.equal(demod.figs.verif, undefined);   // its word-length study was not verification
   assert.match(demod.notes.syn, /12 ns to 35 ns.*chose 30 ns/);
   for (const note of Object.values(demod.notes)) assert.doesNotMatch(note, /mm²|mW|MHz|DRC|LVS|Wrote/);
 });
@@ -274,11 +276,11 @@ test('every picture is a file in the site, with its size and a description, at a
   // a stop has one picture, or a list of them
   const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).flatMap(([at, f]) => [f].flat().map(g => ({ ...g, id, at }))));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
-  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.rtl', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.rtl', 'gcn.pnr', 'gcn.tapeout', 'attn.rtl', 'attn.rtl', 'attn.verif', 'attn.syn', 'attn.pnr', 'demod.rtl', 'demod.verif', 'demod.syn',
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.rtl', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.rtl', 'gcn.pnr', 'gcn.tapeout', 'attn.rtl', 'attn.rtl', 'attn.verif', 'attn.syn', 'attn.pnr', 'demod.rtl', 'demod.syn',
     'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'viterbi.rtl', 'viterbi.verif', 'dpsa.rtl', 'dpsa.fpga', 'cnn.arch', 'cnn.rtl', 'packet.rtl', 'triopt.arch', 'triopt.auto', 'trails.arch', 'mbist.auto', 'mbist.rtl', 'mbist.bist', 'fpga-game.fpga']);
   // Eric, 2026-12-12: a stop is worth making when it has a picture. These come from his paper and reports, or are drawn from
   // numbers in them and in his repositories; a caption that says "Drawn from" names where the numbers are
-  for (const [id, at] of [['attn', 'syn'], ['demod', 'verif'], ['viterbi', 'verif'], ['dpsa', 'fpga']]) assert.match(PROJECTS[id].figs[at].cap, /Drawn from /, `${id}.${at}`);
+  for (const [id, at] of [['attn', 'syn'], ['viterbi', 'verif'], ['dpsa', 'fpga']]) assert.match(PROJECTS[id].figs[at].cap, /Drawn from /, `${id}.${at}`);
   assert.match(PROJECTS.viterbi.figs.rtl.cap, /drawn from its RTL/);
   // Eric, 2026-12-12: the attention accelerator has two pictures at RTL: the two cores, drawn from the RTL, and the interface of the report
   assert.deepEqual(PROJECTS.attn.figs.rtl.map(f => f.src), ['assets/fig/attn-cores.webp', 'assets/fig/attn-iface.webp']);
