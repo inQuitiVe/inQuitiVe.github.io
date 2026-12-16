@@ -15,10 +15,12 @@ test('meta and OG tags present', async ({ page }) => { await page.goto('/');
 test('a still of the overview stands in until the 3D view is ready, then goes', async ({ page }) => {
   await page.route('**/src/main.js', r => r.abort());                 // the 3D view never arrives
   await page.goto('/');
+  // the still is what shows there: nothing is drawn over it (it takes no pointer itself, so it is looked at directly)
   await expect.poll(() => page.evaluate(() => {
-    const el = document.elementFromPoint(40, 100);                    // clear of the nav, the name card (taller on a phone) and the stepper
-    return el?.className + ' ' + /assets\/poster(-portrait)?\.webp/.test(getComputedStyle(el).backgroundImage);
-  })).toBe('poster true');
+    const el = document.elementFromPoint(40, 100), p = document.querySelector('.poster'), r = p.getBoundingClientRect();   // clear of the nav, the name card (taller on a phone) and the stepper
+    const bare = el === document.body || el === document.documentElement || el?.id === 'app';
+    return `${bare} ${getComputedStyle(p).visibility} ${r.left <= 40 && r.top <= 100 && r.right >= 40 && r.bottom >= 100} ${/assets\/poster(-portrait)?\.webp/.test(getComputedStyle(p).backgroundImage)}`;
+  })).toBe('true visible true true');
   // The still is framed like the overview it stands in for: it fills the screen nearly whole. (A wide still on a
   // phone would be cropped to its middle, and the die would jump in size as the 3D view took over.)
   const shown = await page.evaluate(async () => {
