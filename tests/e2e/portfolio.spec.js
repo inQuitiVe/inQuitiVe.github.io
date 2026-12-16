@@ -1,27 +1,49 @@
 import { test, expect } from '@playwright/test';
 
-test('text version lists every project, tool and stage, with no three.js', async ({ page }) => {
+test('text version lists every project, tool, role and publication, with no three.js', async ({ page }) => {
   const reqs = []; page.on('request', r => reqs.push(r.url())); await page.goto('/portfolio.html');
-  await expect(page.locator('#stages section')).toHaveCount(10);   // seven stages and three branches
   await expect(page.locator('#projects [data-project]')).toHaveCount(14);
-  await expect(page.locator('#projects a[href="assets/docs/croc-riscv-report.pdf"]')).toHaveCount(1);
   await expect(page.locator('#projects [data-tool]')).toHaveCount(6);
-  await expect(page.locator('.masthead .contact a', { hasText: 'LeetCode' })).toHaveAttribute('href', 'https://leetcode.com/u/inqui/');
+  await expect(page.locator('#projects a[href="assets/docs/croc-riscv-report.pdf"]')).toHaveCount(1);
+  await expect(page.locator('.hero .contact a', { hasText: 'LeetCode' })).toHaveAttribute('href', 'https://leetcode.com/u/inqui/');
+  await expect(page.locator('.hero .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
   // an entry may hold its own list of links: count the entries themselves
-  await expect(page.locator('.masthead [data-list="experience"] > li')).toHaveCount(4);
-  await expect(page.locator('.masthead [data-list="research"] > li')).toHaveCount(3);
-  await expect(page.locator('.masthead [data-list="publications"] > li')).toHaveCount(6);
-  await expect(page.locator('.masthead [data-list="publications"] a')).toHaveCount(2);
-  await expect(page.locator('.masthead .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
+  await expect(page.locator('[data-list="news"] > li')).toHaveCount(6);
+  await expect(page.locator('[data-list="education"] > li')).toHaveCount(2);
+  await expect(page.locator('[data-list="experience"] > li')).toHaveCount(4);
+  await expect(page.locator('[data-list="research"] > li')).toHaveCount(3);
+  await expect(page.locator('[data-list="publications"] > li')).toHaveCount(6);
+  await expect(page.locator('[data-list="publications"] a')).toHaveCount(2);
+  // Eric's own name is set in bold once in every author list
+  await expect(page.locator('[data-list="publications"] .authors strong')).toHaveCount(6);
   expect(reqs.some(u => u.includes('three'))).toBe(false);
-  await expect(page.locator('a[href="assets/resume.pdf"]')).toBeVisible();
+  await expect(page.locator('.hero a[href="assets/resume.pdf"]')).toBeVisible();
+  await expect(page.locator('.topbar a[href="index.html"]')).toBeVisible();
 });
+
+test('every top-bar link leads to a section of the page', async ({ page }) => {
+  await page.goto('/portfolio.html');
+  const hrefs = await page.locator('.topbar a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  expect(hrefs).toEqual(['#about', '#about', '#news', '#publications', '#projects']);
+  for (const href of new Set(hrefs)) await expect(page.locator(href)).toHaveCount(1);
+});
+
+test('a project’s stage notes are folded under its card until opened', async ({ page }) => {
+  await page.goto('/portfolio.html');
+  const card = page.locator('[data-project="bci"]');
+  await expect(card.locator('.notes')).toBeHidden();
+  await card.locator('summary').click();
+  await expect(card.locator('.notes > li')).toHaveCount(6);
+  await expect(card.locator('.notes')).toContainText('86.1% MAC utilization');
+});
+
 test('the 3D page’s card styles do not leak into the text version', async ({ page }) => {
   await page.goto('/portfolio.html');
-  // intro lines are ordinary text in the flow (not the landing card), and each contact link is one line of its own
+  // nothing is pinned over the page, each contact link is one line of its own, and nothing reaches past the window's sides
   const r = await page.evaluate(() => ({
     fixed: [...document.querySelectorAll('#portfolio *')].filter(e => getComputedStyle(e).position === 'fixed').length,
     wrapped: [...document.querySelectorAll('.contact a')].filter(a => a.getBoundingClientRect().height > 40 || a.scrollWidth > a.clientWidth + 1).length,
+    sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
   }));
-  expect(r).toEqual({ fixed: 0, wrapped: 0 });
+  expect(r).toEqual({ fixed: 0, wrapped: 0, sideways: false });
 });

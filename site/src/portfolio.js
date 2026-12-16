@@ -1,7 +1,8 @@
-// Text-only portfolio: the same content as the 3D site, as plain HTML, for skimmers,
-// search engines and browsers without WebGL. Reads data.js through content.js; no three.js.
-import { PERSON, PROJECTS } from '../data.js';
-import { FLOW, stageById, projectsAt, stagesOfProject, spanLabel, noteFor, toolsAt, stageLabel } from './lib/content.js';
+// Text version: the same content as the 3D site as an academic home page (photo and bio, news, education,
+// publications, projects), for skimmers, search engines and browsers without WebGL. Reads data.js through
+// content.js; no three.js.
+import { PERSON, PROJECTS, TOOLS, FEATURED } from '../data.js';
+import { FLOW, stageById, stagesOfProject, spanLabel, stageLabel } from './lib/content.js';
 
 // Element builder: props become attributes (style takes custom properties), children become text or nodes.
 function h(tag, props = {}, ...children) {
@@ -20,27 +21,30 @@ const external = href => /^https?:\/\//.test(href);
 const a = (href, text, props = {}) =>
   h('a', { href, ...(external(href) ? { target: '_blank', rel: 'noopener' } : {}), ...props }, text);
 
-// Links with no URL are not shown; an empty list renders nothing.
-function linkList(links = []) {
+// Bracketed link buttons under an entry; links with no URL are not shown, an empty list renders nothing.
+function buttons(links = []) {
   const shown = links.filter(l => l && l.href);
-  return shown.length ? h('ul', { class: 'links' }, shown.map(l => h('li', {}, a(l.href, `${l.label} ↗`)))) : null;
+  return shown.length ? h('ul', { class: 'buttons' }, shown.map(l => h('li', {}, a(l.href, l.label)))) : null;
 }
 
-const swatch = color => h('i', { class: 'sw', 'aria-hidden': 'true', style: { '--c': color } });
+const img = (f, props = {}) => h('img', { src: f.src, width: f.w, height: f.h, alt: f.alt, loading: 'lazy', decoding: 'async', ...props });
 
-// stageLabel(id) is "03 Verification" (or "FPGA prototype"): set the number in mono, the name in sans.
-function stageTitle(id) {
-  const label = stageLabel(id);
-  const { name } = stageById(id);
-  const num = label.slice(0, label.length - name.length).trim();
-  return num ? [h('span', { class: 'num' }, num), ' ', name] : [name];
+const section = (id, title, ...body) =>
+  h('section', { id, class: 'block', 'aria-labelledby': `h-${id}` }, h('h2', { id: `h-${id}` }, title), body);
+
+function topbar() {
+  const p = PERSON;
+  return h('nav', { class: 'topbar', 'aria-label': 'Site' },
+    h('div', { class: 'bar' },
+      h('a', { href: '#about', class: 'brand' }, p.name),
+      h('ul', {},
+        [['#about', 'About'], ['#news', 'News'], ['#publications', 'Publications'], ['#projects', 'Projects']]
+          .map(([href, t]) => h('li', {}, h('a', { href }, t))),
+        p.resume ? h('li', {}, h('a', { href: p.resume }, 'Résumé ↗')) : null,
+        h('li', {}, h('a', { href: 'index.html', class: 'to3d' }, '3D version ↗')))));
 }
 
-// one fact row: a list of roles, each "role, organisation" with its dates under it
-const roles = (title, key, list) => (list?.length ? [h('dt', {}, title), h('dd', {}, h('ul', { 'data-list': key }, list.map(e =>
-  h('li', {}, `${e.role}, ${e.org}`, h('span', { class: 'years' }, e.years), linkList(e.links)))))] : null);
-
-function masthead() {
+function hero() {
   const p = PERSON;
   const contacts = [
     p.resume && h('a', { href: p.resume, class: 'resume' }, 'Résumé ↗'),
@@ -50,87 +54,124 @@ function masthead() {
     p.scholar && a(p.scholar, 'Google Scholar ↗'),
     p.leetcode && a(p.leetcode, 'LeetCode ↗'),
   ].filter(Boolean);
-  return h('header', { class: 'masthead' },
-    h('h1', {}, p.name),
-    h('p', { class: 'role' }, p.role),
-    h('ul', { class: 'contact', 'aria-label': 'Résumé and contact' }, contacts.map(c => h('li', {}, c))),
-    h('p', { class: 'summary' }, p.summary),
-    h('dl', { class: 'facts' },
-      p.now ? [h('dt', {}, 'Now'), h('dd', {}, p.now)] : null,
-      p.education?.length ? [h('dt', {}, 'Education'), h('dd', {}, h('ul', {}, p.education.map(e =>
-        h('li', {}, `${e.degree}, ${e.school}`, h('span', { class: 'years' }, [e.years, e.detail].filter(Boolean).join(' · '))))))] : null,
-      roles('Experience', 'experience', p.experience), roles('Research', 'research', p.research),
-      p.publications?.length ? [h('dt', {}, 'Publications'), h('dd', {}, h('ol', { 'data-list': 'publications' }, p.publications.map(x =>
-        h('li', {}, x.title, h('span', { class: 'years' }, x.venue), h('span', { class: 'years' }, x.authors), linkList(x.links)))))] : null),
-    h('nav', { class: 'jump', 'aria-label': 'On this page' },
-      h('a', { href: '#stages' }, 'By stage ↓'), h('a', { href: '#projects' }, 'By project ↓')));
+  return h('header', { id: 'about', class: 'hero' },
+    h('div', { class: 'intro' },
+      h('h1', {}, p.name),
+      // each phrase of the role stays whole, so "architecture → tape-out" never breaks at its hyphen
+      h('p', { class: 'role' }, p.role.split(' · ').flatMap((t, i) => [i ? ' · ' : null, h('span', { class: 'nw' }, t)])),
+      p.now ? h('p', { class: 'now' }, p.now) : null,
+      h('p', { class: 'summary' }, p.summary),
+      p.keywords?.length ? h('ul', { class: 'keywords', 'aria-label': 'Areas' }, p.keywords.map(k => h('li', {}, k))) : null,
+      h('ul', { class: 'contact', 'aria-label': 'Résumé and contact' }, contacts.map(c => h('li', {}, c)))),
+    p.photo ? h('figure', { class: 'photo' }, img(p.photo, { loading: 'eager' })) : null);
 }
 
-function toolItem(t, stageId, props = {}) {
-  return h('li', { class: 'item tool', style: { '--c': stageById(stageId).color }, ...props },
-    h('p', { class: 'item-head' }, h('span', { class: 'name' }, t.name)),
-    h('p', { class: 'where' }, t.where),
-    h('p', { class: 'note' }, t.note),
-    linkList(t.links));
+function news() {
+  const list = PERSON.news ?? [];
+  return list.length ? section('news', 'News', h('ul', { class: 'news', 'data-list': 'news' }, list.map(n => h('li', {},
+    h('span', { class: 'date' }, n.date),
+    h('span', {}, n.text, n.link ? [' ', a(n.link.href, `${n.link.label} ↗`)] : null))))) : null;
 }
 
-function stageSection(id) {
-  const s = stageById(id);
-  const chips = projectsAt(id);
-  const tools = toolsAt(id);
-  return h('section', { class: 'stage', id, 'aria-labelledby': `h-${id}` },
-    s.from ? h('p', { class: 'kicker' }, `Branch off ${stageLabel(s.from)}`) : null,
-    h('h3', { id: `h-${id}` }, swatch(s.color), stageTitle(id)),
-    h('p', { class: 'question' }, s.question),
-    h('p', { class: 'lay' }, s.lay),
-    chips.length ? [
-      h('h4', {}, chips.some(p => p.kind === 'tool') ? 'Projects through this stage' : 'Chips through this stage'),
-      h('ul', { class: 'items' }, chips.map(p => h('li', { class: 'item', style: { '--c': p.color } },
-        h('p', { class: 'item-head' }, h('a', { href: `#p=${p.id}`, class: 'name' }, p.name), h('span', { class: 'span' }, spanLabel(p.id))),
-        h('p', { class: 'where' }, p.where),
-        h('p', { class: 'note' }, noteFor(p.id, id))))),
-    ] : null,
-    tools.length ? [
-      h('h4', {}, s.from ? 'Tools built here' : 'Tools built for this stage'),
-      h('ul', { class: 'items' }, tools.map(t => toolItem(t, id))),
-    ] : null);
+// a dated row: heading and dates on one line, then the lines under it
+const entry = (head, years, ...lines) => h('li', { class: 'entry' },
+  h('p', { class: 'entry-head' }, h('span', { class: 'what' }, head), h('span', { class: 'years' }, years)), lines);
+
+function education() {
+  const list = PERSON.education ?? [];
+  return list.length ? section('education', 'Education', h('ul', { class: 'entries', 'data-list': 'education' },
+    list.map(e => entry(e.school, e.years, h('p', {}, e.degree), e.detail ? h('p', { class: 'muted' }, e.detail) : null)))) : null;
 }
 
-function projectEntry(id) {
+function experience() {
+  const group = (title, key, list) => (list?.length ? h('div', { class: 'group' }, h('h3', {}, title),
+    h('ul', { class: 'entries', 'data-list': key }, list.map(e => entry(e.org, e.years, h('p', {}, e.role), buttons(e.links)))) ) : null);
+  return section('experience', 'Experience',
+    group('Industry', 'experience', PERSON.experience), group('Research', 'research', PERSON.research));
+}
+
+// the author list with Eric's own name set in bold
+function authors(list) {
+  const me = 'Chi-Han Chiu';
+  return list.split(me).flatMap((part, i) => (i ? [h('strong', {}, me), part] : [part]));
+}
+
+function publications() {
+  const list = PERSON.publications ?? [];
+  const preview = x => {
+    const f = x.project && featuredFig(x.project);
+    return h('div', { class: f ? 'preview' : 'preview badge' }, f ? img(f) : null, x.abbr ? h('span', { class: 'abbr' }, x.abbr) : null);
+  };
+  return list.length ? section('publications', 'Publications', h('ol', { class: 'pubs', 'data-list': 'publications' }, list.map(x =>
+    h('li', {}, preview(x), h('div', {},
+      h('p', { class: 'title' }, x.title),
+      h('p', { class: 'authors' }, authors(x.authors)),
+      h('p', { class: 'venue' }, x.venue),
+      buttons(x.links)))))) : null;
+}
+
+// the picture a project is shown by: the one FEATURED names, otherwise the one at the last stage that has one
+function featuredFig(id) {
   const p = PROJECTS[id];
-  return h('article', { class: 'project', id: `p=${id}`, 'data-project': id, 'aria-labelledby': `h-p-${id}` },
-    h('h3', { id: `h-p-${id}` }, swatch(p.color), p.name),
-    h('p', { class: 'meta' }, h('span', { class: 'where' }, p.where), h('span', { class: 'span' }, spanLabel(id))),
-    h('p', { class: 'summary' }, p.summary),
-    h('ol', { class: 'path' }, stagesOfProject(id).map(s => h('li', {},
-      h('span', { class: 'st' }, swatch(stageById(s).color), stageLabel(s)),
-      p.notes[s] ? h('p', { class: 'note' }, p.notes[s]) : null))),
-    linkList(p.links));
+  const named = FEATURED.find(f => f.id === id)?.fig;
+  if (named && p.figs?.[named]) return p.figs[named];
+  const at = stagesOfProject(id).filter(s => p.figs?.[s]).pop() ?? Object.keys(p.figs ?? {})[0];
+  return at ? p.figs[at] : null;
 }
 
-function toolsByStage() {
-  return h('div', { class: 'tools' },
-    h('h3', { class: 'tools-title' }, 'Tools'),
-    h('p', { class: 'intro' }, 'Tools built for one stage or branch of the flow, grouped by where they belong.'),
-    FLOW.filter(id => toolsAt(id).length).map(id => h('div', { class: 'tool-group' },
-      h('h4', {}, swatch(stageById(id).color), stageLabel(id)),
-      h('ul', { class: 'items' }, toolsAt(id).map(t => toolItem(t, id, { 'data-tool': t.name }))))));
+const dot = color => h('i', { class: 'dot', 'aria-hidden': 'true', style: { '--c': color } });
+
+function projectCard(id) {
+  const p = PROJECTS[id];
+  const f = featuredFig(id);
+  const stops = stagesOfProject(id);
+  const notes = stops.filter(s => p.notes?.[s]);
+  return h('article', { class: 'proj', id: `p=${id}`, 'data-project': id, 'aria-labelledby': `h-p-${id}`, style: { '--c': p.color } },
+    f ? h('figure', { class: 'thumb' }, img(f)) : null,
+    h('div', { class: 'body' },
+      h('p', { class: 'span' }, spanLabel(id)),
+      h('h3', { id: `h-p-${id}` }, p.name),
+      h('p', { class: 'where' }, p.where),
+      h('p', { class: 'summary' }, p.summary),
+      h('ul', { class: 'stops', 'aria-label': 'Stages of the design flow' },
+        stops.map(s => h('li', {}, dot(stageById(s).color), stageById(s).name))),
+      notes.length ? h('details', {}, h('summary', {}, 'Stage by stage'),
+        h('ol', { class: 'notes' }, notes.map(s => h('li', {},
+          h('p', { class: 'st' }, dot(stageById(s).color), stageLabel(s)), h('p', {}, p.notes[s]))))) : null,
+      buttons(p.links)));
+}
+
+function toolCard(t, stageId) {
+  const s = stageById(stageId);
+  return h('article', { class: 'proj', 'data-tool': t.name, style: { '--c': s.color } },
+    t.fig ? h('figure', { class: 'thumb' }, img(t.fig)) : null,
+    h('div', { class: 'body' },
+      h('p', { class: 'span' }, `Built for ${stageLabel(stageId)}`),
+      h('h3', {}, t.name),
+      h('p', { class: 'where' }, t.where),
+      h('p', { class: 'summary' }, t.note),
+      buttons(t.links)));
+}
+
+function projects() {
+  const ids = Object.keys(PROJECTS);
+  const chips = ids.filter(id => PROJECTS[id].kind !== 'tool');
+  const tools = ids.filter(id => PROJECTS[id].kind === 'tool');
+  return section('projects', 'Projects',
+    h('p', { class: 'lede' }, 'Chips and designs, each with the stages of the design flow it went through, from architecture to tape-out.'),
+    h('div', { class: 'grid' }, chips.map(projectCard)),
+    h('h3', { class: 'sub' }, 'Tools'),
+    h('p', { class: 'lede' }, 'Tools built for one stage of the flow: design-space exploration, generators, and physical-design and sign-off helpers.'),
+    h('div', { class: 'grid' }, tools.map(projectCard), FLOW.flatMap(s => (TOOLS[s] ?? []).map(t => toolCard(t, s)))));
 }
 
 export function renderPortfolio(root) {
   root.replaceChildren(
-    masthead(),
-    h('main', {},
-      h('div', { id: 'stages', class: 'part' },
-        h('p', { class: 'kicker' }, 'By stage'),
-        h('h2', { id: 'h-stages' }, 'The flow, stage by stage'),
-        h('p', { class: 'intro' }, 'From an idea to a chip, in flow order: what each stage does, and the chips and tools that passed through it.'),
-        FLOW.map(stageSection)),
-      h('div', { id: 'projects', class: 'part' },
-        h('p', { class: 'kicker' }, 'By project'),
-        h('h2', { id: 'h-projects' }, 'Projects'),
-        h('p', { class: 'intro' }, 'Each chip or design with the stages it went through, then the tools.'),
-        Object.keys(PROJECTS).map(projectEntry),
-        toolsByStage())),
-    h('footer', { class: 'colophon' }, a('index.html', '← Interactive 3D version')));
+    topbar(),
+    h('div', { class: 'page' },
+      hero(),
+      h('main', {}, news(), education(), experience(), publications(), projects()),
+      h('footer', { class: 'colophon' },
+        a('index.html', '← Interactive 3D version'),
+        h('span', {}, `© ${new Date().getFullYear()} ${PERSON.name}`))));
 }
