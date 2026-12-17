@@ -250,12 +250,12 @@ export const PROJECTS = {
     tags: ['Systolic array', '2/4-bit precision', 'Clock gating', 'FPGA'],
     about: [
       'A configurable matrix-multiply engine for 2- and 4-bit neural networks: output- and weight-stationary dataflows, with Conv-BN, activations and max-pool fused into the pipeline, in fully parameterized RTL with scalable tiling.',
-      'Clock gating in every MAC gates the registers on zero operands ({86%} activation sparsity), cutting FPGA dynamic power by up to {88%}. Conv-BN fusion cuts computation by {4.3%}, and Huffman-coded activations need {36%} fewer bits.',
+      'Clock gating in every MAC gates the registers on zero operands: at {86%} activation and {16%} weight sparsity, an estimated {88%} of MAC operations have one. Conv-BN fusion cuts computation by {4.3%}, and Huffman-coded activations need {36%} fewer bits.',
     ],
-    facts: [['PRECISION', '2 / 4-bit'], ['DYNAMIC POWER', 'up to −88%'], ['COMPUTATION', '−4.3%'], ['ACTIVATION BITS', '−36%']],
+    facts: [['PRECISION', '2 / 4-bit'], ['ZERO-OPERAND MACS', '~88%'], ['COMPUTATION', '−4.3%'], ['ACTIVATION BITS', '−36%']],
     summary: 'A configurable matrix-multiply engine for 2- and 4-bit neural networks.',
     notes: {
-      rtl: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (Conv-BN fusion cuts computation by 4.3%). Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC gates the activation, weight and partial-sum registers on zero operands (86% activation sparsity), cutting FPGA dynamic power by up to 88%; Huffman-coded activations need 36% fewer bits.',
+      rtl: 'Output- and weight-stationary dataflows; fused Conv-BN, activations and max-pool into the pipeline (Conv-BN fusion cuts computation by 4.3%). Fully parameterized RTL with 2/4-bit precision and scalable tiling. Clock gating in every MAC gates the activation, weight and partial-sum registers on zero operands; at 86% activation and 16% weight sparsity, an estimated 88% of MAC operations have one. Huffman-coded activations need 36% fewer bits.',
       fpga: 'Synthesized for an Intel Cyclone 10 GX in Quartus Prime, as a fixed design (one dataflow, one precision) and as the reconfigurable one. Both reach 125 MHz; the reconfigurability costs 4.2% more registers, 7.6% more LUTs, 6.7% more DSP blocks and 12.2% more power.',
     },
     // pictures, each at the stop it belongs to

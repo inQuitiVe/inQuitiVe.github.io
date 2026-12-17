@@ -248,7 +248,7 @@ test('project notes carry the résumé\'s later details', () => {
   assert.match(PROJECTS.bci.notes.rtl, /^Wrote all of the chip’s RTL/);
   assert.equal(PROJECTS.bci.notes.fpga, 'Mapped the algorithms to a Xilinx KC705 FPGA before tape-out.');
   assert.match(PROJECTS.attn.notes.rtl, /1\.0 GHz and 833 MHz, TT corner/);
-  assert.match(PROJECTS.dpsa.notes.rtl, /activation, weight and partial-sum registers.*FPGA dynamic power by up to 88%/);
+  assert.match(PROJECTS.dpsa.notes.rtl, /activation, weight and partial-sum registers.*an estimated 88% of MAC operations/);
   // the 2026-12-12 résumé: a 50G-PON SoC; he co-designed the admission spec and ported the block to C++ HLS
   assert.match(PROJECTS.packet.summary, /taped-out 50G-PON gateway SoC/);
   assert.match(PROJECTS.packet.notes.rtl, /850 MHz traffic manager.*nested watermarks.*control-packet backfill tier/);
