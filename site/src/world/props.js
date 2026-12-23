@@ -1,14 +1,18 @@
 // What makes the board a small town: the second row's paving and hedge, lamp posts along the road, and little carts
-// carrying wafers up and down it.
+// carrying wafers up and down it. The sea lion can kick a cart over and knock a lamp post into swaying (lib/play.js).
 import { THREE, P, mat, box, at, canvasTex } from './kit.js';
 import { ROAD_HALF, offsetPoint, laneOffset, LANE_HALF } from '../lib/path.js';
 import { spurOnLaneSide } from '../lib/lanes.js';
 import { footprintRect, LAYOUT } from '../lib/layout.js';
 import { STATIONS, SPURS, STOPS } from '../../data.js';
+import { KICK, tumble, landing, sway, flicker, SWAY_TIME, rayHitsBall, stepNear } from '../lib/play.js';
 
 const BLOCK = 0x9dbda6, HEDGE = 0x527c66;   // the second row's paving, and the hedge behind it
 const CART_STRIPES = [0x7398c6, 0xe19c6f, 0x8db285, 0xcb7a72];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
+const CART_MID = 0.3;      // the height of a cart's middle: a kicked one rolls about it
+const WAFER = 3;           // which of a cart's parts is its wafer
+const LAMP_REACH = 0.6, HOLD = 12;   // how near the walker comes to knock a lamp post; how long a clicked cart waits to be kicked
 
 export function createProps(road, reducedMotion = false) {
   const g = new THREE.Group();
@@ -58,15 +62,33 @@ export function createProps(road, reducedMotion = false) {
   const arms = inst(new THREE.BoxGeometry(0.06, 0.06, 0.6), pole, lamps.length);
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe9a8, toneMapped: false }), lamps.length);
   g.add(bulbs);
-  lamps.forEach(({ p, a }, i) => {
-    q.setFromAxisAngle(up, a);
-    // local +z points from the pole to the road (the pole stands on the left of travel)
-    const over = pos.set(0, 0, 1).applyQuaternion(q).clone();
-    poles.setMatrixAt(i, m4.compose(pos.set(p.x, 1.25, p.z), q, scl.set(1, 1, 1)));
-    feet.setMatrixAt(i, m4.compose(pos.set(p.x, 0.07, p.z), q, scl.set(1, 1, 1)));
-    arms.setMatrixAt(i, m4.compose(pos.set(p.x + over.x * 0.27, 2.47, p.z + over.z * 0.27), q, scl.set(1, 1, 1)));
-    bulbs.setMatrixAt(i, m4.compose(pos.set(p.x + over.x * 0.55, 2.32, p.z + over.z * 0.55), q, scl.set(1, 1, 1)));
+  // feet stay put; the pole, its arm and its bulb lean together about the foot when the post is knocked
+  const lit = new THREE.Color(0xffffff), dim = new THREE.Color(0x4a4640), tiltQ = new THREE.Quaternion(), lampQ = new THREE.Quaternion(), axis = new THREE.Vector3();
+  const LAMP_PARTS = [[poles, 0, 1.25], [arms, 0.27, 2.47], [bulbs, 0.55, 2.32]];   // each part: how far out over the road, how high
+  function placeLamp(i) {
+    const l = lamps[i];
+    tiltQ.setFromAxisAngle(axis.set(l.dz, 0, -l.dx), sway(l.t));   // about the level axis across the push: the top leans the way it was pushed
+    lampQ.multiplyQuaternions(tiltQ, l.q);
+    for (const [mesh, out, high] of LAMP_PARTS) {
+      pos.set(l.over.x * out, high, l.over.z * out).applyQuaternion(tiltQ);
+      mesh.setMatrixAt(i, m4.compose(pos.set(l.p.x + pos.x, pos.y, l.p.z + pos.z), lampQ, scl.set(1, 1, 1)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    bulbs.setColorAt(i, flicker(l.t) ? lit : dim); bulbs.instanceColor.needsUpdate = true;
+  }
+  lamps.forEach((l, i) => {
+    l.q = new THREE.Quaternion().setFromAxisAngle(up, l.a);
+    l.over = new THREE.Vector3(0, 0, 1).applyQuaternion(l.q);   // local +z points from the pole to the road (the pole stands on the left of travel)
+    l.t = Infinity; l.dx = 1; l.dz = 0;                         // t: seconds since it was last knocked
+    feet.setMatrixAt(i, m4.compose(pos.set(l.p.x, 0.07, l.p.z), l.q, scl.set(1, 1, 1)));
+    placeLamp(i);
   });
+  // (dx, dz): the way the post is pushed
+  function knock(i, dx, dz) {
+    const l = lamps[i], len = Math.hypot(dx, dz);
+    if (l.t < 0.6) return;   // already just knocked
+    l.t = 0; l.dx = len ? dx / len : 1; l.dz = len ? dz / len : 0;
+  }
 
   // ---- wafer carts: two each way, keeping to the right. Every part is one instanced draw for all the carts.
   const waferTop = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.35, map: canvasTex(128, 128, (c, w) => {
@@ -90,26 +112,101 @@ export function createProps(road, reducedMotion = false) {
   ];
   CART_STRIPES.forEach((stripe, i) => { parts[1].mesh.setColorAt(i, col.set(stripe)); parts[4].mesh.setColorAt(i, col.set(stripe)); });
   const L = road.main.length, S0 = 1, S1 = L - 2.6;
-  const carts = CART_STRIPES.map((_, i) => { const dir = i % 2 ? -1 : 1; return { dir, s: S0 + (S1 - S0) * ((i >> 1) * 0.5 + (dir > 0 ? 0.18 : 0.43)) }; });
-  const cartM = new THREE.Matrix4();
+  // kicked: seconds since the kick, or -1. hold: seconds it still waits where it was clicked. calm: seconds before it can be kicked again.
+  const carts = CART_STRIPES.map((_, i) => { const dir = i % 2 ? -1 : 1; return { dir, s: S0 + (S1 - S0) * ((i >> 1) * 0.5 + (dir > 0 ? 0.18 : 0.43)), kicked: -1, hold: 0, calm: 0 }; });
+  const cartAt = c => offsetPoint(road.main, c.s, CART_OFF * c.dir);
+  // a cart grows out of the road at one end and sinks back at the other
+  const size = c => Math.max(0.001, Math.min(1, (c.s - S0) / 1.2, (S1 - c.s) / 1.2));
+  const cartM = new THREE.Matrix4(), driveQ = new THREE.Quaternion(), rollQ = new THREE.Quaternion(), down = new THREE.Vector3();
   const placeCarts = () => {
     carts.forEach((c, i) => {
-      const p = offsetPoint(road.main, c.s, CART_OFF * c.dir), t = road.main.tangentAt(c.s);
-      // a cart grows out of the road at one end and sinks back at the other
-      const k = Math.max(0.001, Math.min(1, (c.s - S0) / 1.2, (S1 - c.s) / 1.2));
-      cartM.compose(pos.set(p.x, 0.02, p.z), q.setFromAxisAngle(up, Math.atan2(-t.z * c.dir, t.x * c.dir)), scl.setScalar(k));
-      for (const { mesh, at } of parts) at.forEach((l, n) => mesh.setMatrixAt(i * at.length + n, m4.multiplyMatrices(cartM, l)));
+      const p = cartAt(c), t = road.main.tangentAt(c.s);
+      driveQ.setFromAxisAngle(up, Math.atan2(-t.z * c.dir, t.x * c.dir));
+      let wafer = null;
+      if (c.kicked < 0) cartM.compose(pos.set(p.x, 0.02, p.z), driveQ, scl.setScalar(size(c)));
+      else {
+        // kicked: it flies to where it lands, rolling about its middle over the level axis across the kick
+        const T = tumble(c.kicked), x = p.x + (c.land.x - p.x) * T.out, z = p.z + (c.land.z - p.z) * T.out;
+        rollQ.setFromAxisAngle(axis.set(c.kz, 0, -c.kx), T.roll);
+        down.set(0, -CART_MID, 0).applyQuaternion(rollQ);
+        cartM.compose(pos.set(x + down.x, 0.02 + CART_MID + T.y + down.y, z + down.z), q.multiplyQuaternions(rollQ, driveQ), scl.setScalar(1));
+        if (!T.wafer.on) {   // the wafer is off on its own: from its seat on the cart to where it lies on the ground
+          const W = T.wafer;
+          q.setFromAxisAngle(axis, W.spin);
+          wafer = m4.clone().compose(pos.set(x + (c.wland.x - x) * W.out, 0.49 - 0.45 * W.out + W.lift, z + (c.wland.z - z) * W.out), q, scl.setScalar(1));
+        }
+      }
+      parts.forEach(({ mesh, at }, n) => {
+        if (n === WAFER && wafer) mesh.setMatrixAt(i, wafer);
+        else at.forEach((l, k) => mesh.setMatrixAt(i * at.length + k, m4.multiplyMatrices(cartM, l)));
+      });
     });
     for (const { mesh } of parts) mesh.instanceMatrix.needsUpdate = true;
   };
   placeCarts();
 
-  return {
+  // a cart can be kicked or clicked while it drives at full size: not at the road's ends, not twice at once
+  const free = c => c.kicked < 0 && c.calm <= 0 && size(c) >= 1 && !reducedMotion;
+  let last = null;   // where the walker was a frame ago, while it is on the move: what it bumps is looked for along the step from there
+  const api = {
     group: g,
-    update(dt) {
+    onKick: null,   // called with the cart's number as it is kicked
+    // from: where the kick comes from; the cart is sent straight away from there
+    kick(i, from) {
+      const c = carts[i], p = cartAt(c);
+      if (!free(c)) return false;
+      let dx = p.x - from.x, dz = p.z - from.z; const len = Math.hypot(dx, dz);
+      if (len < 1e-3) { const t = road.main.tangentAt(c.s); dx = t.z * c.dir; dz = -t.x * c.dir; } else { dx /= len; dz /= len; }
+      c.kx = dx; c.kz = dz; c.kicked = 0; c.hold = 0;
+      c.land = landing(p, { x: dx, z: dz }, KICK.far, plots, road.bounds);
+      c.wland = landing(c.land, { x: dx, z: dz }, 0.9, plots, road.bounds, 0.4);
+      api.onKick?.(i);
+      return true;
+    },
+    // the cart under a click, if there is one to kick: its number, or -1
+    pickCart(ray) {
+      let best = -1, at = Infinity;
+      carts.forEach((c, i) => {
+        if (!free(c)) return;
+        const p = cartAt(c), d = rayHitsBall(ray.origin, ray.direction, { x: p.x, y: 0.35, z: p.z }, 0.8);
+        if (d !== null && d < at) { at = d; best = i; }
+      });
+      return best;
+    },
+    // a clicked cart stops and waits a while for the sea lion; returns where it stands
+    hold(i) { carts[i].hold = HOLD; const p = cartAt(carts[i]); return { x: p.x, z: p.z }; },
+    state: () => ({
+      carts: carts.map(c => { const p = cartAt(c); return { x: p.x, z: p.z, kicked: c.kicked >= 0, held: c.hold > 0, free: free(c) }; }),
+      lamps: lamps.map(l => ({ x: l.p.x, z: l.p.z, swaying: l.t < SWAY_TIME })),
+    }),
+    // walker: { x, z, moving }: where the sea lion is, and whether it is on the move
+    update(dt, walker) {
       if (reducedMotion) return;
-      for (const c of carts) { c.s += c.dir * CART_SPEED * dt; if (c.s > S1) c.s = S0; else if (c.s < S0) c.s = S1; }
+      const from = walker?.moving ? last ?? walker : null;   // null: standing, it bumps nothing
+      last = walker?.moving ? { x: walker.x, z: walker.z } : null;
+      carts.forEach((c, i) => {
+        if (c.kicked >= 0) {
+          const was = c.kicked; c.kicked += dt;
+          // as it comes down it knocks any lamp post it lands beside
+          if (was < KICK.fly && c.kicked >= KICK.fly) lamps.forEach((l, n) => { if (Math.hypot(l.p.x - c.land.x, l.p.z - c.land.z) < 0.9) knock(n, c.kx, c.kz); });
+          if (tumble(c.kicked).done) { c.kicked = -1; c.calm = 1; }
+          return;
+        }
+        c.calm = Math.max(0, c.calm - dt);
+        if (c.hold > 0) c.hold -= dt;
+        else { c.s += c.dir * CART_SPEED * dt; if (c.s > S1) c.s = S0; else if (c.s < S0) c.s = S1; }
+        if (from && stepNear(from, walker, cartAt(c)) < KICK.reach) api.kick(i, walker);
+      });
       placeCarts();
+      lamps.forEach((l, i) => {
+        if (from && stepNear(from, walker, l.p) < LAMP_REACH) {
+          const sx = walker.x - from.x, sz = walker.z - from.z, going = Math.hypot(sx, sz) > 1e-6;   // pushed the way the walker goes
+          knock(i, going ? sx : l.p.x - walker.x, going ? sz : l.p.z - walker.z);
+        }
+        if (l.t >= SWAY_TIME) return;
+        l.t += dt; placeLamp(i);
+      });
     },
   };
+  return api;
 }

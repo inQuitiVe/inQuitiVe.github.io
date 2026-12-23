@@ -3,15 +3,22 @@
 // small round ears, a wide snout with a shiny black nose, and a pale tongue hanging out at one side.
 // A gull rides on top of its head, as gulls do on sea lions hauled out on a pier.
 // The design’s current form floats above them both in a thought bubble.
+// Small reactions (lib/play.js): a click startles the gull into one circle overhead; a kick whips the sea lion round;
+// left standing it yawns, then lies down and sleeps until it is next moved.
 import { THREE, P, mat, fuse } from './kit.js';
 import { thoughtTexture } from './textures.js';
 import { BUBBLE } from '../lib/bubble.js';
 import { buildGull, GULL_TALL } from './gull.js';
+import { gullFlight, idle, spin, SPIN_TIME, rayHitsBall } from '../lib/play.js';
 
 const C = { coat: 0x4b5561, belly: 0x596571, flipper: 0x424b56, nose: 0x15171a, tongue: 0xdcc6e8, mouth: 0x2f363e };
 const GLOW = 0.3;                    // a little of its own light keeps the coat readable on the shaded side
 const SCALE = 1.3, HEAD_Y = 1.6, HEAD_Z = 0.3, HEAD_R = 0.6;
 const GULL = { scale: 1.0, y: 0.55, z: 0.1, yaw: -0.6, tall: GULL_TALL };   // its size, where it stands on the head, and which way it faces
+// asleep: the upper body tips forward about the hips by LIE.tip and is lifted LIE.up to rest on the ground; the fore
+// flippers go out in front; the head ends LIE.fwd ahead and LIE.drop lower, and the thought bubble goes with it
+const LIE = { tip: 1.15, hipY: 0.5, hipZ: -0.1, up: 0.1, fwd: 1.07, drop: 0.92 };
+const FORE = { x: 0.4, y: 0.74, z: 0.2, splay: 0.36 }, FORE_DOWN = { x: 0.5, y: 0.3, z: 0.75, splay: 0.7, reach: -1.25 };
 const FACE_CAMERA = -0.3;            // standing still, the sea lion turns towards the camera, a little into the light
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const sleek = c => mat(c, { roughness: 0.9, emissive: c, emissiveIntensity: GLOW });   // plush: matt, no shine
@@ -41,6 +48,10 @@ function buildHead() {
   const tongue = ball(1, mat(C.tongue, { roughness: 0.8, emissive: C.tongue, emissiveIntensity: 0.25 }), 0.075, 0.12, 0.03);
   tongue.rotation.set(0.25, 0, -0.3); head.add(put(tongue, 0.15, -0.41, 0.6));          // hanging out at one side
 
+  // the mouth, shut to nothing until a yawn opens it under the nose
+  const mouth = put(ball(1, mat(0x2b1d22, { roughness: 0.9 }), 0.15, 0.17, 0.1), 0, -0.33, 0.6);
+  mouth.userData.noShadow = true; mouth.visible = false; head.add(mouth);
+
   // eyes: big white discs with large black pupils, bulging from the sides of the head and looking ahead; each is a
   // group so a blink closes the pupil too
   const white = new THREE.MeshBasicMaterial({ color: 0xfbfbf7 });
@@ -53,7 +64,7 @@ function buildHead() {
     eye.rotation.y = s * 0.55; head.add(eye);
     return eye;
   });
-  return { head, eyes };
+  return { head, eyes, mouth };
 }
 
 export function createPerson() {
@@ -84,13 +95,13 @@ export function createPerson() {
   });
   // front flippers: plump stubby legs from the shoulder to the ground, turned out, swinging from the shoulder
   const fore = [-1, 1].map(s => {
-    const pivot = put(new THREE.Group(), s * 0.4, 0.74, 0.2);
+    const pivot = put(new THREE.Group(), s * FORE.x, FORE.y, FORE.z);
     const arm = ball(1, fin, 0.17, 0.36, 0.17); arm.position.y = -0.3; pivot.add(arm);
     const hand = ball(1, fin, 0.19, 0.09, 0.27); hand.rotation.y = s * 0.95; pivot.add(put(hand, s * 0.07, -0.63, 0.1));
-    pivot.rotation.z = s * 0.36; model.add(pivot); return pivot;
+    pivot.rotation.z = s * FORE.splay; model.add(pivot); return pivot;
   });
 
-  const { head, eyes } = buildHead();
+  const { head, eyes, mouth } = buildHead();
   head.position.set(0, HEAD_Y, HEAD_Z); head.rotation.x = -0.2;   // nose up a little, towards the raised camera
   upper.add(head);
   // the gull stands on the crown of the head and rides its every tilt; it is set upright against the head's own lean
@@ -112,6 +123,9 @@ export function createPerson() {
   sprite.visible = false;
 
   let phase = 0, artifact = null, heading = 0, yaw = null, still = 0, clock = 0, going = 0, lift = 0;
+  let kicking = -1, flying = -1, yawn = 0, down = 0;   // seconds into a kick and into the gull's flight (-1: not now); how far into a yawn and into lying down
+  const mix = (a, b, k) => a + (b - a) * k;
+  const perched = gull.quaternion.clone(), aloft = new THREE.Quaternion(), euler = new THREE.Euler();   // how the gull is turned on the head, and in flight
   // where the gull looks while the sea lion stands: [turn, tilt] of its head, a new one every couple of seconds
   const LOOKS = [[0.9, 0.1], [-0.5, -0.2], [0.3, 0.25], [1.2, -0.1], [-0.2, 0]];
   const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k; // the short way round
@@ -126,6 +140,17 @@ export function createPerson() {
       sprite.material.needsUpdate = true;
     },
     setHeading(h) { heading = h; if (yaw === null) { yaw = h; body.rotation.y = h; } },
+    // what it is up to, for the tests
+    get play() { return { flying: flying >= 0, kicking: kicking >= 0, yawning: yawn > 0.05, asleep: down > 0.5 }; },
+    // a kick: once round on the spot, with a hop
+    kick() { if (!calm) { kicking = 0; still = 0; } },
+    // the gull is startled off the head for one circle; a sleeping sea lion wakes. False if it is already up.
+    startle() { if (calm || flying >= 0) return false; flying = 0; still = Math.min(still, 0.4); return true; },   // awake, and still facing the camera
+    // does a click along this ray land on the sea lion?
+    hit(ray) {
+      const p = root.position, lie = LIE.fwd * SCALE * down * 0.5;
+      return rayHitsBall(ray.origin, ray.direction, { x: p.x + Math.sin(yaw ?? 0) * lie, y: mix(1.25, 0.8, down), z: p.z + Math.cos(yaw ?? 0) * lie }, 1.05) !== null;
+    },
     update(dt, moving) {
       clock += dt; still = moving ? 0 : still + dt;
       phase = moving ? phase + dt * 10 : phase * Math.max(0, 1 - dt * 8);
@@ -141,10 +166,32 @@ export function createPerson() {
       yaw = calm ? want : turn(yaw ?? want, want, 1 - Math.exp(-dt * (moving ? 14 : 6)));
       body.rotation.y = yaw;
       if (calm) return;
-      upper.scale.y = 1 + (moving ? 0 : Math.sin(clock * 2.2) * 0.012);       // breathing
-      if (!moving) head.rotation.z = Math.sin(clock * 0.9) * 0.07 * Math.min(1, still);   // a slow, curious tilt of the head
+      if (kicking >= 0) {
+        body.rotation.y = yaw + spin(kicking); body.position.y += 0.28 * Math.sin(Math.PI * Math.min(1, kicking / SPIN_TIME));
+        kicking += dt; if (kicking >= SPIN_TIME) kicking = -1;
+      }
+      // left standing: a yawn, then down to sleep (it settles as lib/play.js says, and is up again at once)
+      const rest = idle(still), up = 1 - Math.exp(-dt * 14);
+      yawn = rest.yawn > yawn ? rest.yawn : yawn + (rest.yawn - yawn) * up;
+      down = rest.down > down ? rest.down : down + (rest.down - down) * up;
+      const tip = LIE.tip * down, cos = Math.cos(tip), sin = Math.sin(tip);
+      upper.rotation.x = tip;   // about the hips: the turn is made about the model's origin, then the hips are put back where they were
+      upper.position.set(0, LIE.hipY - (LIE.hipY * cos - LIE.hipZ * sin) + LIE.up * down, LIE.hipZ - (LIE.hipY * sin + LIE.hipZ * cos));
+      fore.forEach((f, i) => {
+        const s = i ? 1 : -1;
+        f.position.set(s * mix(FORE.x, FORE_DOWN.x, down), mix(FORE.y, FORE_DOWN.y, down), mix(FORE.z, FORE_DOWN.z, down));
+        f.rotation.z = s * mix(FORE.splay, FORE_DOWN.splay, down);
+        if (down > 0.001) f.rotation.x = mix(f.rotation.x, FORE_DOWN.reach, down);
+      });
+      const air = flying >= 0 ? gullFlight(flying) : null;
+      // the head: back for a yawn and to watch the gull overhead, level on the ground asleep
+      head.rotation.x = -0.2 - 0.45 * yawn - 0.3 * (air?.w ?? 0) + 0.32 * down - tip;
+      mouth.visible = yawn > 0.02; mouth.scale.set(0.15, 0.17 * Math.max(0.05, yawn), 0.1);
+      sprite.position.set(Math.sin(yaw) * LIE.fwd * SCALE * down, top - LIE.drop * SCALE * down, Math.cos(yaw) * LIE.fwd * SCALE * down);
+      upper.scale.y = 1 + (moving ? 0 : Math.sin(clock * (2.2 - 1.1 * down)) * (0.012 + 0.02 * down)) + 0.03 * yawn;       // breathing: slower and deeper asleep
+      if (!moving) head.rotation.z = Math.sin(clock * 0.9) * 0.07 * Math.min(1, still) * (1 - down);   // a slow, curious tilt of the head
       const blink = clock % 3.4 < 0.11;
-      for (const e of eyes) e.scale.y = blink ? 0.1 : 1;
+      for (const e of eyes) e.scale.y = blink || down > 0.5 ? 0.1 : 1 - 0.8 * yawn;   // shut asleep, screwed up in a yawn
       // the gull: as the sea lion sets off it throws its wings open to keep its footing, then rides with them half
       // out, looking the way they are going; standing, it folds them and looks about in quick turns, as birds do
       going = moving ? going + dt : 0;
@@ -154,7 +201,17 @@ export function createPerson() {
       const [lookY, lookZ] = moving ? [-GULL.yaw, 0] : LOOKS[Math.floor(clock / 1.9) % LOOKS.length];
       const k = 1 - Math.exp(-dt * 14);
       gullHead.rotation.y += (lookY - gullHead.rotation.y) * k; gullHead.rotation.z += (lookZ - gullHead.rotation.z) * k;
-      gull.position.y = GULL.y + (moving ? Math.abs(Math.cos(phase)) * 0.02 : 0);
+      gull.position.set(0, GULL.y + (moving ? Math.abs(Math.cos(phase)) * 0.02 : 0), GULL.z);
+      gull.rotation.set(0.2, GULL.yaw, 0);
+      if (air) {
+        // startled: off the head, once round it and down again, wings beating, leaning into the turn
+        gull.position.set(air.x, GULL.y + air.y, GULL.z + air.z);
+        // its body levelled out and leaning into the turn, about its own axes whichever way it is heading
+        gull.quaternion.slerpQuaternions(perched, aloft.setFromEuler(euler.set(0.5, air.yaw, -0.35, 'YXZ')), air.w);
+        // wings spread: swung out sideways from where they lie folded along the body, then beaten up and down
+        wings.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.order = 'ZYX'; w.rotation.y = -s * 1.35 * air.w; w.rotation.z = s * (open * (1 - air.w) + air.flap); });
+        flying += dt; if (air.done) flying = -1;
+      } else if (wings[0].rotation.order !== 'XYZ') wings.forEach(w => { w.rotation.order = 'XYZ'; w.rotation.y = 0; });
     },
   };
 }

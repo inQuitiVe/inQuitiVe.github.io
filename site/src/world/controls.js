@@ -149,5 +149,8 @@ export function createControls({ road, person, rects, viewport, reducedMotion },
   // no walk: the walker simply stands at the station (a deep link on first load)
   function placeAt(stageId) { finish(); if (state.stageId !== stageId) leave(); arrive(stageId); }
 
-  return { state, travelTo, walkTo, placeAt, update, cancel: () => finish() };
+  // a walk cut short where the walker stands (it reached what it was sent to on the way)
+  function stop() { finish(); checkRing(); }
+
+  return { state, travelTo, walkTo, placeAt, update, stop, cancel: () => finish() };
 }

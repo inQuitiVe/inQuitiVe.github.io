@@ -106,7 +106,7 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
   // setting off brings the camera back to the walker, wherever the view was dragged to
   onMove: () => { intro.hide(); endCard.hide(); leaveFinale(); follow(); rig.recentre(); },
   onPass: id => toast(`Passing ${stageLabel(id)}`),
-  onPick: ray => pickStation(ray),
+  onPick: ray => pickPlay(ray) || pickStation(ray),
   // walked: the walker stepped into the ring on their own (WASD, click-to-walk) rather than at the end of a road trip
   onArrive: (id, { walked }) => {
     rig.recentre(); // and so does arriving: the station is what there is to see now
@@ -148,6 +148,21 @@ const controls = createControls({ road, person, rects, viewport, reducedMotion }
     card.hide(); setCardOpen(false); stepper.setCurrent(null); lanes.highlight(null);
   },
 });
+
+// The small reactions. A click on the sea lion startles its gull; a click on a cart stops the cart and sends the sea
+// lion over to kick it. Walking into a cart kicks it too (props.js finds that for itself).
+let chasing = -1;   // the cart a click sent the sea lion after
+function pickPlay({ ray }) {
+  if (person.hit(ray)) { person.startle(); return true; }
+  const i = props.pickCart(ray);
+  if (i < 0) return false;
+  const at = props.hold(i);
+  chasing = i;
+  controls.walkTo(at.x, at.z).then(() => { if (chasing === i) chasing = -1; });
+  return true;
+}
+// the walk to a clicked cart ends at the kick; any other walk goes on past the cart it knocked over
+props.onKick = i => { person.kick(); if (chasing === i) { chasing = -1; controls.stop(); } };
 
 // finale: 'finale' while it plays, 'finale-done' after, until the next move
 const updaters = new Set();
@@ -329,7 +344,7 @@ viewport.renderer.setAnimationLoop(() => {
   lanes.update(raw, rig.mode === 'overview');
   // the project card marks the stop its train is calling at
   if (lanes.calling !== calling) { calling = lanes.calling; card.mark(calling); }
-  props.update(raw);
+  props.update(raw, { x: controls.state.pos.x, z: controls.state.pos.z, moving: controls.state.moving });
   viewport.update(raw);
   if (reducedMotion) rig.cut(controls.state.pos); else rig.update(dt, controls.state.pos);
   if (recentre.hidden === rig.detached) recentre.hidden = !rig.detached;
@@ -353,6 +368,10 @@ if (TEST) {
     // what a station shows right now, for the stations that can say (the rebuilt ones)
     stationState: id => stations[id]?.state?.(),
     lanes: () => lanes.list(),
+    // the small reactions: where the carts and lamp posts are and what they and the sea lion are doing
+    play: () => ({ ...props.state(), ...person.play }),
+    startle: () => person.startle(),
+    kickCart: i => props.kick(i, controls.state.pos),
     highlight: (id, leg) => lanes.highlight(id, leg),
     // where on the screen the picture over the walker's head is drawn: the box of its sprite
     sign: () => {
