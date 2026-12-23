@@ -42,7 +42,7 @@ Then open <http://127.0.0.1:8124/>. The tests also need Node.js 22:
 npm ci
 npm run test:unit
 npx playwright install chromium   # first time only
-npm run test:e2e                  # about 10 minutes
+npm run test:e2e                  # about 12 minutes
 ```
 
 Set `CHIPFLOW_GL=swiftshader` to run the browser tests without a GPU, which is much slower. Set `CHIPFLOW_PORT` to use another port.
