@@ -70,7 +70,7 @@ test('tools match spec §5.3', () => assert.deepEqual(
   {
     arch: ['CIM DSE framework'],
     rtl: ['Fast-FIR RTL generator'],
-    bist: ['TCAM BIST wrapper'],
+    bist: ['TCAM BIST'],
     pnr: ['MBFF optimization', 'Macro placement'],
     signoff: ['IR-drop predictors'],
   }));
@@ -194,7 +194,7 @@ test('lane colours are distinguishable (ΔE76 ≥ 18)', () => {
 test('the About text follows the current résumé', () => {
   assert.match(PERSON.summary, /^Digital IC design engineer with 1 year of full-time ASIC experience at MediaTek Group and a Qualcomm Modem AI Hardware internship, /);
   assert.match(PERSON.summary, /from RTL through synthesis, P&R, sign-off, and silicon validation\. Achieved 2 ASIC tape-outs\.$/);
-  assert.deepEqual(PERSON.education.map(e => e.detail), ['GPA 3.82/4.0 (Major 3.96/4.0)', 'GPA 3.7/4.0 · Dean’s List']);
+  assert.deepEqual(PERSON.education.map(e => e.detail), ['GPA 3.83/4.0 (Major 3.96/4.0)', 'GPA 3.7/4.0 · Dean’s List']);
   assert.deepEqual(PERSON.education.map(e => e.years), ['Sep 2025 – Mar 2027 (expected)', 'Sep 2019 – Jun 2023']);
   assert.deepEqual(PERSON.experience.map(e => [e.org, e.years]), [
     ['Qualcomm', 'Jun 2026 – Sep 2026'], ['Airoha, MediaTek Group', 'Aug 2024 – Aug 2025'],
@@ -215,7 +215,7 @@ test('the résumé\'s figures are on the site', () => {
   assert.match(PROJECTS.triopt.notes.arch, /−40% cycles and −30% modeled energy/);
   assert.match(PROJECTS.trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
   assert.match(PROJECTS.trails.notes.arch, /within 9%/);
-  assert.match(tool('TCAM BIST wrapper'), /cut BIST area by 80%/);
+  assert.match(tool('TCAM BIST'), /cut BIST area by 80%/);
   assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
   // Eric, 2026-12-12: the MIPS CPU is not on the site for now: it has no picture to show
   assert.equal(PROJECTS.mips, undefined);
@@ -253,7 +253,7 @@ test('project notes carry the résumé\'s later details', () => {
   assert.match(PROJECTS.packet.summary, /taped-out 50G-PON gateway SoC/);
   assert.match(PROJECTS.packet.notes.rtl, /850 MHz traffic manager.*nested watermarks.*control-packet backfill tier/);
   assert.match(PROJECTS.packet.notes.rtl, /C\+\+ HLS.*generated RTL through lint, CDC and synthesis/);
-  assert.match(tool('TCAM BIST wrapper'), /2–3K lines of parameterized RTL.*10K\+.*one test engine.*eight TCAMs.*cut BIST area by 80%/);
+  assert.match(tool('TCAM BIST'), /2–3K lines of parameterized RTL.*10K\+.*one test engine.*eight TCAMs.*cut BIST area by 80%/);
 });
 
 // Eric, 2026-12-08: memory selection and the MBIST generator are one project, with RTL of its own.
@@ -261,7 +261,7 @@ test('memory selection and the MBIST generator are one project, told at the thre
   const m = PROJECTS.mbist;
   assert.equal(m.name, 'Memory selection & MBIST generator');
   assert.deepEqual(Object.keys(m.notes), ['auto', 'rtl', 'bist']);
-  assert.match(m.summary, /−20% total memory area and −90% engineering effort across hundreds of production memories/);
+  assert.match(m.summary, /−20% total memory area across hundreds of production memories/);
   assert.match(m.summary, /100\+ engineers/);
   assert.match(m.notes.auto, /unified interface/); assert.match(m.notes.auto, /PPA cost function/);
   assert.match(m.notes.auto, /single-port, dual-port, two-port, pseudo two-port/);
@@ -293,7 +293,7 @@ test('every picture is a file in the site, with its size and a description, at a
   // Eric, 2026-12-09: the two GeneSys diagrams are his milestone-1 plan, revised afterwards; the captions say so
   for (const f of Object.values(PROJECTS.genesys.figs)) assert.match(f.cap, /as planned at milestone 1/);
   const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
-  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework', 'Fast-FIR RTL generator', 'TCAM BIST wrapper', 'MBFF optimization', 'Macro placement', 'IR-drop predictors']);
+  assert.deepEqual(ofTools.map(t => t.name), ['CIM DSE framework', 'Fast-FIR RTL generator', 'TCAM BIST', 'MBFF optimization', 'Macro placement', 'IR-drop predictors']);
   for (const f of [...ofProjects, ...ofTools.map(t => t.fig), PERSON.photo]) {
     assert.match(f.src, /^assets\/(fig\/[a-z-]+|eric)\.webp$/);
     assert.ok(existsSync(`site/${f.src}`), f.src);

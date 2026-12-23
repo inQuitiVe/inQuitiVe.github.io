@@ -61,5 +61,5 @@ test('toolsAt and stageById', () => {
   assert.equal(stageById('fpga').name, 'FPGA prototype'); assert.equal(stageById('nope'), undefined);
   assert.deepEqual(FLOW, ['arch', 'auto', 'rtl', 'bist', 'verif', 'fpga', 'syn', 'pnr', 'signoff', 'tapeout']);
   assert.deepEqual(toolsAt('auto'), []);
-  assert.deepEqual(toolsAt('bist').map(t => t.name), ['TCAM BIST wrapper']);
+  assert.deepEqual(toolsAt('bist').map(t => t.name), ['TCAM BIST']);
 });

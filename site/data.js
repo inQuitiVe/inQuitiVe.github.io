@@ -352,10 +352,10 @@ export const PROJECTS = {
     tags: ['MBIST', 'Memory selection', 'RTL generation', 'PPA cost function'],
     about: [
       'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic. Engineers file their memory needs through one unified interface; the tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
-      '{−20%} total memory area and {−90%} engineering effort across hundreds of production memories. Presented to 100+ engineers.',
+      '{−20%} total memory area across hundreds of production memories. Presented to 100+ engineers.',
     ],
-    facts: [['MEMORY AREA', '−20%'], ['ENGINEERING EFFORT', '−90%'], ['SCALE', 'Hundreds of memories']],
-    summary: 'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic: −20% total memory area and −90% engineering effort across hundreds of production memories. Presented to 100+ engineers.',
+    facts: [['MEMORY AREA', '−20%'], ['SCALE', 'Hundreds of memories'], ['PRESENTED TO', '100+ engineers']],
+    summary: 'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic: −20% total memory area across hundreds of production memories. Presented to 100+ engineers.',
     notes: {
       auto: 'Engineers file their memory needs through one unified interface. The tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
       rtl: 'Generates the RTL around every memory, with the special functions its spec asks for: clock-multiplication logic, and data forwarding for simultaneous read and write.',
@@ -397,7 +397,7 @@ export const TOOLS = {
     { name: 'Fast-FIR RTL generator', where: 'Airoha (MediaTek) · 2022', note: 'Spec in, optimized FIR hardware out: the tool picks the optimized Fast-FIR equations and derives synthesizable parameters and coefficients from the input–output spec. >90% less development time, −25% area, −35% power vs. the original IP.', links: [{ label: 'FIR architecture study, NTU (slides, PDF)', href: 'assets/docs/fir-architecture-slides.pdf' }], fig: { src: 'assets/fig/fir-flow.webp', w: 1100, h: 396, alt: 'Concept diagram: an input–output spec goes into the generator, which picks the Fast-FIR equations and derives parameters and coefficients, and synthesizable RTL comes out; against the original IP: over 90% less development time, 25% less area, 35% less power', cap: 'From the input–output spec to synthesizable RTL. Concept drawing made for this site.' } },
   ],
   bist: [
-    { name: 'TCAM BIST wrapper', where: 'Airoha (MediaTek) · 2024–25', note: 'A self-test wrapper for TCAMs, the lookup memories inside network chips, re-architected from a vendor design into 2–3K lines of parameterized RTL (from 10K+). A few parameters set how many TCAMs, of up to two shapes, share one test engine, instead of hand edits for every TCAM size; with registers repipelined onto narrower signals, one engine for eight TCAMs cut BIST area by 80%.', links: [], fig: { src: 'assets/fig/tcam-bist.webp', w: 1100, h: 550, alt: 'Concept diagram: one test engine in 2–3K lines of parameterized RTL drives eight TCAMs of two shapes; BIST area is 80% lower and the RTL went from over 10K lines to 2–3K', cap: 'One parameterized test engine shared by eight TCAMs. Concept drawing made for this site.' } },
+    { name: 'TCAM BIST', where: 'Airoha (MediaTek) · 2024–25', note: 'Built-in self-test for TCAMs, the lookup memories inside network chips, re-architected from a vendor design into 2–3K lines of parameterized RTL (from 10K+). A few parameters set how many TCAMs, of up to two shapes, share one test engine, instead of hand edits for every TCAM size; with registers repipelined onto narrower signals, one engine for eight TCAMs cut BIST area by 80%.', links: [], fig: { src: 'assets/fig/tcam-bist.webp', w: 1100, h: 550, alt: 'Concept diagram: one test engine in 2–3K lines of parameterized RTL drives eight TCAMs of two shapes; BIST area is 80% lower and the RTL went from over 10K lines to 2–3K', cap: 'One parameterized test engine shared by eight TCAMs. Concept drawing made for this site.' } },
   ],
   pnr: [
     { name: 'MBFF optimization', where: 'OpenROAD · Python', note: 'Structure-aware 2/4-bit flip-flop clustering in an end-to-end OpenROAD flow, evaluated on seven designs: 66.5% clustering, 51.5% fewer clock sinks, 37.9% fewer CTS buffers, and TNS better on all seven, by up to 84%, with logical equivalence preserved.', links: [{ label: 'Report (PDF)', href: 'assets/docs/mbff-report.pdf' }], fig: { src: 'assets/fig/mbff-ibex.webp', w: 974, h: 475, alt: 'Two plots of the flip-flops of ibex_v1 across the die: before, single-bit flip-flops in grey; after, 652 multi-bit flip-flops in red in their place, holding 1,588 flip-flop bits', cap: 'ibex_v1 before and after clustering: 652 multi-bit flip-flops take in 1,588 flip-flop bits. From the report.' } },
@@ -424,7 +424,7 @@ export const PERSON = {
   // the 2026-12-09 one-page résumé's summary, the PDF the site links (Eric, 2026-12-10)
   summary: 'Digital IC design engineer with 1 year of full-time ASIC experience at MediaTek Group and a Qualcomm Modem AI Hardware internship, focused on area/power-efficient, PPA-driven RTL design and microarchitecture for networking and AI accelerator SoCs, from RTL through synthesis, P&R, sign-off, and silicon validation. Achieved 2 ASIC tape-outs.',
   education: [
-    { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Mar 2027 (expected)', detail: 'GPA 3.82/4.0 (Major 3.96/4.0)' },
+    { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Mar 2027 (expected)', detail: 'GPA 3.83/4.0 (Major 3.96/4.0)' },
     { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023', detail: 'GPA 3.7/4.0 · Dean’s List' },
   ],
   // hardware roles only, newest first within each list
