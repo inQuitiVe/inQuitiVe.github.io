@@ -347,25 +347,25 @@ export const PROJECTS = {
     links: [],
   },
   mbist: {
-    name: 'Memory selection & MBIST generator', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
+    name: 'Spec-driven memory tool', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
     lane: ['rtl'], fpga: false, auto: true, bist: true, side: 'left',
-    tags: ['MBIST', 'Memory selection', 'RTL generation', 'PPA cost function'],
+    tags: ['Memory selection', 'RTL generation', 'BIST / repair hookup', 'PPA cost function'],
     about: [
-      'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic. Engineers file their memory needs through one unified interface; the tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
+      'One spec-driven tool that picks every memory on a chip, generates the RTL around it, and wires it into BIST, repair and sleep groups. Engineers file their memory needs through one unified interface; the tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
       '{−20%} total memory area across hundreds of production memories. Presented to 100+ engineers.',
     ],
     facts: [['MEMORY AREA', '−20%'], ['SCALE', 'Hundreds of memories'], ['PRESENTED TO', '100+ engineers']],
-    summary: 'One spec-driven tool that picks every memory on a chip and generates its wrapper and self-test logic: −20% total memory area across hundreds of production memories. Presented to 100+ engineers.',
+    summary: 'One spec-driven tool that picks every memory on a chip, generates the RTL around it, and wires it into BIST, repair and sleep groups: −20% total memory area across hundreds of production memories. Presented to 100+ engineers.',
     notes: {
       auto: 'Engineers file their memory needs through one unified interface. The tool tries the ways to build each one (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and keeps the best by a PPA cost function.',
       rtl: 'Generates the RTL around every memory, with the special functions its spec asks for: clock-multiplication logic, and data forwarding for simultaneous read and write.',
-      bist: 'Generates the self-test logic for every memory from the same spec, and partitions the memories into BIST groups.',
+      bist: 'From the same spec, connects every memory to the chip’s existing BIST and repair logic, and partitions the memories into BIST and repair groups.',
     },
     // concept drawings made for the site from the text above: nothing from inside the company
     figs: {
       auto: { src: 'assets/fig/mbist-select.webp', w: 1100, h: 506, alt: 'Concept diagram: memory needs come in through one interface; the tool tries six ways to build each memory (single-port, dual-port, two-port, pseudo two-port, flip-flops, or a memory clocked at a multiple of the system clock) and a PPA cost function keeps the best', cap: 'For each memory, the tool tries the ways to build it and keeps the best by its PPA cost function. Concept drawing made for this site.' },
       rtl: { src: 'assets/fig/mbist-wrapper.webp', w: 1100, h: 484, alt: 'Concept diagram of a generated wrapper around a memory: clock-multiplication logic turns the system clock into the memory’s clock, and a data-forwarding block passes written data straight to the read output when a read and a write come at once', cap: 'The wrapper generated around a memory, with the two special functions named above. Concept drawing made for this site.' },
-      bist: { src: 'assets/fig/mbist-groups.webp', w: 1100, h: 484, alt: 'Concept diagram: from one spec the MBIST generator makes test logic for three BIST groups, each with its own memories; the numbers of groups and memories are only for illustration', cap: 'From the same spec: self-test logic for every memory, with the memories partitioned into BIST groups. Concept drawing made for this site.' },
+      bist: { src: 'assets/fig/mbist-groups.webp', w: 1100, h: 484, alt: 'Concept diagram: from one spec the memory tool sorts the memories into three BIST groups and connects each group to the existing BIST logic; the numbers of groups and memories are only for illustration', cap: 'From the same spec: every memory connected to the existing BIST logic, with the memories partitioned into BIST groups. Concept drawing made for this site.' },
     },
     links: [],
   },

@@ -256,10 +256,11 @@ test('project notes carry the résumé\'s later details', () => {
   assert.match(tool('TCAM BIST'), /2–3K lines of parameterized RTL.*10K\+.*one test engine.*eight TCAMs.*cut BIST area by 80%/);
 });
 
-// Eric, 2026-12-08: memory selection and the MBIST generator are one project, with RTL of its own.
-test('memory selection and the MBIST generator are one project, told at the three stops it touches', () => {
+// Eric, 2026-12-08: memory selection and the BIST work are one project, with RTL of its own.
+// Eric, 2026-12-22: it is named as the résumé names it; it connects memories to the existing BIST and groups them, it does not generate BIST logic.
+test('the memory tool is one project, told at the three stops it touches', () => {
   const m = PROJECTS.mbist;
-  assert.equal(m.name, 'Memory selection & MBIST generator');
+  assert.equal(m.name, 'Spec-driven memory tool');
   assert.deepEqual(Object.keys(m.notes), ['auto', 'rtl', 'bist']);
   assert.match(m.summary, /−20% total memory area across hundreds of production memories/);
   assert.match(m.summary, /100\+ engineers/);

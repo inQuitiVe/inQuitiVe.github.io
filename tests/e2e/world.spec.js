@@ -87,19 +87,19 @@ test('each branch can be walked to: its card says which stage it leaves and what
   await expect(page.locator('#card .kick')).toContainText('BRANCH OFF 01');
   // TriOpt and Trails are projects here, not entries in a list of tools
   await expect(page.locator('#card [data-tool]')).toHaveCount(0);
-  await expect(page.locator('#card [data-project] .nm')).toHaveText(['TriOpt', 'Trails', 'Memory selection & MBIST generator']);
+  await expect(page.locator('#card [data-project] .nm')).toHaveText(['TriOpt', 'Trails', 'Spec-driven memory tool']);
   await expect(page.locator('#card [data-project="triopt"]')).toContainText('ARCH → AUTO');
   await expect(page.locator('#card [data-project="triopt"] .note')).toContainText('Multi-fidelity optimization');
   await expect(page.locator('#card [data-project="trails"] .note')).toContainText('compute-in-memory');
   // the memory tool is a project of its own here, with the way on to its next stop
-  await expect(page.locator('#card [data-project="mbist"] .nm')).toHaveText('Memory selection & MBIST generator');
+  await expect(page.locator('#card [data-project="mbist"] .nm')).toHaveText('Spec-driven memory tool');
   await expect(page.locator('#card [data-project="mbist"]')).toContainText('AUTO → RTL → BIST');
   await expect(page.locator('#card [data-project="mbist"]')).toContainText('Follow this tool → 02 RTL / HLS');
   await page.click('[data-step="bist"]');
   await expect(page.locator('#card h2')).toHaveText('Built-in self-test', { timeout: 20000 });
   await expect(page.locator('#card .kick')).toContainText('BRANCH OFF 02');
   await expect(page.locator('#card [data-tool] .nm')).toHaveText(['TCAM BIST']);
-  await expect(page.locator('#card [data-project="mbist"] .note')).toContainText('BIST groups');
+  await expect(page.locator('#card [data-project="mbist"] .note')).toContainText('BIST and repair groups');
   expect((await page.evaluate(() => __chipflow.state())).stageId).toBe('bist');
   await expect(page.locator('#card .pn button')).toHaveText(['← 02 RTL / HLS', '03 Verification →']);
 });
