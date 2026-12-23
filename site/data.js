@@ -177,7 +177,7 @@ export const PROJECTS = {
       rtl: { src: 'assets/fig/demod-core.webp', w: 1018, h: 307, alt: 'Block diagram: a multiplexer picks the terms in s₁ to s₃ for the counter’s candidate, y − r gives the shared part A_half, and four subprocessors A_sub1 to A_sub4 each add their own s₄ term and put out one 9-bit distance', cap: 'The core of the distance module: the shared part is computed once and four subprocessors finish one candidate each. From the final report.' },
       syn: { src: 'assets/fig/demod-atp.webp', w: 1200, h: 742, alt: 'Bar chart of area × time × power for synthesis periods of 12, 20, 25, 30 and 35 ns: 25 ns is the highest and 30 ns the lowest, with the other three close to it', cap: 'Area × time × power for five synthesis periods; 30 ns is the lowest. From the final report.' },
     },
-    links: [{ label: 'GitHub', href: 'https://github.com/jimmy312495/2023_CVSD_FINAL' }, { label: 'Report (PDF)', href: 'assets/docs/ml-demodulator-report.pdf' }],
+    links: [{ label: 'Report (PDF)', href: 'assets/docs/ml-demodulator-report.pdf' }],
   },
   genesys: {
     name: 'GeneSys NPU (systolic–vector)', where: 'Course project · UCSD CSE 240D', color: '#5B6F28',
@@ -284,7 +284,7 @@ export const PROJECTS = {
       arch: { src: 'assets/fig/cnn-mac.webp', w: 1418, h: 391, alt: 'Block diagram of the five-stage pipelined SD4 3×3 MAC: a 72-bit image input, a 36-bit weight input and a 5-bit exponent bias pass through a partial product generator and max-exponent stage, alignment, an adder tree, normalization and subnormal handling, with pipeline registers between the stages, to a 16-bit output', cap: 'The five-stage SD4 3×3 MAC: nine FP8 activations and nine SD4 weights in, one FP16 sum out. The architecture follows Hsieh et al., IEEE JETCAS 2021.' },
       rtl: { src: 'assets/fig/cnn-adder.webp', w: 900, h: 1180, alt: 'Diagram of the adder tree: nine inputs a to i go in threes into three 16-bit carry-save adders; their sums and their carries go into two 17-bit carry-save adders, then an 18-bit and a 19-bit one, and a final CSA / CRA adder', cap: 'The adder tree of stage 3: carry-save adders compress nine 16-bit numbers into two, which a last adder sums. From the English report.' },
     },
-    links: [{ label: 'Accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }],
+    links: [{ label: 'Accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'MAC & PE report, Chinese (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report, Chinese (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }],
   },
   packet: {
     name: 'Packet traffic admission module', where: 'Airoha (MediaTek) · 2024–25', color: '#AE77B0',
@@ -437,7 +437,7 @@ export const PERSON = {
   research: [
     { org: 'System Energy Efficiency Lab (SEELAB), UC San Diego', role: 'Research Assistant, Prof. Tajana Rosing', years: 'Dec 2025 – present' },
     { org: 'MicroSystem Research Lab, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Jul 2021 – Aug 2023',
-      links: [{ label: 'FloatSD4 accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'FloatSD4 MAC & PE report (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }] },
+      links: [{ label: 'FloatSD4 accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'FloatSD4 MAC & PE report, Chinese (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report, Chinese (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }] },
     { org: 'Laboratory of Dependable Systems, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Sep 2022 – Jun 2023' },
   ],
   publications: [
