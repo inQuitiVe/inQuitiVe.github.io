@@ -109,8 +109,8 @@ test('links match spec §5.4', () => {
   for (const list of Object.values(TOOLS)) for (const t of list) if (t.links.length) got[t.name] = t.links.map(l => l.href);
   assert.deepEqual(got, {
     attn: ['https://github.com/Wen-Chieh-Lo/Dual-Core-Transformer-Attention-Accelerator'],
-    // Eric, 2026-12-09: the team's repository, kept under his teammate's account, and the team's final report
-    demod: ['https://github.com/jimmy312495/2023_CVSD_FINAL', 'assets/docs/ml-demodulator-report.pdf'],
+    // the team's final report; the team's repository, under his teammate's account, is private, so a visitor's click gave a 404
+    demod: ['assets/docs/ml-demodulator-report.pdf'],
     dpsa: [gh('ECE284-Final-VLSI-Scream')], 'fpga-game': [gh('DCLAB-Final')],
     'CIM DSE framework': [gh('Full-Stack-Accelerator-Optimization')], 'Macro placement': [gh('111-2_EDAFinal'), 'assets/docs/macro-placement-report.pdf'],
     // Eric, 2026-12-10: the dynamic predictor's NTU report is back, with student IDs and e-mails taken out
