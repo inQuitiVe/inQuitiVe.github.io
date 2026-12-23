@@ -216,7 +216,10 @@ test('the résumé\'s figures are on the site', () => {
   assert.match(PROJECTS.trails.notes.arch, /16× faster than exhaustive mapping search \(22\.6 s → 1\.4 s/);
   assert.match(PROJECTS.trails.notes.arch, /within 9%/);
   assert.match(tool('TCAM BIST'), /cut BIST area by 80%/);
-  assert.match(tool('MBFF optimization'), /66\.5%.*51\.5%.*37\.9%/);
+  // both are the final ibex_v2 run (1939 → 941 sinks, 116 → 72 buffers); its 66.5% is the share of flip-flop cells that
+  // end up multi-bit, not the share of flip-flops clustered, so neither the résumé nor the site states it (2026-12-22)
+  assert.match(tool('MBFF optimization'), /on Ibex v2, 51\.5% fewer clock sinks and 37\.9% fewer CTS buffers/);
+  assert.doesNotMatch(tool('MBFF optimization'), /66\.5%/);
   // Eric, 2026-12-12: the MIPS CPU is not on the site for now: it has no picture to show
   assert.equal(PROJECTS.mips, undefined);
 });
