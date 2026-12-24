@@ -121,6 +121,8 @@ test('links match spec §5.4', () => {
     // Eric, 2026-12-09: the English report written from the team's design-report draft, checked against it
     gcn: ['assets/docs/gcn-accelerator-report.pdf'],
     croc: ['assets/docs/croc-riscv-report.pdf'], viterbi: [gh('Viterbi_Decoder')],
+    // Eric, 2026-12-24: the lab's entry links to the interactive site, not to the paper
+    trails: ['https://inquitive.github.io/trails-demo/'],
     'MBFF optimization': ['assets/docs/mbff-report.pdf'],
     // the two FloatSD4 reports are this project's own write-ups: at its card as well as under the lab in About
     cnn: ['assets/docs/floatsd4-accelerator-report.pdf', 'assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'],

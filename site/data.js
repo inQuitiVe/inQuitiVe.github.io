@@ -344,7 +344,7 @@ export const PROJECTS = {
     figs: {
       arch: { src: 'assets/fig/trails.webp', w: 960, h: 467, alt: 'A ski-slope plot of data accesses against buffer capacity: the Snowcat access bound in blue, the CIM-constrained access bound in red, and the three gaps between them marked', cap: 'Data accesses against buffer capacity: the Snowcat bound (blue) and the bound under compute-in-memory constraints (red), with the gaps between them marked.' },
     },
-    links: [],
+    links: [{ label: 'Interactive demo', href: 'https://inquitive.github.io/trails-demo/' }],
   },
   mbist: {
     name: 'Spec-driven memory tool', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
