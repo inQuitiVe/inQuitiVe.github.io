@@ -102,8 +102,8 @@ test('which run the train makes: round the whole line, one leg, or none', () => 
   assert.deepEqual(trainRun(ids, { from: 'verif', to: 'syn' }, true), { from: 2, to: 2, loop: false });
 });
 
-test('the Trails and TriOpt lines run from ARCH to the AUTO stop', () => {
-  for (const id of ['triopt', 'trails']) {
+test('the CIM estimator and TriOpt lines run from ARCH to the AUTO stop', () => {
+  for (const id of ['triopt', 'cim-estimator']) {
     const r = lineRoute(road, id, 0);
     assert.deepEqual(r.stops.map(s => s.id), ['arch', 'auto']); continuous(r);
     assert.equal(r.stops[0].d, 0); near(r.stops[1].d, r.length);

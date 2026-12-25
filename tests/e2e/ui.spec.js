@@ -12,10 +12,10 @@ test('Synthesis card lists the five chips with spans, no tools section', async (
   await expect(page.locator('#card [data-tool]')).toHaveCount(0);
   await expect(page.locator('#card [data-project="bci"]')).toContainText('Follow this chip → 05 Place & Route');
 });
-test('Architecture card shows its tool, and TriOpt and Trails among its projects', async ({ page }) => {
+test('Architecture card shows its tool, and TriOpt and the CIM estimator among its projects', async ({ page }) => {
   await open(page, '#arch'); await expect(page.locator('#card [data-tool] .nm')).toHaveText(['CIM DSE framework']);
-  await expect(page.locator('#card [data-project] .nm')).toContainText(['TriOpt', 'Trails']);
-  await expect(page.locator('#card [data-project="trails"]')).toContainText('Follow this tool → Automation tools'); });
+  await expect(page.locator('#card [data-project] .nm')).toContainText(['TriOpt', 'CIM estimator']);
+  await expect(page.locator('#card [data-project="cim-estimator"]')).toContainText('Follow this tool → Automation tools'); });
 test('passing stations raises a toast', async ({ page }) => {
   await open(page, '#arch'); await page.click('[data-step="syn"]');
   await expect(page.locator('#toast')).toContainText('Passing 03 Verification'); });
@@ -127,7 +127,7 @@ test('a project shows its picture at the stage it belongs to, and on its own car
 test('a tool shows its picture where it stands, and About shows Eric', async ({ page }) => {
   await open(page, '#arch');
   await expect(page.locator('#card [data-tool] figure img')).toHaveCount(1);
-  await expect(page.locator('#card [data-project="trails"] figure img')).toHaveAttribute('src', 'assets/fig/trails.webp');
+  await expect(page.locator('#card [data-project="cim-estimator"] figure img')).toHaveAttribute('src', 'assets/fig/cim-estimator.webp');
   await open(page, '#start');
   const me = page.locator('#card img.me');
   await expect(me).toBeVisible(); await expect(me).toHaveAttribute('alt', 'Eric Chiu');

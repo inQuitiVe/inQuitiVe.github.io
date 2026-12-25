@@ -92,10 +92,10 @@ test('the memory tool\'s lane runs on the left of the road: down the AUTO branch
   assert.deepEqual(leftLane(road, 'bci'), { pieces: [], stops: [] });   // the chips keep to the right
 });
 
-// Eric, 2026-12-08: TriOpt and Trails each run from ARCH up the AUTO branch. The strip beside the road holds one lane,
+// Eric, 2026-12-08: TriOpt and the CIM estimator each run from ARCH up the AUTO branch. The strip beside the road holds one lane,
 // so the second runs on the road itself, just inside its edge line.
-test('TriOpt and Trails run side by side on the left, from ARCH up the AUTO branch', () => {
-  const a = leftLane(road, 'triopt'), b = leftLane(road, 'trails');
+test('TriOpt and the CIM estimator run side by side on the left, from ARCH up the AUTO branch', () => {
+  const a = leftLane(road, 'triopt'), b = leftLane(road, 'cim-estimator');
   for (const l of [a, b]) assert.deepEqual(l.pieces.map(p => p.track), ['main', 'auto']);
   near(-a.pieces[0].off, LEFT); near(-b.pieces[0].off, LEFT_IN);
   assert.ok(LEFT_IN + LANE_HALF <= ROAD_HALF - 0.1, 'inside the edge line');

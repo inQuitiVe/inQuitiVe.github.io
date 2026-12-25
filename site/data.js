@@ -327,8 +327,8 @@ export const PROJECTS = {
     },
     links: [],
   },
-  trails: {
-    name: 'Trails', where: 'UCSD SEELAB · 2025–', color: '#24A878', kind: 'tool',
+  'cim-estimator': {
+    name: 'CIM estimator', where: 'UCSD SEELAB · 2025–', color: '#24A878', kind: 'tool',
     lane: ['arch'], fpga: false, auto: true, side: 'left',
     tags: ['Compute-in-memory', 'Design-space exploration', 'Performance bounds', 'DATE 2027 submission'],
     about: [
@@ -342,9 +342,9 @@ export const PROJECTS = {
       auto: 'The exploration framework for compute-in-memory designs: it sweeps the system topology and the component parameters, and scores each candidate with these bounds instead of a mapping search.',
     },
     figs: {
-      arch: { src: 'assets/fig/trails.webp', w: 960, h: 467, alt: 'A ski-slope plot of data accesses against buffer capacity: the Snowcat access bound in blue, the CIM-constrained access bound in red, and the three gaps between them marked', cap: 'Data accesses against buffer capacity: the Snowcat bound (blue) and the bound under compute-in-memory constraints (red), with the gaps between them marked.' },
+      arch: { src: 'assets/fig/cim-estimator.webp', w: 960, h: 467, alt: 'A ski-slope plot of data accesses against buffer capacity: the Snowcat access bound in blue, the CIM-constrained access bound in red, and the three gaps between them marked', cap: 'Data accesses against buffer capacity: the Snowcat bound (blue) and the bound under compute-in-memory constraints (red), with the gaps between them marked.' },
     },
-    links: [{ label: 'Interactive demo', href: 'https://inquitive.github.io/trails-demo/' }],
+    links: [{ label: 'Interactive demo', href: 'https://inquitive.github.io/cim-playground/' }],
   },
   mbist: {
     name: 'Spec-driven memory tool', where: 'Airoha (MediaTek) · 2024–25', color: '#3D5A99', kind: 'tool',
