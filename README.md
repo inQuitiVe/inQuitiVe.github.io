@@ -26,8 +26,6 @@ The site has no framework and no build step. The files in `site/` are what the b
 | Content, links to local files, layout and movement logic | On every push to `main`, before deployment | `npm run test:unit` |
 | Both pages in Chromium, including a first load of at most 1.5 MB | Locally, because the 3D view needs a GPU | `npm run test:e2e` |
 
-**Not covered:** browsers other than Chromium, and whether external links still work.
-
 ## Run it
 
 Viewing the site needs only Python 3:
