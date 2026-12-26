@@ -112,7 +112,7 @@ test('a project shows its picture at the stage it belongs to, and on its own car
   // it fits the card, whatever its own size
   const box = await fig.locator('img').boundingBox(), card = await page.locator('#card').boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(card.x); expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
-  await expect(page.locator('#card [data-project="gcn"] figure img')).toHaveAttribute('src', 'assets/fig/gcn-layout.webp');   // every chip's layout is here
+  await expect(page.locator('#card [data-project="gcn"] figure img')).toHaveAttribute('src', 'assets/fig/gcn-openroad.webp');   // every chip has a layout here
   await page.click('#card [data-project="bci"] [data-open]');
   await expect(page.locator('#card [data-stage-note="arch"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-model.webp');
   await expect(page.locator('#card [data-stage-note="rtl"] figure img')).toHaveAttribute('src', 'assets/fig/eegdeep-pe.webp');
@@ -122,6 +122,9 @@ test('a project shows its picture at the stage it belongs to, and on its own car
   // a stop can have two pictures: the attention accelerator's RTL has the two cores and the interface
   await page.evaluate(() => { location.hash = '#p=attn'; });
   await expect(page.locator('#card [data-stage-note="rtl"] figure img')).toHaveCount(2);
+  // the taped-out GCN chip is at Sign-off, bonded to its package
+  await page.evaluate(() => { location.hash = '#p=gcn'; });
+  await expect(page.locator('#card [data-stage-note="signoff"] figure img')).toHaveAttribute('src', 'assets/fig/gcn-bonding.webp');
 });
 
 test('a tool shows its picture where it stands, and About shows Eric', async ({ page }) => {
