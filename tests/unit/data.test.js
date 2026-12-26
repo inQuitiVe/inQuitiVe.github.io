@@ -283,7 +283,7 @@ test('every picture is a file in the site, with its size and a description, at a
   const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).flatMap(([at, f]) => [f].flat().map(g => ({ ...g, id, at }))));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
   assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.rtl', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.rtl', 'gcn.pnr', 'gcn.tapeout', 'attn.rtl', 'attn.rtl', 'attn.verif', 'attn.syn', 'attn.pnr', 'demod.rtl', 'demod.syn',
-    'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'viterbi.rtl', 'viterbi.verif', 'dpsa.rtl', 'dpsa.fpga', 'cnn.arch', 'cnn.rtl', 'packet.rtl', 'triopt.arch', 'triopt.auto', 'cim-estimator.arch', 'mbist.auto', 'mbist.rtl', 'mbist.bist', 'fpga-game.fpga']);
+    'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'viterbi.rtl', 'viterbi.verif', 'dpsa.rtl', 'dpsa.rtl', 'dpsa.fpga', 'cnn.arch', 'cnn.rtl', 'packet.rtl', 'triopt.arch', 'triopt.auto', 'cim-estimator.arch', 'mbist.auto', 'mbist.rtl', 'mbist.bist', 'fpga-game.fpga']);
   // Eric, 2026-12-12: a stop is worth making when it has a picture. These come from his paper and reports, or are drawn from
   // numbers in them and in his repositories; a caption that says "Drawn from" names where the numbers are
   for (const [id, at] of [['attn', 'syn'], ['viterbi', 'verif'], ['dpsa', 'fpga']]) assert.match(PROJECTS[id].figs[at].cap, /Drawn from /, `${id}.${at}`);
@@ -291,6 +291,9 @@ test('every picture is a file in the site, with its size and a description, at a
   // Eric, 2026-12-12: the attention accelerator has two pictures at RTL: the two cores, drawn from the RTL, and the interface of the report
   assert.deepEqual(PROJECTS.attn.figs.rtl.map(f => f.src), ['assets/fig/attn-cores.webp', 'assets/fig/attn-iface.webp']);
   assert.match(PROJECTS.attn.figs.rtl[0].cap, /Drawn from the RTL/);
+  // Eric, 2026-12-25: the systolic array's layout was run for the site, not in the project; the caption says so
+  assert.deepEqual(PROJECTS.dpsa.figs.rtl.map(f => f.src), ['assets/fig/dpsa-array.webp', 'assets/fig/dpsa-layout.webp']);
+  assert.match(PROJECTS.dpsa.figs.rtl[1].cap, /OpenROAD.*Made for this site after the project\.$/);
   assert.match(PROJECTS.dpsa.notes.fpga, /Cyclone 10 GX.*125 MHz.*4\.2% more registers, 7\.6% more LUTs, 6\.7% more DSP blocks and 12\.2% more power/);
   // Eric, 2026-12-10: an architecture picture for the GCN chip and for the FloatSD4 accelerator, each the diagram in its English report;
   // the MAC's architecture is the one of the paper it follows, verified on Crossref (doi:10.1109/JETCAS.2021.3116044)
