@@ -32,12 +32,14 @@ test('a line with no branch is a single stretch that ends at its last stop', () 
   assert.equal(lineRoute(road, 'packet', 0), null); assert.equal(lineRoute(road, 'dpsa', 0), null); assert.equal(lineRoute(road, 'cnn', 0), null);
 });
 
-test('the line on the left of the road runs from the AUTO branch to the BIST branch', () => {
+test('the line on the left of the road runs from the AUTO branch, by the BIST branch, to Verification', () => {
   const m = lineRoute(road, 'mbist', 0);
-  assert.deepEqual(m.stops.map(s => s.id), ['auto', 'rtl', 'bist']); continuous(m);
-  assert.equal(m.stops[0].d, 0); near(m.stops[2].d, m.length);
-  const first = routeAt(road, m, 0), last = routeAt(road, m, m.length);
-  near(first.z, -26); near(last.z, -26); assert.ok(first.x < last.x);
+  assert.deepEqual(m.stops.map(s => s.id), ['auto', 'rtl', 'bist', 'verif']); continuous(m);
+  m.stops.slice(1).forEach((s, k) => assert.ok(s.d > m.stops[k].d, `${s.id} comes after ${m.stops[k].id}`));
+  assert.equal(m.stops[0].d, 0); near(m.stops[3].d, m.length);
+  const [first, bist, last] = [0, m.stops[2].d, m.length].map(d => routeAt(road, m, d)), v = road.main.pointAt(road.stationAt.verif.s);
+  near(first.z, -26); near(bist.z, -26); assert.ok(first.x < bist.x);
+  assert.ok(Math.hypot(last.x - v.x, last.z - v.z) < 3, 'beside the Verification stop');
 });
 
 test('routeAt gives the point and the way the train faces', () => {

@@ -80,6 +80,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 .preview .abbr { padding: 8px; font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; color: var(--accent); text-align: center; }
 .preview img + .abbr { position: absolute; left: 6px; top: 6px; padding: 1px 7px; font-size: 11px; color: var(--panel);
                        background: var(--accent); border-radius: 5px; }
+.pubs .credit { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
 .pubs .title { font-weight: 600; line-height: 1.45; }
 .pubs .authors { margin-top: 3px; font-size: 14.5px; color: var(--muted); }
 .pubs .authors strong { color: var(--ink); font-weight: 600; }

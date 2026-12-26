@@ -1,7 +1,7 @@
 // Text version: the same content as the 3D site as an academic home page (photo and bio, news, education,
 // publications, projects), for skimmers, search engines and browsers without WebGL. Reads data.js through
 // content.js; no three.js.
-import { PERSON, PROJECTS, TOOLS, FEATURED } from '../data.js';
+import { PERSON, PROJECTS, TOOLS, FEATURED, BEYOND } from '../data.js';
 import { FLOW, stageById, stagesOfProject, spanLabel, stageLabel } from './lib/content.js';
 
 // Element builder: props become attributes (style takes custom properties), children become text or nodes.
@@ -27,7 +27,11 @@ function buttons(links = []) {
   return shown.length ? h('ul', { class: 'buttons' }, shown.map(l => h('li', {}, a(l.href, l.label)))) : null;
 }
 
-const img = (f, props = {}) => h('img', { src: f.src, width: f.w, height: f.h, alt: f.alt, loading: 'lazy', decoding: 'async', ...props });
+// a picture that moves has a still for visitors who ask for less motion
+const img = (f, props = {}) => {
+  const el = h('img', { src: f.src, width: f.w, height: f.h, alt: f.alt, loading: 'lazy', decoding: 'async', ...props });
+  return f.still ? h('picture', {}, h('source', { media: '(prefers-reduced-motion: reduce)', srcset: f.still }), el) : el;
+};
 
 const section = (id, title, ...body) =>
   h('section', { id, class: 'block', 'aria-labelledby': `h-${id}` }, h('h2', { id: `h-${id}` }, title), body);
@@ -99,8 +103,9 @@ function authors(list) {
 function publications() {
   const list = PERSON.publications ?? [];
   const preview = x => {
-    const f = x.project && featuredFig(x.project);
-    return h('div', { class: f ? 'preview' : 'preview badge' }, f ? img(f) : null, x.abbr ? h('span', { class: 'abbr' }, x.abbr) : null);
+    const f = x.fig ?? (x.project && featuredFig(x.project));
+    return h('div', {}, h('div', { class: f ? 'preview' : 'preview badge' }, f ? img(f) : null, x.abbr ? h('span', { class: 'abbr' }, x.abbr) : null),
+      f?.credit ? h('p', { class: 'credit' }, f.credit) : null);
   };
   return list.length ? section('publications', 'Publications', h('ol', { class: 'pubs', 'data-list': 'publications' }, list.map(x =>
     h('li', {}, preview(x), h('div', {},
@@ -110,13 +115,14 @@ function publications() {
       buttons(x.links)))))) : null;
 }
 
-// the picture a project is shown by: the one FEATURED names, otherwise the one at the last stage that has one
+// the picture a project is shown by: the one FEATURED names, then the one its entry names, otherwise the one at the last stage that has one
 function featuredFig(id) {
   const p = PROJECTS[id];
   const named = FEATURED.find(f => f.id === id)?.fig;
-  if (named && p.figs?.[named]) return p.figs[named];
+  if (named && p.figs?.[named]) return [p.figs[named]].flat()[0];
+  if (p.cover) return [p.figs[p.cover[0]]].flat()[p.cover[1]];
   const at = stagesOfProject(id).filter(s => p.figs?.[s]).pop() ?? Object.keys(p.figs ?? {})[0];
-  return at ? p.figs[at] : null;
+  return at ? [p.figs[at]].flat()[0] : null;
 }
 
 const dot = color => h('i', { class: 'dot', 'aria-hidden': 'true', style: { '--c': color } });
@@ -165,12 +171,20 @@ function projects() {
     h('div', { class: 'grid' }, tools.map(projectCard), FLOW.flatMap(s => (TOOLS[s] ?? []).map(t => toolCard(t, s)))));
 }
 
+// work that is not a chip: the 3D city does not show it
+function beyond() {
+  return BEYOND.length ? section('beyond', 'Beyond chips', h('div', { class: 'grid', 'data-list': 'beyond' }, BEYOND.map(b =>
+    h('article', { class: 'proj', style: { '--c': b.color } },
+      h('figure', { class: 'thumb' }, img(b.fig)),
+      h('div', { class: 'body' }, h('h3', {}, b.name), h('p', { class: 'where' }, b.where), h('p', { class: 'summary' }, b.summary), buttons(b.links)))))) : null;
+}
+
 export function renderPortfolio(root) {
   root.replaceChildren(
     topbar(),
     h('div', { class: 'page' },
       hero(),
-      h('main', {}, news(), education(), experience(), publications(), projects()),
+      h('main', {}, news(), education(), experience(), publications(), projects(), beyond()),
       h('footer', { class: 'colophon' },
         a('index.html', '← Interactive 3D version'),
         h('span', {}, `© ${new Date().getFullYear()} ${PERSON.name}`))));

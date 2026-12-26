@@ -73,6 +73,15 @@ test('a lit line runs one train from its first stop to its last, calling at each
   expect((await page.evaluate(() => __chipflow.lanes())).filter(l => l.train).map(l => l.id)).toEqual(['attn']);
 });
 
+// Eric, 2026-12-26: the memory tool goes up the BIST branch, comes back down it and carries on to Verification
+test('the memory tool\'s train goes by the BIST branch to Verification', async ({ page }) => {
+  await open(page); await watch(page);
+  await page.evaluate(() => { __chipflow.setSpeed(2); __chipflow.highlight('mbist'); });
+  const r = await page.evaluate(() => __watch(12000));
+  expect(r.calls.slice(0, 4)).toEqual(['auto', 'rtl', 'bist', 'verif']);
+  expect(r.back).toBe(r.calls.filter(c => c === 'auto').length - 1);   // it steps back only where a new run begins
+});
+
 test('the project card marks the stop the train is calling at', async ({ page }) => {
   await open(page, '#p=attn');
   await page.evaluate(() => __chipflow.setSpeed(1));
