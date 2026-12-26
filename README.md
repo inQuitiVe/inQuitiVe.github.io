@@ -2,13 +2,15 @@
 
 [![Deploy](https://github.com/inQuitiVe/inQuitiVe.github.io/actions/workflows/pages.yml/badge.svg)](https://github.com/inQuitiVe/inQuitiVe.github.io/actions/workflows/pages.yml)
 
-A personal site that shows my chip projects as a walk through the chip design flow, from architecture to tape-out.
+[![A 33-second walk through the site: open a project, follow its line from stop to stop, then jump to one stage and scan the projects there](media/site-tour.webp)](https://inquitive.github.io/)
+
+*Each line is a project and each stop is a design stage. Follow one line end to end, or jump to one stop and scan every project there.*
+
+A portfolio that shows chip projects as a walk through the chip design flow, from architecture to tape-out.
 
 **Visit: [inquitive.github.io](https://inquitive.github.io/)** or go straight to the [text version](https://inquitive.github.io/portfolio.html).
 
-[![The landing view: a 3D chip with one stop per design stage](site/assets/og.png)](https://inquitive.github.io/)
-
-## What I did
+## How it is built
 
 | Part | Work | Where |
 |---|---|---|
@@ -50,6 +52,7 @@ Set `CHIPFLOW_GL=swiftshader` to run the browser tests without a GPU, which is m
 - **Text, projects and links:** edit `site/data.js`. The unit tests check many of its facts, so update them together.
 - **Résumé:** replace `site/assets/resume.pdf`.
 - **Loading and link-preview images:** run `node scripts/render-stills.mjs`.
+- **Demo film:** run `node scripts/record-demo.mjs`, or add `--wide` for the shape shown above. It needs ffmpeg.
 - **Deploy:** push to `main`. GitHub Actions runs the unit tests and then publishes `site/`.
 
 ## Credits
