@@ -260,7 +260,10 @@ export const PROJECTS = {
     },
     // pictures, each at the stop it belongs to
     figs: {
-      rtl: { src: 'assets/fig/dpsa-array.webp', w: 720, h: 818, alt: 'Block diagram: an input FIFO, an 8 × 8 systolic array, an output FIFO and the special function processor', cap: 'The core of the design, from the project poster.' },
+      rtl: [
+        { src: 'assets/fig/dpsa-array.webp', w: 720, h: 818, alt: 'Block diagram: an input FIFO, an 8 × 8 systolic array, an output FIFO and the special function processor', cap: 'The core of the design, from the project poster.' },
+        { src: 'assets/fig/dpsa-layout.webp', w: 500, h: 500, alt: 'Cells of the 8 × 8 array on a square die: 64 patches, one per processing element, each in its own color', cap: 'The 8 × 8 array placed and routed with OpenROAD in the open IHP 130 nm process, one color per processing element. Made for this site after the project.' },
+      ],
       fpga: { src: 'assets/fig/dpsa-fpga.webp', w: 1100, h: 442, alt: 'Bar chart of the reconfigurable design against the fixed one on the FPGA: Fmax unchanged at 125 MHz, registers 12,155 to 12,667 (+4.2%), DSP blocks 60 to 64 (+6.7%), LUTs 8,424 to 9,062 (+7.6%), total power 1,119.85 to 1,256.2 mW (+12.2%)', cap: 'What the reconfigurability costs on the FPGA. Drawn from Table I of the project report.' },
     },
     links: [{ label: 'GitHub', href: gh('ECE284-Final-VLSI-Scream') }],
