@@ -282,7 +282,7 @@ test('every picture is a file in the site, with its size and a description, at a
   // a stop has one picture, or a list of them
   const ofProjects = Object.entries(PROJECTS).flatMap(([id, p]) => Object.entries(p.figs ?? {}).flatMap(([at, f]) => [f].flat().map(g => ({ ...g, id, at }))));
   for (const f of ofProjects) assert.ok(PROJECTS[f.id].lane.includes(f.at) || PROJECTS[f.id][f.at] === true, `${f.id}.${f.at}`);
-  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.rtl', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.rtl', 'gcn.rtl', 'gcn.pnr', 'gcn.tapeout', 'attn.rtl', 'attn.rtl', 'attn.verif', 'attn.syn', 'attn.pnr', 'demod.rtl', 'demod.syn',
+  assert.deepEqual(ofProjects.map(f => `${f.id}.${f.at}`), ['bci.arch', 'bci.rtl', 'bci.pnr', 'bci.tapeout', 'gcn.arch', 'gcn.rtl', 'gcn.pnr', 'gcn.signoff', 'gcn.tapeout', 'attn.rtl', 'attn.rtl', 'attn.verif', 'attn.syn', 'attn.pnr', 'demod.rtl', 'demod.syn',
     'genesys.arch', 'genesys.rtl', 'croc.rtl', 'croc.syn', 'croc.pnr', 'viterbi.rtl', 'viterbi.verif', 'dpsa.rtl', 'dpsa.rtl', 'dpsa.fpga', 'cnn.arch', 'cnn.rtl', 'packet.rtl', 'triopt.arch', 'triopt.auto', 'cim-estimator.arch', 'mbist.auto', 'mbist.rtl', 'mbist.bist', 'fpga-game.fpga']);
   // Eric, 2026-12-12: a stop is worth making when it has a picture. These come from his paper and reports, or are drawn from
   // numbers in them and in his repositories; a caption that says "Drawn from" names where the numbers are
@@ -294,9 +294,11 @@ test('every picture is a file in the site, with its size and a description, at a
   // Eric, 2026-12-25: the systolic array's layout was run for the site, not in the project; the caption says so
   assert.deepEqual(PROJECTS.dpsa.figs.rtl.map(f => f.src), ['assets/fig/dpsa-array.webp', 'assets/fig/dpsa-layout.webp']);
   assert.match(PROJECTS.dpsa.figs.rtl[1].cap, /OpenROAD.*Made for this site after the project\.$/);
-  // Eric, 2026-12-26: the same for the GCN accelerator; the caption also keeps it apart from the taped-out chip, whose layout is at P&R
-  assert.deepEqual(PROJECTS.gcn.figs.rtl.map(f => f.src), ['assets/fig/gcn-pe.webp', 'assets/fig/gcn-openroad.webp']);
-  assert.match(PROJECTS.gcn.figs.rtl[1].cap, /OpenROAD.*Made for this site; the taped-out chip has its own RTL and layout\.$/);
+  // Eric, 2026-12-26: the same for the GCN accelerator, at P&R; the caption also keeps it apart from the taped-out chip, which is
+  // shown at Sign-off, with its pads bonded to the pins of the package
+  assert.equal(PROJECTS.gcn.figs.pnr.src, 'assets/fig/gcn-openroad.webp');
+  assert.match(PROJECTS.gcn.figs.pnr.cap, /OpenROAD.*Made for this site; the taped-out chip has its own RTL and layout, shown at Sign-off\.$/);
+  assert.equal(PROJECTS.gcn.figs.signoff.src, 'assets/fig/gcn-bonding.webp');
   assert.match(PROJECTS.dpsa.notes.fpga, /Cyclone 10 GX.*125 MHz.*4\.2% more registers, 7\.6% more LUTs, 6\.7% more DSP blocks and 12\.2% more power/);
   // Eric, 2026-12-10: an architecture picture for the GCN chip and for the FloatSD4 accelerator, each the diagram in its English report;
   // the MAC's architecture is the one of the paper it follows, verified on Crossref (doi:10.1109/JETCAS.2021.3116044)
