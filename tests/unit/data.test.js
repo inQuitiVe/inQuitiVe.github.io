@@ -316,7 +316,9 @@ test('every picture is a file in the site, with its size and a description, at a
   for (const f of Object.values(PROJECTS.genesys.figs)) assert.match(f.cap, /as planned at milestone 1/);
   const ofTools = Object.values(TOOLS).flat().filter(t => t.fig);
   assert.deepEqual(ofTools.map(t => t.name), ['Fast-FIR RTL generator', 'TCAM BIST', 'MBFF optimization', 'Macro placement', 'IR-drop predictors']);
-  for (const f of [...ofProjects, ...ofTools.map(t => t.fig), PERSON.photo]) {
+  // every publication shows a picture: its own, or the one of the project it came from
+  for (const x of PERSON.publications) assert.ok(x.fig || PROJECTS[x.project], x.title);
+  for (const f of [...ofProjects, ...ofTools.map(t => t.fig), ...PERSON.publications.flatMap(x => x.fig ?? []), PERSON.photo]) {
     assert.match(f.src, /^assets\/(fig\/[a-z-]+|eric)\.webp$/);
     assert.ok(existsSync(`site/${f.src}`), f.src);
     // a drawing or a photo stays under 80 KB; a chip layout, whose wires blur first, under 120 KB; a moving picture under 600 KB,
