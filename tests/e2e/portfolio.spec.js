@@ -42,7 +42,9 @@ test('the text version has a section for work that is not a chip; the 3D city do
   const { BEYOND } = await import('../../site/data.js');
   await page.goto('/portfolio.html');
   await expect(page.locator('#beyond h3')).toHaveText(BEYOND.map(b => b.name));
-  for (const [i, b] of BEYOND.entries()) await expect(page.locator('#beyond .proj').nth(i).locator('a')).toHaveAttribute('href', b.links[0].href);
+  for (const [i, b] of BEYOND.entries()) { // a card links to its code only where that is public
+    expect(await page.locator('#beyond .proj').nth(i).locator('a').evaluateAll(l => l.map(a => a.getAttribute('href')))).toEqual((b.links ?? []).map(l => l.href));
+  }
   await page.goto('/?test=1#projects'); await expect(page.locator('#card h2')).toHaveText('Projects');
   for (const b of BEYOND) await expect(page.locator('#card')).not.toContainText(b.name);
 });
