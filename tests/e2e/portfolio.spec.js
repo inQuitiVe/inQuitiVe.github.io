@@ -10,10 +10,10 @@ test('text version lists every project, tool, role and publication, with no thre
   // an entry may hold its own list of links: count the entries themselves
   await expect(page.locator('[data-list="news"] > li')).toHaveCount(6);
   await expect(page.locator('[data-list="education"] > li')).toHaveCount(2);
-  await expect(page.locator('[data-list="experience"] > li')).toHaveCount(4);
-  await expect(page.locator('[data-list="research"] > li')).toHaveCount(3);
+  await expect(page.locator('[data-list="experience"] > li')).toHaveCount(5);
+  await expect(page.locator('[data-list="research"] > li')).toHaveCount(4);
   await expect(page.locator('[data-list="publications"] > li')).toHaveCount(6);
-  await expect(page.locator('[data-list="publications"] a')).toHaveCount(2);
+  await expect(page.locator('[data-list="publications"] a')).toHaveCount(3);
   // Eric's own name is set in bold once in every author list
   await expect(page.locator('[data-list="publications"] .authors strong')).toHaveCount(6);
   expect(reqs.some(u => u.includes('three'))).toBe(false);
