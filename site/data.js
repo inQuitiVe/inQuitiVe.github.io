@@ -483,15 +483,18 @@ export const PERSON = {
     { school: 'University of California, San Diego', degree: 'M.S. Computer Engineering', years: 'Sep 2025 – Mar 2027 (expected)', detail: 'GPA 3.83/4.0 (Major 3.96/4.0)' },
     { school: 'National Taiwan University', degree: 'B.S. Electrical Engineering', years: 'Sep 2019 – Jun 2023', detail: 'GPA 3.7/4.0 · Dean’s List' },
   ],
-  // hardware roles only, newest first within each list
+  // newest first within each list; WorldQuant and Tsing Hua are from the master résumé (Eric, 2026-12-26)
   experience: [
     { org: 'Qualcomm', role: 'Modem AI Hardware Engineer Intern', years: 'Jun 2026 – Sep 2026' },
     { org: 'Airoha, MediaTek Group', role: 'Digital IC Design Engineer', years: 'Aug 2024 – Aug 2025' },
     { org: 'Taiwan Semiconductor Research Institute', role: 'Hardware Research Engineer', years: 'Dec 2023 – Aug 2024' },
+    { org: 'WorldQuant', role: 'Quantitative Finance Consultant', years: 'Oct 2023 – Apr 2024',
+      links: [{ label: 'Super Alpha Competition 2024, 5th place in month 1 (Credly badge)', href: 'https://www.credly.com/badges/299a0f0b-09cd-4b1c-8a0a-e9417be6dc11' }] },
     { org: 'Airoha, MediaTek Group', role: 'Digital IC Design Engineer Intern', years: 'Jul 2022 – Aug 2022' },
   ],
   research: [
     { org: 'System Energy Efficiency Lab (SEELAB), UC San Diego', role: 'Research Assistant, Prof. Tajana Rosing', years: 'Dec 2025 – present' },
+    { org: 'College of Semiconductor Research (CoSR), National Tsing Hua University', role: 'Research Assistant', years: 'Jan 2024 – Dec 2024' },
     { org: 'MicroSystem Research Lab, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Jul 2021 – Aug 2023',
       links: [{ label: 'FloatSD4 accelerator report, English (PDF)', href: 'assets/docs/floatsd4-accelerator-report.pdf' }, { label: 'FloatSD4 MAC & PE report, Chinese (PDF)', href: 'assets/docs/floatsd4-pe-report.pdf' }, { label: 'FloatSD4 on YOLO report, Chinese (PDF)', href: 'assets/docs/floatsd4-yolo-report.pdf' }] },
     { org: 'Laboratory of Dependable Systems, National Taiwan University', role: 'Undergraduate Research Assistant', years: 'Sep 2022 – Jun 2023' },
@@ -505,7 +508,8 @@ export const PERSON = {
     { abbr: 'Adv. Sci.', title: 'Solar power can substantially prolong maximum achievable airtime of quadcopter drones', venue: 'Advanced Science 7(20), 2001497, 2020', fig: { src: 'assets/fig/drone-airborne.webp', w: 432, h: 269, alt: 'The solar quadcopter in flight above a line of trees', credit: 'Fig. 2d, CC BY 4.0' }, authors: 'Ching-Fuh Lin, Ta-Jung Lin, Wei-Sheng Liao, Hsiang Lan, Jiun-Yu Lin, Chi-Han Chiu, Aaron Danner',
       links: [{ label: 'Article (DOI)', href: 'https://doi.org/10.1002/advs.202001497' }] },
     { abbr: 'CSPV', title: 'Solar Energy for Long Flight Time of Quadcopters', venue: '14th China SoG Silicon and PV Power Conference (CSPV), 2018', fig: { src: 'assets/fig/drone-first.webp', w: 640, h: 480, alt: 'The first solar quadcopter from above: strips of cut solar cells between and around the four propellers' }, authors: 'Ta-Jung Lin, Hsiang Lan, Wei-Sheng Liao, Chi-Han Chiu, Hong-Jhang Syu, Ching-Fuh Lin' },
-    { abbr: 'EU PVSEC', title: 'Solar Hybrid Energy Powering Quadcopter', venue: '35th European Photovoltaic Solar Energy Conference and Exhibition (EU PVSEC), 2018', fig: { src: 'assets/fig/drone-panels.webp', w: 618, h: 463, alt: 'The solar quadcopter on a lawn, with panels of blue solar cells between its four arms' }, authors: 'Ching-Fuh Lin, Hsiang Lan, Ta-Jung Lin, Wei-Sheng Liao, Jiun-Yu Lin, Chi-Han Chiu, Hong-Jhang Syu' },
+    { abbr: 'EU PVSEC', title: 'Solar Hybrid Energy Powering Quadcopter', venue: '35th European Photovoltaic Solar Energy Conference and Exhibition (EU PVSEC), 2018', fig: { src: 'assets/fig/drone-panels.webp', w: 618, h: 463, alt: 'The solar quadcopter on a lawn, with panels of blue solar cells between its four arms' }, authors: 'Ching-Fuh Lin, Hsiang Lan, Ta-Jung Lin, Wei-Sheng Liao, Jiun-Yu Lin, Chi-Han Chiu, Hong-Jhang Syu',
+      links: [{ label: 'Paper (DOI)', href: 'https://doi.org/10.4229/35thEUPVSEC20182018-6AO.9.5' }] },
   ],
   now: 'Research Assistant, System Energy Efficiency Lab, UC San Diego',
   // the text page's news list, newest first: each line restates a date and a fact the lists above already hold

@@ -146,10 +146,13 @@ test('every link is a web address or a PDF that is in the site', () => {
   // Eric, 2026-12-08: his two NTU special-project reports, with student IDs and e-mails taken out, under the lab he did them in;
   // 2026-12-09: the English rewrite that merges them goes first
   assert.deepEqual(PERSON.research.map(r => (r.links ?? []).map(l => l.href)),
-    [[], ['assets/docs/floatsd4-accelerator-report.pdf', 'assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'], []]);
-  // the two publications that can be read: the BioCAS paper kept in the site, and the Advanced Science article by its DOI (checked against Crossref)
+    [[], [], ['assets/docs/floatsd4-accelerator-report.pdf', 'assets/docs/floatsd4-pe-report.pdf', 'assets/docs/floatsd4-yolo-report.pdf'], []]);
+  // Eric, 2026-12-26: the badge WorldQuant issued him on Credly, named as the badge names it ("SAC 2024_Month 1_5th Place")
+  assert.deepEqual(PERSON.experience.flatMap(r => (r.links ?? []).map(l => [r.org, l.href])), [['WorldQuant', 'https://www.credly.com/badges/299a0f0b-09cd-4b1c-8a0a-e9417be6dc11']]);
+  // the publications with a page to open: the BioCAS paper kept in the site, the Advanced Science article by its DOI (checked against Crossref),
+  // and the EU PVSEC paper by its DOI (checked against DataCite and the proceedings page)
   assert.deepEqual(PERSON.publications.map(x => (x.links ?? []).map(l => l.href)),
-    [['assets/docs/eegdeep-biocas2026.pdf'], [], [], ['https://doi.org/10.1002/advs.202001497'], [], []]);
+    [['assets/docs/eegdeep-biocas2026.pdf'], [], [], ['https://doi.org/10.1002/advs.202001497'], [], ['https://doi.org/10.4229/35thEUPVSEC20182018-6AO.9.5']]);
   for (const { label, href } of links) {
     assert.ok(label.length >= 4, href);
     if (/^https:\/\//.test(href)) continue;
@@ -213,8 +216,9 @@ test('the About text follows the current résumé', () => {
   assert.deepEqual(PERSON.education.map(e => e.years), ['Sep 2025 – Mar 2027 (expected)', 'Sep 2019 – Jun 2023']);
   assert.deepEqual(PERSON.experience.map(e => [e.org, e.years]), [
     ['Qualcomm', 'Jun 2026 – Sep 2026'], ['Airoha, MediaTek Group', 'Aug 2024 – Aug 2025'],
-    ['Taiwan Semiconductor Research Institute', 'Dec 2023 – Aug 2024'], ['Airoha, MediaTek Group', 'Jul 2022 – Aug 2022']]);
-  assert.deepEqual(PERSON.research.map(e => e.years), ['Dec 2025 – present', 'Jul 2021 – Aug 2023', 'Sep 2022 – Jun 2023']);
+    ['Taiwan Semiconductor Research Institute', 'Dec 2023 – Aug 2024'], ['WorldQuant', 'Oct 2023 – Apr 2024'],
+    ['Airoha, MediaTek Group', 'Jul 2022 – Aug 2022']]);
+  assert.deepEqual(PERSON.research.map(e => e.years), ['Dec 2025 – present', 'Jan 2024 – Dec 2024', 'Jul 2021 – Aug 2023', 'Sep 2022 – Jun 2023']);
   for (const e of [...PERSON.experience, ...PERSON.research]) assert.ok(e.org && e.role && e.years, JSON.stringify(e));
 });
 

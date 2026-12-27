@@ -44,12 +44,13 @@ test('about shows five contacts and no phone', async ({ page }) => {
   await open(page, '#about'); const t = await page.locator('#card').innerText();
   await expect(page.locator('#card .contact li')).toHaveCount(5);
   await expect(page.locator('#card .contact a', { hasText: 'LeetCode' })).toHaveAttribute('href', 'https://leetcode.com/u/inqui/');
-  await expect(page.locator('#card [data-list="experience"] li')).toHaveCount(4);
-  await expect(page.locator('#card [data-list="research"] li')).toHaveCount(3);
+  await expect(page.locator('#card [data-list="experience"] li')).toHaveCount(5);
+  await expect(page.locator('#card [data-list="research"] li')).toHaveCount(4);
   await expect(page.locator('#card [data-list="publications"] li')).toHaveCount(6);
-  // the two publications that can be read are linked: the BioCAS paper in the site, the Advanced Science article by DOI
-  await expect(page.locator('#card [data-list="publications"] a')).toHaveCount(2);
+  // the publications with a page to open are linked: the BioCAS paper in the site, the Advanced Science and EU PVSEC papers by DOI
+  await expect(page.locator('#card [data-list="publications"] a')).toHaveCount(3);
   await expect(page.locator('#card [data-list="publications"] li').nth(3).locator('a')).toHaveAttribute('href', 'https://doi.org/10.1002/advs.202001497');
+  await expect(page.locator('#card [data-list="publications"] li').nth(5).locator('a')).toHaveAttribute('href', 'https://doi.org/10.4229/35thEUPVSEC20182018-6AO.9.5');
   expect(t).toContain('GPA 3.83/4.0 (Major 3.96/4.0)'); expect(t).toContain('Mar 2027 (expected)'); expect(t).toContain('Achieved 2 ASIC tape-outs.');   // the one-page résumé's summary
   await expect(page.locator('#card .contact a', { hasText: 'Google Scholar' })).toHaveAttribute('href', 'https://scholar.google.com/citations?user=0iCXfjAAAAAJ&hl=en');
   expect(t).toContain('c8chiu@ucsd.edu'); expect(t).not.toMatch(/\d{3}\)?[ -]\d{3}-\d{4}/); });
