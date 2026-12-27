@@ -123,7 +123,7 @@ export function build(kit) {
     return grp;
   });
 
-  g.add(pedestal(kit, A, toolsAt('arch').length, 3.3, -0.85));
+  if (toolsAt('arch').length) g.add(pedestal(kit, A, toolsAt('arch').length, 3.3, -0.85));
 
   let lit = true;
   const pose = u => {

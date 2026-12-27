@@ -9,8 +9,21 @@ const links = list => {
   return ok.length ? `<div class="links">${ok.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>` : '';
 };
 // a picture: fitted to the card, loaded when it comes into view; pressing it opens the full picture in a new tab.
-// A stop can have more than one: a list of them, shown one under the other
-const figure = f => (Array.isArray(f) ? f.map(figure).join('') : f ? `<figure class="fig"><a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.w}" height="${f.h}" loading="lazy" decoding="async"></a><figcaption>${esc(f.cap)}</figcaption></figure>` : '');
+// A stop can have more than one: a list of them, shown one under the other. In a wide card they stand beside the text,
+// and a square or upright one (`up`: a chip layout, a photo) is kept lower than a drawing, whose words need the width
+const one = f => `<figure class="fig${f.h > f.w * 0.85 ? ' up' : ''}"><a href="${esc(f.src)}" target="_blank" rel="noopener"><picture>${f.still ? `<source media="(prefers-reduced-motion: reduce)" srcset="${esc(f.still)}">` : ''}<img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.w}" height="${f.h}" loading="lazy" decoding="async"></picture></a><figcaption>${esc(f.cap)}</figcaption></figure>`;
+// How a wide card sets a text against its pictures, so that neither column runs on beside an empty one. A caption goes to
+// the shorter side: beside its picture where the text is the shorter, under it where the text already reaches further down.
+// Several pictures have their captions beside them. A text far too long for its picture goes above it, across the card.
+// Heights are in px, from the length of the text; `rest` is what else stands in the text's column
+const tell = (note, f, rest) => {
+  const pics = [f ?? []].flat(), text = rest + (note ?? '').length * 0.65;
+  if (!pics.length) return 'tell';
+  const [{ w, h, cap }] = pics, tall = Math.min(h > w * 0.85 ? 240 : 300, 362 * h / w);
+  if (pics.length === 1) return text < tall ? 'tell beside' : text > tall * 1.7 ? 'tell beside long' : 'tell';
+  return text + cap.length * 0.45 > tall + 20 ? 'tell beside long' : 'tell beside';
+};
+const figures = f => (f ? `<div class="figs">${[f].flat().map(one).join('')}</div>` : '');
 // a project's labels; its figures as a strip; and a sentence with the figures to notice set in bold ({4.15 mW} in the text)
 const tags = p => `<ul class="tags">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
 const facts = p => (p.facts?.length ? `<ul class="facts">${p.facts.map(([l, v]) => `<li><span class="mono">${esc(l)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : '');
@@ -23,14 +36,14 @@ function stageHtml(id) {
   const st = stageById(id), chips = projectsAt(id), tools = toolsAt(id), prev = prevStage(id), next = nextStage(id);
   const chipLi = p => {
     const to = nextFor(p.id, id);
-    return `<li data-project="${p.id}" style="--c:${p.color}"><span class="bar"></span><div>
+    return `<li data-project="${p.id}" style="--c:${p.color}"><span class="bar"></span><div class="${tell(noteFor(p.id, id), p.figs?.[id], [p.figs?.[id] ?? []].flat().length > 1 ? 54 : 114)}"><div>
       <button type="button" class="nm" data-open="${p.id}">${esc(p.name)}</button>
       <div class="sub">${esc(p.where)} · <span class="mono sp">${esc(spanLabel(p.id))}</span></div>
-      <p class="note">${esc(noteFor(p.id, id))}</p>${figure(p.figs?.[id])}${links(p.links)}
+      <p class="note">${esc(noteFor(p.id, id))}</p></div>${figures(p.figs?.[id])}<div class="foot">${links(p.links)}
       ${to ? `<button type="button" class="follow" data-follow="${to}">Follow this ${p.kind === 'tool' ? 'tool' : 'chip'} → ${esc(stageLabel(to))}</button>` : ''}
-    </div></li>`;
+    </div></div></li>`;
   };
-  const toolLi = t => `<li data-tool><div class="nm">${esc(t.name)}</div><div class="sub">${esc(t.where)}</div><p class="note">${esc(t.note)}</p>${figure(t.fig)}${links(t.links)}</li>`;
+  const toolLi = t => `<li data-tool class="${tell(t.note, t.fig, t.links?.length ? 64 : 40)}"><div><div class="nm">${esc(t.name)}</div><div class="sub">${esc(t.where)}</div><p class="note">${esc(t.note)}</p></div>${figures(t.fig)}<div class="foot">${links(t.links)}</div></li>`;
   return `<div class="kick mono"><span>${kickNum(st)}</span><b>${esc(st.abbr)}</b></div>
     <h2>${esc(st.name)}</h2><p class="q">${esc(st.question)}</p><p class="lay" style="--accent:${st.color}">${esc(st.lay)}</p>
     ${chips.length ? `<div class="sec mono"><span>${chips.some(p => p.kind === 'tool') ? 'PROJECTS' : 'CHIPS'} THROUGH THIS STAGE</span><span>${chips.length}</span></div><ul class="chips">${chips.map(chipLi).join('')}</ul>` : ''}
@@ -42,7 +55,7 @@ function projectHtml(id) {
   const p = PROJECTS[id];
   // the top of the card is the project's summary: its labels, what it is and what came of it, and its figures in a strip;
   // each stop below shows its own note where it has one
-  const stop = s => `<li data-stage-note="${s}" style="--c:${stageById(s).color}"><button type="button" data-go="${s}"><i></i>${esc(stageLabel(s))}</button>${p.notes[s] ? `<p class="note">${esc(p.notes[s])}</p>` : ''}${figure(p.figs?.[s])}</li>`;
+  const stop = s => `<li data-stage-note="${s}" class="${tell(p.notes[s], p.figs?.[s], 24)}" style="--c:${stageById(s).color}"><div><button type="button" data-go="${s}"><i></i>${esc(stageLabel(s))}</button>${p.notes[s] ? `<p class="note">${esc(p.notes[s])}</p>` : ''}</div>${figures(p.figs?.[s])}</li>`;
   return `<div class="kick mono"><span>${p.kind === 'tool' ? 'TOOL' : 'CHIP'} · ${esc(spanLabel(id))}</span><i class="sw" style="--c:${p.color}"></i></div>
     <div class="pj" style="--c:${p.color}"><h2>${esc(p.name)}</h2><p class="q">${esc(p.where)}</p>${tags(p)}
       <div class="body">${p.about.map(t => `<p>${marked(t)}</p>`).join('')}</div>${facts(p)}</div>

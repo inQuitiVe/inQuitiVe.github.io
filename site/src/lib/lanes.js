@@ -38,20 +38,25 @@ function leftOffset(projectId) {
 // The lane of a project that keeps to the left of the road (`side: 'left'`): the pieces in the order they are
 // travelled, each { track, s0, s1, off } (s runs from s0 to s1; off is the signed offset from that track, right
 // positive), and the point of the stop marker at each of its stops. Its first and last stop may be branches that
-// leave the road on the left: the lane comes down the first and goes up the last, turning where the two lanes meet.
+// leave the road on the left: the lane comes down the first and goes up the last, turning where the two lanes meet. A branch
+// between them is gone up and come back down.
 export function leftLane(road, projectId) {
   if (PROJECTS[projectId]?.side !== 'left') return { pieces: [], stops: [] };
   const ids = stagesOfProject(projectId), first = ids[0], last = ids[ids.length - 1];
   const onSpur = id => road.stationAt[id].track !== 'main', L = leftOffset(projectId);
   const pieces = [], stops = [];
-  if (onSpur(first)) { pieces.push({ track: first, s0: road[first].length, s1: L, off: L }); stops.push(offsetPoint(road[first], road[first].length, L)); }
-  pieces.push({
-    track: 'main', off: -L,
-    s0: onSpur(first) ? road.join[first] + L : road.stationAt[first].s,
-    s1: onSpur(last) ? road.join[last] - L : road.stationAt[last].s,
-  });
-  for (const id of ids) if (!onSpur(id)) stops.push(offsetPoint(road.main, road.stationAt[id].s, -L));
-  if (onSpur(last)) { pieces.push({ track: last, s0: L, s1: road[last].length, off: -L }); stops.push(offsetPoint(road[last], road[last].length, -L)); }
+  if (onSpur(first)) pieces.push({ track: first, s0: road[first].length, s1: L, off: L });
+  let at = onSpur(first) ? road.join[first] + L : road.stationAt[first].s;   // where along the road the lane has got to
+  const along = to => { pieces.push({ track: 'main', s0: at, s1: to, off: -L }); at = to; };
+  for (const id of ids) {
+    if (!onSpur(id)) { if (id === last) along(road.stationAt[id].s); stops.push(offsetPoint(road.main, road.stationAt[id].s, -L)); continue; }
+    stops.push(offsetPoint(road[id], road[id].length, id === first ? L : -L));
+    if (id === first) continue;
+    along(road.join[id] - L);
+    pieces.push({ track: id, s0: L, s1: road[id].length, off: -L });
+    // a branch on the way is left the way it was entered; `back` marks the second run over the same ground
+    if (id !== last) pieces.push({ track: id, s0: road[id].length, s1: L, off: -L, back: true });
+  }
   return { pieces, stops };
 }
 

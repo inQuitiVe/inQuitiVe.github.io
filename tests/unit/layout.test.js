@@ -26,11 +26,10 @@ test('no footprint overlaps another, the road or a lane, and all stay on the die
 });
 test('laneRanges', () => {
   const d = laneRanges(road, 'attn'); near(d.main[0], 60.137); near(d.main[1], road.stationAt.pnr.s); assert.equal(d.spur, null);
-  assert.equal(laneRanges(road, 'dpsa').main, null);   // two stops, but no line of its own
+  assert.equal(laneRanges(road, 'dpsa').main, null);   // five stops, but no line of its own
   const g = laneRanges(road, 'genesys'); near(g.main[1], road.stationAt.verif.s); assert.equal(g.spur, null);   // ends at Verification, no FPGA stop
   const b = laneRanges(road, 'bci'); near(b.main[1], road.stationAt.tapeout.s); assert.deepEqual(b.spur, [0, 8.5]);
-  assert.equal(laneRanges(road, 'packet').main, null);   // one stage: no lane
-  assert.equal(laneRanges(road, 'cnn').main, null);   // two stops, but no line of its own
+  for (const id of ['packet', 'cnn', 'hdnn', 'fpga-game']) assert.equal(laneRanges(road, id).main, null, id);   // nor have these
 });
 
 test('the FPGA branch leaves on the side the lanes run on, so a lane turns up it where the two meet', () => {
@@ -70,19 +69,22 @@ test('no third-row stage stands straight in front of a second-row one: its sign 
   for (const a of ['pnr', 'signoff', 'tapeout']) for (const b of ['verif', 'syn']) assert.ok(Math.abs(x(a) - x(b)) >= 6, `${a} is ${Math.abs(x(a) - x(b))} from ${b}`);
 });
 
-test('the memory tool\'s lane runs on the left of the road: down the AUTO branch, past RTL, up the BIST branch', () => {
+test('the memory tool\'s lane runs on the left of the road: down the AUTO branch, past RTL, up the BIST branch and back, on to Verification', () => {
   const { pieces, stops } = leftLane(road, 'mbist');
-  assert.deepEqual(pieces.map(p => p.track), ['auto', 'main', 'bist']);
+  assert.deepEqual(pieces.map(p => p.track), ['auto', 'main', 'bist', 'bist', 'main']);
+  assert.deepEqual(pieces.map(p => p.back === true), [false, false, false, true, false]);   // the way back is on ground already drawn
   const ends = pieces.map(p => [offsetPoint(road[p.track], p.s0, p.off), offsetPoint(road[p.track], p.s1, p.off)]);
-  // it starts at the AUTO stop, ends at the BIST stop, and each corner is one point
+  // it starts at the AUTO stop, turns round at the BIST stop, ends at Verification, and each corner is one point
   near(ends[0][0].z, -26); near(ends[2][1].z, -26);
   near(ends[0][1].x, ends[1][0].x); near(ends[0][1].z, ends[1][0].z);
   near(ends[1][1].x, ends[2][0].x); near(ends[1][1].z, ends[2][0].z);
+  near(ends[2][1].x, ends[3][0].x); near(ends[2][1].z, ends[3][0].z); near(ends[3][1].x, ends[2][0].x); near(ends[3][1].z, ends[4][0].z);
+  near(pieces[4].s1, road.stationAt.verif.s);
   // north of the road (the side the branches leave on), between the road's edge and the buildings
   near(ends[1][0].z, -20 - LEFT); near(ends[1][0].x, -4 + LEFT); near(ends[1][1].x, 20 - LEFT);
   assert.ok(LEFT - LANE_HALF >= ROAD_HALF && LEFT + LANE_HALF <= ROAD_HALF + 0.6);
-  // a stop marker at each of its three stops
-  assert.equal(stops.length, 3); near(stops[1].x, 8); near(stops[1].z, -20 - LEFT);
+  // a stop marker at each of its four stops
+  assert.equal(stops.length, 4); near(stops[2].z, -26); near(stops[1].x, 8); near(stops[1].z, -20 - LEFT);
   // the lane never runs under a building
   const rects = STOPS.map(s => footprintRect(road, s.id));
   for (const p of pieces) for (let k = 0; k <= 40; k++) {

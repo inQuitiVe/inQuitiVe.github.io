@@ -63,6 +63,7 @@ export function createLaneMeshes(road, { reducedMotion = false } = {}) {
     }
     // a lane on the left of the road, branch to branch: each branch's piece runs a little past the corner, so the two meet square
     for (const q of left.pieces) {
+      if (q.back) continue;   // the way back down a branch is on the lane already drawn
       const a = Math.min(q.s0, q.s1), b = Math.max(q.s0, q.s1);
       add(ribbonGeometry(road[q.track], q.track === 'main' ? a : Math.max(0, a - LANE_HALF), b, q.off - LANE_HALF, q.off + LANE_HALF, Y));
     }
