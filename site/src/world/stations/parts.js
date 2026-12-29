@@ -158,6 +158,6 @@ export function fins(kit, w, d, h, n, color = kit.P.metal) {
   return out;
 }
 // All of a station's gold in one mesh, with the sheen the die's pads have.
-export const gold = (kit, parts) => { const m = kit.fuse(parts, kit.mat(kit.P.pad, { roughness: 0.5, metalness: 0.3 })); m.castShadow = false; return m; };
+export const gold = (kit, parts) => { const m = kit.fuse(parts, kit.mat(kit.P.pad)); m.castShadow = false; return m; };
 // Parts moved together: put(parts, x, y, z) shifts each and returns them.
 export const put = (parts, x, y, z) => parts.map(p => { p.position.x += x; p.position.y += y; p.position.z += z; return p; });

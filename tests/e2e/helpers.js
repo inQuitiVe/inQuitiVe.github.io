@@ -30,6 +30,17 @@ async function labelsInViewport(page, n) {
   }
 }
 
+// the RGBA bytes of one part of the page as it is on screen, read from a screenshot
+export async function pixels(page, clip) {
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async png => {
+    const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    return Array.from(g.getImageData(0, 0, c.width, c.height).data);
+  }, png);
+}
+
 export async function shot(page, name) {
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-${name}.png` });
 }

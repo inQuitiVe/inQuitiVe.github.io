@@ -57,14 +57,22 @@ test('the still stands where the 3D view will draw the die, whatever the shape o
 // Linking a shader holds the page until it is done when the page asks for the result at once, which is what drawing
 // with a new material does: one material after another, each waiting its turn. Handed over all together before the
 // first frame, the driver builds them side by side while the page goes on starting up.
+// The environment the metal reflects is filtered once before that, by a step that links programs of its own, draws with
+// them and throws them away: they are counted apart, up to the mark that ends the step, and the scene's count starts there.
 test('the opening scene\'s shaders are all linked before the first frame is drawn', async ({ page }) => {
   await page.addInitScript(() => {
-    const seen = window.__links = { before: 0, after: 0, drawn: false }, P = WebGL2RenderingContext.prototype;
+    const seen = window.__links = { env: null, before: 0, after: 0, drawn: false }, P = WebGL2RenderingContext.prototype;
     const link = P.linkProgram; P.linkProgram = function (...a) { seen[seen.drawn ? 'after' : 'before']++; return link.apply(this, a); };
     for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) { const f = P[k]; P[k] = function (...a) { seen.drawn = true; return f.apply(this, a); }; }
+    const mark = performance.mark; performance.mark = function (name, ...a) {
+      if (name === 'chipflow-env-end') Object.assign(seen, { env: seen.before + seen.after, before: 0, after: 0, drawn: false });
+      return mark.call(this, name, ...a);
+    };
   });
   await open(page);
-  const { before, after, programs } = await page.evaluate(() => ({ ...window.__links, programs: __chipflow.renderer.info.programs.length }));
+  const { env, before, after, programs } = await page.evaluate(() => ({ ...window.__links, programs: __chipflow.renderer.info.programs.length }));
+  expect(env, 'the chipflow-env-end mark was never made').not.toBeNull();
+  expect(env).toBeLessThanOrEqual(5);             // the filtering step's own, gone from the renderer by now
   expect(before + after).toBe(programs);          // the count is real: every program the renderer holds was seen being linked
   // what is left for the first frame is the shadow pass's own three, built as it first runs: one before it draws anything, two after
   expect(after).toBeLessThanOrEqual(2);

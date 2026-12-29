@@ -8,6 +8,7 @@ import { laneProjects } from '../lib/content.js';
 import { laneRanges, spurOnLaneSide, leftLane, lineRoute, routeAt, stopTaps } from '../lib/lanes.js';
 import { trainAt, trainRun } from '../lib/train.js';
 import { laneOffset, LANE_HALF, offsetPoint } from '../lib/path.js';
+import { laneColor } from '../lib/paint.js';
 import { ribbonGeometry } from './roadMesh.js';
 
 const Y = 0.035, DIM = 0.25, TAP_HALF = 0.11, COPPER = 0xc2855a;
@@ -52,7 +53,7 @@ export function createLaneMeshes(road, { reducedMotion = false } = {}) {
   const lanes = laneProjects().map(p => {
     const left = leftLane(road, p.id);
     const off = left.pieces.length ? 0 : laneOffset(onRight++), r = laneRanges(road, p.id, off);
-    const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.85, transparent: true });
+    const mat = new THREE.MeshStandardMaterial({ color: laneColor(p.color), roughness: 0.85, transparent: true });
     const white = new THREE.MeshBasicMaterial({ color: 0xf3e6bd, transparent: true });
     const parts = [], add = geo => parts.push(geo);   // a lane is drawn as one mesh, however many pieces it has
     if (r.main) { add(ribbonGeometry(road.main, r.main[0], r.main[1], off - LANE_HALF, off + LANE_HALF, Y)); }

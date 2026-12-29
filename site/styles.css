@@ -1,5 +1,5 @@
 :root {
-  --bg: #e8e0d2; /* the table the board lies on, as the 3D light renders it */
+  --bg: #e8e0d2; /* the page colour of the pages that are not the 3D page: .world overrides it there */
   --panel: #fffdf8;
   --ink: #22262a;
   --muted: #5d6166; /* 4.5:1 or better on --bg and on --panel */
@@ -12,6 +12,13 @@
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --chip-bg: #f2ede3;
 }
+/* the 3D page alone, in graphite and gold: --bg is the board as the 3D light draws it, and equals P.bg */
+.world { --bg: #1e1e1d; --sun: #dcb95f; --panel: #fcfcfb; --chip-bg: #ececea; }
+/* a control that floats straight over the board takes a focus ring in two tones: gold shows on the dark board, where an ink
+   ring cannot be seen, and an ink band inside it shows over the brass road or a white lot, where gold hardly can */
+.world .recentre:focus-visible { outline-color: var(--sun); box-shadow: 0 0 0 2px var(--ink), var(--shadow); }
+/* the note's ink pill has next to no edge against the dark board: a faint light rim gives it one */
+.world .toast { border: 1px solid rgba(255, 255, 255, 0.28); }
 
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(vendor/fonts/plex-sans-400.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url(vendor/fonts/plex-sans-500.woff2) format("woff2"); }

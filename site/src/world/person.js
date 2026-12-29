@@ -54,7 +54,7 @@ function buildHead() {
 
   // eyes: big white discs with large black pupils, bulging from the sides of the head and looking ahead; each is a
   // group so a blink closes the pupil too
-  const white = new THREE.MeshBasicMaterial({ color: 0xfbfbf7 });
+  const white = new THREE.MeshBasicMaterial({ color: 0xfbfbf7, toneMapped: false });   // the whites of the eyes stay white, not greyed by the tone curve
   const eyes = [-1, 1].map(s => {
     const eye = put(new THREE.Group(), s * 0.34, 0.12, 0.44);
     eye.add(ball(1, white, 0.2, 0.2, 0.1));
@@ -116,7 +116,8 @@ export function createPerson() {
   // it is a thought bubble: the cloud and its small bubbles are in the picture, the rest of the picture is clear. The
   // clear part is cut away rather than blended, so the bubble is drawn with the solid things and never sorts against
   // the see-through lanes
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: thoughtTexture('arch'), transparent: false, alphaTest: 0.5, alphaToCoverage: true }));
+  // it is paper with writing on it, not a lit thing: the tone curve would grey it, so it is left out of that
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: thoughtTexture('arch'), transparent: false, alphaTest: 0.5, alphaToCoverage: true, toneMapped: false }));
   sprite.scale.set(BUBBLE.w * BUBBLE.unit, BUBBLE.h * BUBBLE.unit, 1); sprite.center.set(0.5, 0); sprite.position.set(0, top, 0);
   root.add(sprite);
   // nothing is carried yet: no thought, so no bubble is drawn at all

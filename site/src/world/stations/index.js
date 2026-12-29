@@ -1,7 +1,8 @@
 // Builds each station's model and stands it beside its stop on the road.
 import { stationFrame, LAYOUT } from '../../lib/layout.js';
 import { stageById } from '../../lib/content.js';
-import { tint, plotEdge, plotLeads, plotSilk, gold } from './parts.js';
+import { stationPaint } from '../../lib/paint.js';
+import { plotEdge, plotLeads, plotSilk, gold } from './parts.js';
 import * as start from './start.js';
 import * as arch from './arch.js';
 import * as rtl from './rtl.js';
@@ -16,11 +17,10 @@ import * as bist from './bist.js';
 
 const BUILDERS = { start, arch, rtl, verif, syn, pnr, signoff, tapeout, auto, bist, fpga };
 
-// Every station is painted from its own stage colour: near-white walls with a hint of it (bld), a mid trim (bld2),
-// a strong roof, and a pale lot.
+// Every station is painted from its own stage colour (lib/paint.js): near-white walls, a greyed trim, a strong roof
+// and a pale lot.
 function themed(kit, id) {
-  const a = stageById(id).color;
-  return { ...kit, P: { ...kit.P, bld: tint(a, 0.86), bld2: tint(a, 0.45), roof: tint(a, 0.16), plot: tint(a, 0.9) } };
+  return { ...kit, P: { ...kit.P, ...stationPaint(stageById(id).color) } };
 }
 
 export function placeStations(road, kit, reducedMotion) {

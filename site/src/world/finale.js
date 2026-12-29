@@ -30,7 +30,7 @@ export function playFinale(world) {
   const group = new THREE.Group();
   scene.add(group);
 
-  const wafer = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.6, 160), mat(0xd5d8ec));
+  const wafer = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.6, 160), mat(0x848b95));
   wafer.position.set(centre.x, -1.3, centre.z);
   wafer.receiveShadow = true;
   group.add(wafer);

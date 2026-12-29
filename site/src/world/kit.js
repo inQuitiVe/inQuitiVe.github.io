@@ -1,28 +1,32 @@
-// Shared 3D building blocks and the palette: a small town built on a silicon die, in Morandi colours: every hue
-// is greyed and mid-toned, so the stages still differ in colour but none of them shouts.
+// Shared 3D building blocks and the palette: a small town built on a silicon die, in graphite and gold: dark silicon
+// in a black package on a black board, gold metal, and near-white buildings that carry their stage colour on the roof.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export { THREE };
 
 export const P = {
-  bg: 0xe8e0d3, ground: 0xe9e9e8,                                   // the warm table the package lies on
-  floor: 0x6f9c80, floorLine: 0x567f67, board: 0x626a7c,            // the die's ground (a board green), its pad openings, the package
-  gold: 0xdcbc68,                                                   // pads, bond wires, plating
+  bg: 0x1e1e1d, ground: 0x0b0c0e,                                   // ground is the table under the board; bg is the colour the board (die.js) is drawn in at the edge of the view: the page colour must equal it
+  floor: 0x15181c, floorLine: 0x0f1114, board: 0x0f1113,            // the die's ground (graphite), its pad openings, the package
+  gold: 0xd9b35b,                                                   // pads, bond wires, plating
   // the road is the die's widest trace: brass, with a darker edge and a row of vias down its middle; the channel
   // the project lanes run in is a paler tone of the ground
-  road: 0xdccb98, roadEdge: 0xb7984a, roadVia: 0xb7984a, walk: 0xb7cfba,
+  road: 0xdcbc68, roadEdge: 0xa8873a, roadVia: 0x8d6f2e, walk: 0x1f2328,
   // bld / bld2 / roof / plot are the neutral wall, trim, roof and lot; each station gets its own set from its
   // stage colour (stations/index.js). neutral stays the same everywhere.
-  bld: 0xf7f2e9, bld2: 0xe5dccd, roof: 0xd3c9b8, plot: 0xf4eddf, neutral: 0xede6d9, dark: 0x4a4744, metal: 0xcdd0d1, pad: 0xdcbc68, bad: 0xc9605c,
+  bld: 0xf3f3f0, bld2: 0xd4d6d6, roof: 0xb9bcbd, plot: 0xe4e5e4, neutral: 0xe9e9e6, dark: 0x4a4744, metal: 0xc6cacd, pad: 0xd9b35b, bad: 0xc9605c,
   ink: '#2a2e33', paper: '#fbfaf7', faint: 'rgba(42,46,51,0.08)',
 };
+
+// gold and brass are real metal wherever they are used, whatever the caller asked for: [roughness, metalness] by colour
+const METAL = new Map([[P.gold, [0.32, 0.8]], [P.pad, [0.32, 0.8]], [P.road, [0.44, 0.55]], [P.roadEdge, [0.4, 0.7]], [P.roadVia, [0.4, 0.7]]]);
 
 export const hex = c => (typeof c === 'number' ? c : parseInt(c.slice(1), 16));
 export const css = c => (typeof c === 'string' ? c : `#${c.toString(16).padStart(6, '0')}`);
 
 const mats = new Map();
 export function mat(color, o = {}) {
+  if (METAL.has(hex(color))) { const [roughness, metalness] = METAL.get(hex(color)); o = { ...o, roughness, metalness }; }
   const key = `${hex(color)}|${JSON.stringify(o)}`;
   if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color: hex(color), roughness: 0.93, metalness: 0, ...o }));
   return mats.get(key);
