@@ -7,11 +7,11 @@ import { footprintRect } from '../lib/layout.js';
 import { cityBlocks, bondWires, PACKAGE, PITCH_X, PITCH_Z, INSET_X, INSET_Z } from '../lib/city.js';
 import { STOPS } from '../../data.js';
 
-// what the floorplan is built of, all close to the ground's own green so that only the stations carry colour:
+// what the floorplan is built of, all close to the ground's own graphite so that only the stations carry colour:
 // a block's cells, the lot it lies on, a macro's walls
-const BLOCK = 0x628f74, LOT = 0x86ae93, WALL = 0x557d66;
+const BLOCK = 0x1b1f24, LOT = 0x20252a, WALL = 0x282e34;
 // the board the package is soldered to: its solder mask, its traces, its silkscreen, and the tin of the leads
-const BOARD = 0x6f8c85, TRACE = 0x93b0a3, SILK = 0xe9efe7, TIN = 0xd3d6d8;
+const BOARD = 0x0e1012, TRACE = 0x1d2125, SILK = 0xc9cdd0, TIN = 0xc4c9cd;
 const REACH = 9.5;   // how far the traces fan out past the package
 const BOARD_REACH = 200;   // how far the board reaches: past every edge of a tall phone's screen, so no table shows round it
 
@@ -32,7 +32,7 @@ export function createDie(road) {
   // the silicon's top face shows what is routed on it: cell rows with a rail along each edge, wider straps across
   // them with a via at every crossing, and the stubs of filler cells in between
   const TILE = 2 * PITCH_X, silicon = canvasTex(512, 512, (c, w) => {
-    const u = w / TILE, rnd = rng(3), line = 'rgba(196,228,204,',   // paler than the ground, as traces under a board's green mask are
+    const u = w / TILE, rnd = rng(3), line = 'rgba(176,190,205,',   // a cool grey, faint over the ground: the routing is seen, not read
        css = n => `#${n.toString(16).padStart(6, '0')}`;
     c.fillStyle = css(P.floor); c.fillRect(0, 0, w, w);
     for (let i = 0; i < 260; i++) {                                    // metal fill: small pale tiles
@@ -41,13 +41,13 @@ export function createDie(road) {
     }
     for (let r = 0; r < 4; r++) {
       const y = (r + 0.5) * PITCH_Z * u;
-      c.fillStyle = line + '0.5)'; c.fillRect(0, y - 4, w, 3); c.fillRect(0, y + 1, w, 3);   // the two rails of a row
-      c.fillStyle = line + '0.22)';
+      c.fillStyle = line + '0.2)'; c.fillRect(0, y - 4, w, 3); c.fillRect(0, y + 1, w, 3);   // the two rails of a row
+      c.fillStyle = line + '0.088)';
       for (let x = 6 + rnd() * 10; x < w - 8; x += 9 + rnd() * 16) c.fillRect(x, y + 12, 2, PITCH_Z * u - 24);   // filler cells
     }
     for (const [x, half] of [[0.25 * w, 7], [0.75 * w, 4]]) {          // straps, and their vias down to the rails
-      c.fillStyle = line + '0.42)'; c.fillRect(x - half, 0, 2 * half, w);
-      c.fillStyle = 'rgba(245,246,250,0.75)';
+      c.fillStyle = line + '0.168)'; c.fillRect(x - half, 0, 2 * half, w);
+      c.fillStyle = 'rgba(245,246,250,0.3)';
       for (let r = 0; r < 4; r++) c.fillRect(x - 3, (r + 0.5) * PITCH_Z * u - 3, 6, 6);
     }
   });
@@ -70,13 +70,13 @@ export function createDie(road) {
   for (let x = x0 + 3; x <= x1 - 3; x += 3) pads.push([x, z0 + 1.6], [x, z1 - 1.6]);
   for (let z = z0 + 4.6; z <= z1 - 4.6; z += 3) pads.push([x0 + 1.6, z], [x1 - 1.6, z]);
   const kept = pads.filter(([x, z]) => clear(x, z, 6.2));
-  const padMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.16, 1.2), mat(P.pad, { roughness: 0.5, metalness: 0.3 }), kept.length);
+  const padMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.16, 1.2), mat(P.pad), kept.length);
   kept.forEach(([x, z], i) => padMesh.setMatrixAt(i, m4.makeTranslation(x, 0.08, z)));
   padMesh.receiveShadow = true;
   g.add(padMesh);
 
   // bond wires: one from every pad, over the die's edge and down to a gold finger on the package
-  const gold = mat(P.gold, { roughness: 0.55, metalness: 0.25 });
+  const gold = mat(P.gold);
   const wires = bondWires(road.bounds, kept), top = -0.4;   // the package's top face
   const fingers = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.07, 0.8), gold, wires.length);
   g.add(fuse(wires.map(({ from, to, peak }) => {
@@ -122,8 +122,8 @@ export function createDie(road) {
   g.add(cityMesh);
   const macros = blocks.filter(b => b.kind === 'macro');
   const array = new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(256, 256, (c, w) => {
-    const ink = 'rgba(58,92,72,';
-    c.fillStyle = '#eef3ee'; c.fillRect(0, 0, w, w);
+    const ink = 'rgba(205,215,225,';
+    c.fillStyle = '#2a3037'; c.fillRect(0, 0, w, w);
     c.fillStyle = ink + '0.2)'; c.fillRect(0, 0, w, 30); c.fillRect(0, 0, 30, w);                     // the decoders along two sides
     c.fillStyle = ink + '0.12)'; c.fillRect(30, w - 34, w - 30, 34);                                   // the sense amplifiers
     c.fillStyle = ink + '0.5)';

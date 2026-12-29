@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { open } from './helpers.js';
+import { open, pixels } from './helpers.js';
 
 test('ten lanes, highlight dims the rest', async ({ page }) => {
   await open(page); let l = await page.evaluate(() => __chipflow.lanes());
@@ -11,19 +11,9 @@ test('ten lanes, highlight dims the rest', async ({ page }) => {
 
 // the mean colour difference between two same-sized parts of the picture, read from a screenshot
 async function difference(page, a, b) {
-  const shots = [];
-  for (const clip of [a, b]) shots.push((await page.screenshot({ clip })).toString('base64'));
-  return page.evaluate(async pngs => {
-    const data = [];
-    for (const png of pngs) {
-      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-      data.push(g.getImageData(0, 0, c.width, c.height).data);
-    }
-    let sum = 0; for (let i = 0; i < data[0].length; i++) sum += Math.abs(data[0][i] - data[1][i]);
-    return sum / data[0].length;
-  }, shots);
+  const p = await pixels(page, a), q = await pixels(page, b);
+  let sum = 0; for (let i = 0; i < p.length; i++) sum += Math.abs(p[i] - q[i]);
+  return sum / p.length;
 }
 
 test('with nothing carried, the empty sign over the walker leaves the lanes behind it whole', async ({ page }) => {
@@ -48,6 +38,19 @@ test('with nothing carried, the empty sign over the walker leaves the lanes behi
   }, s.pos);
   const part = x => ({ x: Math.round(x - w * 0.25), y: Math.round(sign.y - w * 0.15), width: Math.round(w * 0.5), height: Math.round(w * 0.3) });
   expect(await difference(page, part(sign.x), part(sign.x - w))).toBeLessThan(8);
+});
+
+test('the thought bubble is drawn on paper white, not dimmed by the tone curve', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => __chipflow.renderer.setPixelRatio(1));
+  await page.evaluate(() => __chipflow.travelTo('rtl'));
+  await page.evaluate(() => __chipflow.showSign(true));
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => __chipflow.sign());
+  const W = r.x1 - r.x0, H = r.y1 - r.y0;
+  const d = await pixels(page, { x: Math.round(r.x0 + 0.3 * W), y: Math.round(r.y0 + 0.25 * H), width: Math.round(0.4 * W), height: Math.round(0.3 * H) });
+  let brightest = 0; for (let k = 0; k < d.length; k += 4) brightest = Math.max(brightest, Math.min(d[k], d[k + 1], d[k + 2]));
+  expect(brightest).toBeGreaterThanOrEqual(240);   // P.paper is #fbfaf7
 });
 
 // Eric, 2026-12-08: one train to a line. It runs from the line's first stop to its last, calls at each, and never turns back.

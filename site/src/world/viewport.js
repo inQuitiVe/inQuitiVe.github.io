@@ -1,6 +1,7 @@
 // Renderer, scene, camera, lights and the CSS2D label layer.
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { P } from './kit.js';
 import { SLIDE, slideAt } from '../lib/slide.js';
 
@@ -10,6 +11,8 @@ export function createViewport(container) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;   // the bright gold and white roll off instead of clipping
+  renderer.toneMappingExposure = 1.0;
   container.appendChild(renderer.domElement);
 
   const labelRenderer = new CSS2DRenderer();
@@ -20,9 +23,24 @@ export function createViewport(container) {
   scene.background = new THREE.Color(P.bg);
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 900);
 
-  // a warm afternoon: soft sky fill, a slightly golden sun
-  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xdad3c6, 1.3));
-  const sun = new THREE.DirectionalLight(0xfff3e2, 2.2);   // only a little warm: the Morandi greys keep their tone
+  // What the metal reflects: a plain lit room, filtered at start-up. The result lives only on the GPU, so a context that
+  // is lost and given back has lost it and it is filtered again. three.js added its own restore listener when the
+  // renderer was made, so it has rebuilt its state by the time this one runs. The previous target is not disposed: its
+  // GPU objects went with the lost context, and deleting them again only draws warnings from the browser.
+  const filterEnvironment = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(room, 0.04).texture;
+    pmrem.dispose(); room.dispose();
+  };
+  performance.mark('chipflow-env-start');
+  filterEnvironment();
+  scene.environmentIntensity = 0.4;
+  performance.mark('chipflow-env-end');
+  renderer.domElement.addEventListener('webglcontextrestored', filterEnvironment);
+
+  // low, cool sky fill and a slightly golden sun
+  scene.add(new THREE.HemisphereLight(0xe3ecf7, 0x1d2126, 0.45));
+  const sun = new THREE.DirectionalLight(0xfff2df, 2.6);   // only a little warm: the whites stay white
   sun.position.set(-40, 70, 30);
   sun.castShadow = true;
   const size = isMobile ? 1024 : 2048;

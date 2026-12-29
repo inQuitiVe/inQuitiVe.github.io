@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { open, expectLabelsInViewport, shot, BASE } from './helpers.js';
+import { open, expectLabelsInViewport, shot, pixels, BASE } from './helpers.js';
 import { STATIONS } from '../../site/data.js';
 
 test('loads with no console errors and no third-party requests', async ({ page }) => {
@@ -129,4 +129,36 @@ test('the walker begins at the start station, and walking off it opens nothing',
   await page.keyboard.up('KeyD');
   expect((await page.evaluate(() => __chipflow.state())).cardOpen).toBe(false);
   expect(new URL(page.url()).hash).toBe('');
+});
+
+test('the page colour round the loading still is the colour the board is drawn in', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.poster')).toBeHidden();
+  const d = await pixels(page, { x: 4, y: 4, width: 6, height: 6 });
+  const drawn = [0, 1, 2].map(j => { let sum = 0; for (let k = j; k < d.length; k += 4) sum += d[k]; return sum / (d.length / 4); });
+  const css = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor.match(/\d+/g).map(Number));
+  for (let j = 0; j < 3; j++) expect(Math.abs(drawn[j] - css[j]), `drawn ${drawn}, page ${css}`).toBeLessThanOrEqual(3);
+});
+
+test('a 3D context that is lost and given back draws the city as it was', async ({ page }) => {
+  await open(page); await page.click('nav.top >> text=Overview'); // puts the landing card away
+  await page.evaluate(() => __chipflow.renderer.setPixelRatio(1));
+  await expect(page.locator('.poster')).toBeHidden();
+  await page.waitForTimeout(600);
+  // the third row from Place & Route to Sign-off: white buildings and lots with the gold road in front, and the walker is far off
+  const pos = id => STATIONS.find(s => s.id === id).pos;
+  const [a, b] = await page.evaluate(([p, q]) => [__chipflow.toScreen(p[0] - 4, 0, p[1] - 7), __chipflow.toScreen(q[0] + 4, 0, q[1] + 1.5)], [pos('pnr'), pos('signoff')]);
+  const clip = { x: Math.round(a.x), y: Math.round(a.y), width: Math.round(b.x - a.x), height: Math.round(b.y - a.y) };
+  const before = await pixels(page, clip);
+  const said = []; page.on('console', m => said.push(m.text()));
+  await page.evaluate(() => __chipflow.renderer.forceContextLoss());
+  await expect(page.locator('#lost')).toBeVisible();
+  await page.evaluate(() => __chipflow.renderer.forceContextRestore());
+  await expect(page.locator('#lost')).toBeHidden();
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForTimeout(600);
+  const after = await pixels(page, clip);
+  expect(said.filter(t => t.includes('INVALID_OPERATION'))).toEqual([]);   // nothing of the lost context is touched again
+  let sum = 0; for (let i = 0; i < before.length; i++) if (i % 4 !== 3) sum += Math.abs(before[i] - after[i]);   // colour only, not alpha
+  expect(sum / (before.length * 0.75)).toBeLessThanOrEqual(2);
 });

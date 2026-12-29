@@ -25,9 +25,9 @@ export function createStationLabel(stageId, anchor, height = 6) {
   group.add(obj);
   const line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(anchor.x, Math.max(0.1, height - STEM), anchor.z), new THREE.Vector3(anchor.x, height, anchor.z)]),
-    new THREE.LineBasicMaterial({ color: P.dark, transparent: true, opacity: 0.55 }));
+    new THREE.LineBasicMaterial({ color: P.metal, transparent: true, opacity: 0.55 }));
   group.add(line);
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: P.dark }));
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: P.metal }));
   dot.position.set(anchor.x, height, anchor.z);
   group.add(dot);
 

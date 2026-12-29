@@ -28,7 +28,7 @@ function strip(track, s0, s1, a, b, y, material) {
 
 export function createRoadMesh(road) {
   const g = new THREE.Group();
-  const surface = mat(P.road, { side: THREE.DoubleSide, roughness: 0.5, metalness: 0.25 });
+  const surface = mat(P.road, { side: THREE.DoubleSide });
   const edge = mat(P.roadEdge, { side: THREE.DoubleSide });
   const walk = mat(P.walk, { side: THREE.DoubleSide });
   // chips run in lanes beside the main road and beside a branch that chips go down; other branches are bare road

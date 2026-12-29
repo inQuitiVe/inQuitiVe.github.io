@@ -21,7 +21,7 @@ export function build(kit) {
   const X = x => cx + (x - MID.x) * K, Z = y => cz + (y - MID.y) * K;
   still.push(at(box(pw, 0.3, pd, P.bld), cx, y0 + 0.15, cz));
   const skirt = trim(kit, pw, pd, y0 + 0.08); skirt.position.x = cx; skirt.position.z = cz; still.push(skirt);
-  const pad = (x, z) => still.push(at(box(0.3, 0.05, 0.3, P.pad, 0.02), x, top + 0.025, z));
+  const pads = [], pad = (x, z) => pads.push(at(box(0.3, 0.05, 0.3, P.pad, 0.02), x, top + 0.025, z));   // metal, with the lot's gold
   for (const s of [-1, 1]) {
     for (let i = -5; i <= 5; i++) pad(cx + i * 0.58, cz + s * (pd / 2 - 0.27));
     for (let i = -2; i <= 2; i++) pad(cx + s * (pw / 2 - 0.27), cz + i * 0.58);
@@ -75,7 +75,7 @@ export function build(kit) {
   g.add(at(signPlate(kit, stage.short, A), cx - 2.3, beamY, bz + 0.275 + 0.09));
   // what ties it into the die: two buses of traces from the platform's front out towards the road
   const bus = (i, x) => [[x + i * 0.16, cz + pd / 2 + 0.12], [x + i * 0.16, -0.75]];
-  g.add(gold(kit, traces(kit, [0, 1, 2].flatMap(i => [bus(i, cx - 1.9), bus(i, cx + 1.1)]))));
+  g.add(gold(kit, [...pads, ...traces(kit, [0, 1, 2].flatMap(i => [bus(i, cx - 1.9), bus(i, cx + 1.1)]))]));
   g.add(fuse(kit, still));
   const trolley = box(0.9, 0.45, 0.9, P.bld); g.add(trolley);
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), cable); g.add(rope);

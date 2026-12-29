@@ -7,7 +7,7 @@ import { footprintRect, LAYOUT } from '../lib/layout.js';
 import { STATIONS, SPURS, STOPS } from '../../data.js';
 import { KICK, tumble, landing, sway, flicker, SWAY_TIME, rayHitsBall, stepNear } from '../lib/play.js';
 
-const BLOCK = 0x9dbda6, HEDGE = 0x527c66;   // the second row's paving, and the hedge behind it
+const BLOCK = 0x23282e, HEDGE = 0x191d21;   // the second row's paving, and the hedge behind it
 const CART_STRIPES = [0x7398c6, 0xe19c6f, 0x8db285, 0xcb7a72];
 const CART_OFF = 1.0, CART_SPEED = 2.4;
 const CART_MID = 0.3;      // the height of a cart's middle: a kicked one rolls about it

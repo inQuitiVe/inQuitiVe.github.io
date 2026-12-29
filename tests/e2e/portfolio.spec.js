@@ -66,3 +66,14 @@ test('the 3D page’s card styles do not leak into the text version', async ({ p
   }));
   expect(r).toEqual({ fixed: 0, wrapped: 0, sideways: false });
 });
+
+test('the text version keeps its own light page and its own button colour', async ({ page }) => {
+  await page.goto('/portfolio.html');
+  const seen = await page.evaluate(() => ({
+    world: document.documentElement.classList.contains('world'),
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+    sun: getComputedStyle(document.documentElement).getPropertyValue('--sun').trim(),
+  }));
+  expect(seen).toEqual({ world: false, html: 'rgb(232, 224, 210)', body: 'rgb(244, 239, 230)', sun: '#e7bf5e' });
+});

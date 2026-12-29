@@ -8,15 +8,17 @@ import { writeFileSync } from 'node:fs';
 const PORT = 8126, URL = `http://127.0.0.1:${PORT}/?test=1`;
 const POSTER_MAX = 150_000;
 
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', 'site'], { stdio: 'ignore' });
+// -u so that "Serving HTTP …" arrives as soon as the port is ours. A server that cannot have the port exits instead, and
+// then nothing is photographed: whatever holds the port may be serving another checkout.
+const server = spawn('python3', ['-u', '-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', 'site'], { stdio: ['ignore', 'pipe', 'ignore'] });
+const gone = () => new Error(`the static server on :${PORT} has exited (is the port taken?)`);
+await new Promise((resolve, reject) => { server.stdout.once('data', resolve); server.once('exit', () => reject(gone())); });
 // drawn on the GPU, as the tests are (CHIPFLOW_GL=swiftshader draws on the CPU instead: there the wide poster's screenshot
 // can outlast Playwright's 30 s)
 const SOFT = process.env.CHIPFLOW_GL === 'swiftshader';
 const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])];
 const browser = await chromium.launch({ args: SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : GPU });
 try {
-  for (let i = 0; i < 50; i++) { try { await fetch(URL); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
-
   async function overview(width, height, hide, scale = 1) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
     await page.goto(URL);
@@ -55,6 +57,8 @@ try {
   writeFileSync('site/assets/og.png', await page.screenshot({ type: 'png' }));
   console.log('og.png       1200×630');
   await page.close();
+
+  if (server.exitCode !== null || server.signalCode !== null) throw gone();
 } finally {
   await browser.close();
   server.kill();
