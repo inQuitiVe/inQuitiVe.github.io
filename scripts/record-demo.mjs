@@ -15,6 +15,11 @@
 //   --until <scene>           stop after this scene (with --every)
 //   --wide                    1280×800 instead of 4:5, the shape of the README's film
 //   --full                    with --every: draw the 3D view at full resolution, for frames that are kept
+//
+// The README's film, media/site-tour.webp (1000×625, 10 frames a second), is made from kept frames and needs no ffmpeg:
+//   node scripts/record-demo.mjs --wide --every 3 --full
+//   each frame scaled to 1000×625, then: img2webp -loop 0 -lossy -q 50 -m 6 -d 100 <frames in order> -o media/site-tour.webp
+//   (about 8 minutes at -m 6; quality 50 keeps the file near 8 MB and the small print of the cards readable)
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -66,8 +71,9 @@ const SCENES = [
   } },
   { name: 'follow', tag: BY_PROJECT, caption: 'Or follow its line through the flow, stop by stop.', async run(r) {
     await r.until(arrived(FIRST), 3);
-    await r.hold(0.9);
-    if (!(await r.shows(follow))) await r.scroll('#card', 0.5, 110);   // in the wide frame the button is under the fold
+    const under = await r.under(follow);   // in the wide frame the button is under the fold: the card is read down to it
+    await r.hold(under > 0 ? 0.6 : 0.9);
+    if (under > 0) await r.scroll('#card', 0.8, under + 16);
     await r.point(follow, 0.6);
     await r.hold(0.2);
     await r.click();
@@ -299,6 +305,12 @@ try {
       if (!el) return false;
       const b = el.getBoundingClientRect(), c = card.getBoundingClientRect();
       return b.top >= c.top + 8 && b.bottom <= Math.min(c.bottom, innerHeight) - 8;
+    }, selector),
+    // how many pixels its card has to be scrolled before something in it can be pressed; 0 or less when it already can
+    under: selector => site.evaluate(sel => {
+      const el = document.querySelector(sel), card = document.getElementById('card');
+      if (!el) throw new Error(`nothing matches ${sel}`);
+      return Math.ceil(el.getBoundingClientRect().bottom - (Math.min(card.getBoundingClientRect().bottom, innerHeight) - 8));
     }, selector),
     // several things move together over the same frames: each step is told how far along it is, from 0 to 1
     async tween(seconds, ...steps) {
